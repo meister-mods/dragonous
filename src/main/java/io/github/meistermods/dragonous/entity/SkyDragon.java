@@ -27,6 +27,12 @@ final class SkyDragon extends DragonAnimal {
   }
 
   @Override
+  protected float getFlyingSpeed() {
+    // Give a pursuing dragon enough air acceleration to recover from knockback.
+    return isAggressive() ? 0.06F : super.getFlyingSpeed();
+  }
+
+  @Override
   protected PathNavigation createNavigation(Level level) {
     var navigation = new FlyingPathNavigation(this, level);
     navigation.setCanFloat(true);

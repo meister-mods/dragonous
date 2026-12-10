@@ -1,0 +1,9 @@
+{
+  "feature": "dragonous:dragon_nest",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 14
+    }
+  ]
+}

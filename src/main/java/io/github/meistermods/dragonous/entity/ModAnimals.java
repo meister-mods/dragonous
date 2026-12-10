@@ -47,6 +47,8 @@ public final class ModAnimals {
       var attributes =
           DragonAnimal.createMobAttributes()
               .add(Attributes.MAX_HEALTH, 20.0)
+              .add(Attributes.ATTACK_DAMAGE, 4.0)
+              .add(Attributes.FOLLOW_RANGE, DragonAnimal.TERRITORY_RADIUS)
               .add(Attributes.MOVEMENT_SPEED, 0.23);
       if (species == DragonSpecies.SKY_DRAGON) {
         attributes.add(Attributes.FLYING_SPEED, 0.26);

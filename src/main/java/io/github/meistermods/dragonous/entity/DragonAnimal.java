@@ -1,40 +1,57 @@
 package io.github.meistermods.dragonous.entity;
 
-import io.github.meistermods.dragonous.network.DragonPaintNetwork;
+import java.util.HashMap;
+import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class DragonAnimal extends Animal {
   public static final int ADULT_STAGE = 5;
+  private static final int ROAM_RADIUS = 24;
+  static final int TERRITORY_RADIUS = 40;
+  private static final int GAZE_RANGE = 16;
+  private static final int GAZE_TICKS = 40;
   private static final EntityDataAccessor<Integer> GROWTH_STAGE =
       SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.INT);
   private static final EntityDataAccessor<CompoundTag> APPEARANCE =
       SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.COMPOUND_TAG);
   private DragonAppearance appearance = DragonAppearance.DEFAULT;
   private final DragonSpecies species;
+  @Nullable private BlockPos nest;
+  private boolean appearanceAssigned;
+  private boolean returningHome;
+  private final Map<Player, Integer> gazeTicks = new HashMap<>();
 
   DragonAnimal(EntityType<? extends DragonAnimal> type, Level level, DragonSpecies species) {
     super(type, level);
@@ -48,15 +65,58 @@ public class DragonAnimal extends Animal {
   @Override
   protected void registerGoals() {
     goalSelector.addGoal(0, new FloatGoal(this));
+    goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.25, false));
+    goalSelector.addGoal(2, new ReturnToNestGoal());
     RandomStrollGoal wander = createWanderGoal();
     wander.setInterval(50);
-    goalSelector.addGoal(1, wander);
-    goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 6.0F));
-    goalSelector.addGoal(3, new RandomLookAroundGoal(this));
+    goalSelector.addGoal(3, wander);
+    goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 6.0F));
+    goalSelector.addGoal(5, new RandomLookAroundGoal(this));
   }
 
   protected RandomStrollGoal createWanderGoal() {
     return new WaterAvoidingRandomStrollGoal(this, 1.0);
+  }
+
+  private class ReturnToNestGoal extends MoveTowardsRestrictionGoal {
+    private int nextPathTick;
+
+    ReturnToNestGoal() {
+      super(DragonAnimal.this, 1.1);
+    }
+
+    @Override
+    public boolean canUse() {
+      return getTarget() == null
+          && !isLeashed()
+          && !getNest().closerToCenterThan(position(), ROAM_RADIUS);
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+      return canUse();
+    }
+
+    @Override
+    public void start() {
+      nextPathTick = 0;
+    }
+
+    @Override
+    public void tick() {
+      if (tickCount < nextPathTick) return;
+      nextPathTick = tickCount + 20;
+      Vec3 home = Vec3.atBottomCenterOf(getNest());
+      if (!getNavigation().moveTo(home.x, home.y, home.z, 1.1) && super.canUse()) {
+        // Navigate in shorter legs when a direct path cannot be built.
+        super.start();
+      }
+    }
+
+    @Override
+    public void stop() {
+      getNavigation().stop();
+    }
   }
 
   @Override
@@ -75,9 +135,131 @@ public class DragonAnimal extends Animal {
   }
 
   public void setAppearance(DragonAppearance next) {
+    appearanceAssigned = true;
     if (!next.equals(appearance)) {
       entityData.set(APPEARANCE, next.toTag());
     }
+  }
+
+  public BlockPos getNest() {
+    return nest == null ? blockPosition() : nest;
+  }
+
+  public void setNest(BlockPos center) {
+    nest = center.immutable();
+    restrictTo(nest, ROAM_RADIUS);
+  }
+
+  private void initializeHabitat(ServerLevel level) {
+    if (nest == null) setNest(blockPosition());
+    if (!appearanceAssigned) {
+      setAppearance(DragonAppearance.forNest(level.getSeed(), getNest(), random));
+    }
+  }
+
+  @Override
+  public SpawnGroupData finalizeSpawn(
+      ServerLevelAccessor level,
+      DifficultyInstance difficulty,
+      MobSpawnType reason,
+      @Nullable SpawnGroupData group,
+      @Nullable CompoundTag tag) {
+    initializeHabitat(level.getLevel());
+    return super.finalizeSpawn(level, difficulty, reason, group, tag);
+  }
+
+  @Override
+  public void aiStep() {
+    if (level() instanceof ServerLevel server && isAlive()) {
+      // Old saves and commands with explicit NBT can skip finalizeSpawn.
+      initializeHabitat(server);
+      // Minecraft temporarily moves the navigation restriction to the holder of a lead.
+      if (!isLeashed()
+          && (!getRestrictCenter().equals(nest) || getRestrictRadius() != ROAM_RADIUS)) {
+        restrictTo(getNest(), ROAM_RADIUS);
+      }
+      if (!isNoAi()) updateDefense();
+    }
+    super.aiStep();
+  }
+
+  private void updateDefense() {
+    boolean inTerritory = withinTerritory(position());
+    var target = getTarget();
+    if (!inTerritory || (target != null && !withinTerritory(target.position()))) {
+      returningHome = true;
+    }
+    if (target != null
+        && (returningHome || !(target instanceof Player player && canDefendAgainst(player)))) {
+      setTarget(null);
+      setAggressive(false);
+      getNavigation().stop();
+    }
+    if (returningHome && getNest().closerToCenterThan(position(), ROAM_RADIUS)) {
+      returningHome = false;
+    }
+    if (returningHome || getTarget() != null) {
+      gazeTicks.clear();
+      return;
+    }
+    // Count each player's uninterrupted gaze independently, including in multiplayer.
+    gazeTicks.keySet().removeIf(player -> player.isRemoved() || player.level() != level());
+    for (Player player : level().players()) {
+      if (distanceToSqr(player) <= GAZE_RANGE * GAZE_RANGE
+          && canDefendAgainst(player)
+          && isWatching(player)) {
+        if (gazeTicks.merge(player, 1, Integer::sum) >= GAZE_TICKS) {
+          setTarget(player);
+          gazeTicks.clear();
+          break;
+        }
+      } else {
+        gazeTicks.remove(player);
+      }
+    }
+  }
+
+  private boolean withinTerritory(Vec3 position) {
+    return getNest().closerToCenterThan(position, TERRITORY_RADIUS);
+  }
+
+  private boolean canDefendAgainst(Player player) {
+    return player.level() == level()
+        && player.isAlive()
+        && !player.isSpectator()
+        && !player.isCreative()
+        && canAttack(player)
+        && withinTerritory(player.position());
+  }
+
+  private boolean isWatching(Player player) {
+    Vec3 eye = player.getEyePosition();
+    Vec3 end = eye.add(player.getLookAngle().scale(GAZE_RANGE));
+    var hit = getBoundingBox().inflate(0.1).clip(eye, end);
+    return hit.isPresent()
+        && level()
+                .clip(
+                    new ClipContext(
+                        eye, hit.get(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
+                .getType()
+            == HitResult.Type.MISS;
+  }
+
+  @Override
+  public boolean hurt(DamageSource source, float amount) {
+    boolean hurt = super.hurt(source, amount);
+    if (hurt
+        && !level().isClientSide
+        && isAlive()
+        && !isNoAi()
+        && !returningHome
+        && source.getEntity() instanceof Player player
+        && withinTerritory(position())
+        && canDefendAgainst(player)) {
+      setTarget(player);
+      gazeTicks.clear();
+    }
+    return hurt;
   }
 
   @Override
@@ -107,28 +289,25 @@ public class DragonAnimal extends Animal {
     super.addAdditionalSaveData(tag);
     tag.putInt("GrowthStage", getGrowthStage());
     appearance.writeTo(tag);
+    if (nest != null) {
+      tag.putLong("Nest", nest.asLong());
+      tag.putString("NestDimension", level().dimension().location().toString());
+    }
   }
 
   @Override
   public void readAdditionalSaveData(CompoundTag tag) {
     super.readAdditionalSaveData(tag);
-    setAppearance(DragonAppearance.fromTag(tag));
+    if (tag.contains("Palettes", Tag.TAG_COMPOUND) || tag.contains("Pattern", Tag.TAG_STRING)) {
+      setAppearance(DragonAppearance.fromTag(tag));
+    }
+    if (tag.contains("Nest", Tag.TAG_LONG)
+        && level().dimension().location().toString().equals(tag.getString("NestDimension"))) {
+      setNest(BlockPos.of(tag.getLong("Nest")));
+    }
     if (tag.contains("GrowthStage", Tag.TAG_ANY_NUMERIC)) {
       entityData.set(GROWTH_STAGE, Mth.clamp(tag.getInt("GrowthStage"), 1, ADULT_STAGE));
     }
-  }
-
-  @Override
-  public InteractionResult mobInteract(Player player, InteractionHand hand) {
-    if (hand == InteractionHand.MAIN_HAND
-        && player.getItemInHand(hand).isEmpty()
-        && player.isShiftKeyDown()) {
-      if (player instanceof ServerPlayer serverPlayer) {
-        DragonPaintNetwork.open(serverPlayer, this);
-      }
-      return InteractionResult.sidedSuccess(level().isClientSide);
-    }
-    return super.mobInteract(player, hand);
   }
 
   @Override

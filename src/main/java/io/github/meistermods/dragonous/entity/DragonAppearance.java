@@ -1,7 +1,10 @@
 package io.github.meistermods.dragonous.entity;
 
+import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.util.RandomSource;
 
 public record DragonAppearance(
     DragonPalette base, DragonPalette back, DragonPalette markings, DragonPattern pattern) {
@@ -9,24 +12,26 @@ public record DragonAppearance(
       new DragonAppearance(
           DragonPalette.TIDE, DragonPalette.JADE, DragonPalette.TIDE, DragonPattern.MACKEREL);
 
+  /** Nestmates share their base and back colors, with occasional individual markings. */
+  public static DragonAppearance forNest(long worldSeed, BlockPos nest, RandomSource individual) {
+    RandomSource family = RandomSource.create(worldSeed).forkPositional().at(nest);
+    DragonPalette[] colors = DragonPalette.values();
+    DragonPattern[] patterns = DragonPattern.values();
+    DragonPalette base = Util.getRandom(colors, family);
+    DragonPalette back = Util.getRandom(colors, family);
+    DragonPalette markings = family.nextBoolean() ? base : back;
+    DragonPattern pattern = Util.getRandom(patterns, family);
+    if (individual.nextInt(4) == 0) markings = Util.getRandom(colors, individual);
+    if (individual.nextInt(5) == 0) pattern = Util.getRandom(patterns, individual);
+    return new DragonAppearance(base, back, markings, pattern);
+  }
+
   public DragonPalette palette(DragonPart part) {
     return switch (part) {
       case BASE -> base;
       case BACK -> back;
       case MARKINGS -> markings;
     };
-  }
-
-  public DragonAppearance withPalette(DragonPart part, DragonPalette color) {
-    return switch (part) {
-      case BASE -> new DragonAppearance(color, back, markings, pattern);
-      case BACK -> new DragonAppearance(base, color, markings, pattern);
-      case MARKINGS -> new DragonAppearance(base, back, color, pattern);
-    };
-  }
-
-  public DragonAppearance withPattern(DragonPattern next) {
-    return new DragonAppearance(base, back, markings, next);
   }
 
   public void writeTo(CompoundTag tag) {

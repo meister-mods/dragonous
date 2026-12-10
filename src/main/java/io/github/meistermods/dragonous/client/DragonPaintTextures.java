@@ -4,7 +4,6 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
-import io.github.meistermods.dragonous.entity.DragonPalette;
 import io.github.meistermods.dragonous.entity.DragonPart;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
 import java.io.IOException;
@@ -25,7 +24,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Composes the three editable palettes and the fixed horn palette for each visible appearance. */
+/** Composes the three coat palettes and the fixed horn palette for each visible appearance. */
 @Mod.EventBusSubscriber(
     modid = Dragonous.MOD_ID,
     value = Dist.CLIENT,
@@ -79,12 +78,6 @@ public final class DragonPaintTextures {
         textures.computeIfAbsent(new Key(species, appearance), DragonPaintTextures::compose);
     cached.lastFrame = frame;
     return cached.location;
-  }
-
-  static int swatch(DragonPalette palette, int pigment) {
-    int abgr = pigments(palette.id())[pigment];
-    return FastColor.ARGB32.color(
-        255, FastColor.ABGR32.red(abgr), FastColor.ABGR32.green(abgr), FastColor.ABGR32.blue(abgr));
   }
 
   private static int[] pigments(String paletteId) {
