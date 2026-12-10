@@ -1,0 +1,68 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+group = mod_group_id
+version = mod_version
+base.archivesName = "${mod_id}-${minecraft_version}"
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+    withSourcesJar()
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {}
+        server {
+            args '--nogui'
+        }
+        data {
+            workingDirectory project.file('run-data')
+            args '--mod', mod_id, '--all', '--output', file('src/generated/resources'),
+                    '--existing', file('src/main/resources')
+        }
+    }
+}
+
+sourceSets.main.resources.srcDir 'src/generated/resources'
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+tasks.named('processResources') {
+    def metadata = [
+            mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
+            mod_license: mod_license, mod_authors: mod_authors, mod_description: mod_description,
+            minecraft_version: minecraft_version, forge_version_range: forge_version_range,
+            loader_version_range: loader_version_range
+    ]
+    inputs.properties metadata
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand metadata
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('jar') {
+    from('LICENSE')
+    finalizedBy 'reobfJar'
+}
