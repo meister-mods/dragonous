@@ -1,6 +1,11 @@
 {
   "itemGroup.dragonous.main": "Dragonous",
   "command.dragonous.reputation": "Your dragon affinity is %s.",
+  "attribute.name.dragonous.magic_damage": "Magic Damage",
+  "attribute.name.dragonous.physical_resistance": "Physical Resistance",
+  "attribute.name.dragonous.magic_resistance": "Magic Resistance",
+  "attribute.name.dragonous.fire_resistance": "Fire Resistance",
+  "attribute.name.dragonous.frost_resistance": "Frost Resistance",
   "entity.dragonous.dragon": "Dragon",
   "entity.dragonous.drake": "Drake",
   "entity.dragonous.sky_dragon": "Sky Dragon",

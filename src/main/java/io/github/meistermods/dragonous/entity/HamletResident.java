@@ -194,7 +194,7 @@ public class HamletResident extends Villager {
       if (tickCount >= nextMeleeHit) {
         swing(InteractionHand.MAIN_HAND);
         enemy.hurt(damageSources().mobAttack(this), 1.25F);
-        nextMeleeHit = tickCount + 68;
+        nextMeleeHit = tickCount + (enemy instanceof DragonAnimal ? 64 : 68);
       }
       return;
     }
@@ -210,7 +210,7 @@ public class HamletResident extends Villager {
     level().addFreshEntity(arrow);
     playSound(SoundEvents.ARROW_SHOOT, 0.8F, 0.9F + random.nextFloat() * 0.2F);
     stopUsingItem();
-    nextShot = tickCount + 145 + random.nextInt(15);
+    nextShot = tickCount + (enemy instanceof DragonAnimal ? 135 : 145) + random.nextInt(15);
   }
 
   @Override

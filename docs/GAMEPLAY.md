@@ -14,6 +14,8 @@ The Dragon Wilds (`dragonous:dragon_wilds`) use Overworld terrain and biomes. Wh
 
 Dragons usually roam within 24 blocks of their nest. A chase normally ends when the dragon or its target reaches the nest’s 40-block boundary. Creative and spectator players can observe safely.
 
+Dragons grow tougher and hit harder at higher growth stages. Each species fights differently, and an ordinary Dragon inherits its breath element from its nest. [Growth stages and species combat guide](DRAGON_COMBAT.md)
+
 ## Dragon affinity
 
 Use `/dragonous reputation` to check your own affinity. Any player can run this command, and only you see your result.

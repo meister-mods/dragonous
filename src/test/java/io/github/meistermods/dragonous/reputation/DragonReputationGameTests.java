@@ -44,7 +44,7 @@ public final class DragonReputationGameTests {
       test.assertTrue(ledger.score(fighterId) == -2, "A hit during invulnerability costs nothing");
 
       var arrow = new Arrow(level, archer);
-      dragon.hurt(level.damageSources().arrow(arrow, arrow.getOwner()), 100);
+      dragon.hurt(level.damageSources().arrow(arrow, arrow.getOwner()), dragon.getMaxHealth() * 4);
       test.assertTrue(
           dragon.isDeadOrDying() && ledger.score(archerId) == -10 && ledger.score(fighterId) == -2,
           "The shooter's killing blow has one penalty");

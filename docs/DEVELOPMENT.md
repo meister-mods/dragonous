@@ -11,7 +11,7 @@ The mod targets Minecraft 1.20.1 and Forge 47.4.10 on JDK 17. Run the Gradle Wra
 | `./gradlew build` | Build the distributable JAR in `build/libs/` |
 | `./gradlew runClient` | Start the development client with Dragonous loaded |
 | `./gradlew runServer` | Start a dedicated development server |
-| `./gradlew runGameTestServer` | Run dragon AI and resident reputation regression tests on a dedicated Forge server |
+| `./gradlew runGameTestServer` | Test dragon combat, AI and resident reputation on a dedicated Forge server |
 
 After each Java source change, run the repository's formatter with JDK 21's `java`. Use JDK 17 for the build and game.
 
@@ -30,6 +30,10 @@ DragonReputation.get(server).adjust(player.getUUID(), reward);
 Import `io.github.meistermods.dragonous.reputation.DragonReputation`. The server keeps the scores in the world's Overworld data storage, shared by all dimensions. Each player has a separate entry keyed by UUID.
 
 Dragon AI uses each player's current score during pursuit and the post-penalty score when deciding whether to retaliate. The thresholds are in the [gameplay guide](GAMEPLAY.md).
+
+## Dragon combat
+
+Combat baselines and stage multipliers live in `DragonCombatStats`. Pass a stage from 1 to 5 to `DragonAnimal.setGrowthStage` on the server to preserve a living dragon's health percentage when changing its stage. The registered attributes synchronize to tracking clients. `dragonous:magic_damage` controls the direct damage of every breath, and the `dragonous:is_magic` damage type tag classifies incoming magic. [Combat reference](DRAGON_COMBAT.md)
 
 ## Hamlet residents
 

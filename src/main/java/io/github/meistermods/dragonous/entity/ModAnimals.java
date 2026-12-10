@@ -4,7 +4,6 @@ import io.github.meistermods.dragonous.Dragonous;
 import java.util.EnumMap;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -18,11 +17,14 @@ public final class ModAnimals {
       new EnumMap<>(DragonSpecies.class);
 
   public static void register(IEventBus bus) {
+    DragonCombatStats.register(bus);
     for (var species : DragonSpecies.values()) {
       EntityType.EntityFactory<DragonAnimal> factory =
-          species == DragonSpecies.SKY_DRAGON
-              ? SkyDragon::new
-              : (type, level) -> new DragonAnimal(type, level, species);
+          switch (species) {
+            case SKY_DRAGON -> SkyDragon::new;
+            case DRAKE -> Drake::new;
+            case DRAGON, WYVERN -> (type, level) -> new DragonAnimal(type, level, species);
+          };
       var size = species.dimensions(DragonAnimal.ADULT_STAGE);
       TYPES.put(
           species,
@@ -44,16 +46,7 @@ public final class ModAnimals {
 
   private static void registerAttributes(EntityAttributeCreationEvent event) {
     for (var species : DragonSpecies.values()) {
-      var attributes =
-          DragonAnimal.createMobAttributes()
-              .add(Attributes.MAX_HEALTH, 20.0)
-              .add(Attributes.ATTACK_DAMAGE, 4.0)
-              .add(Attributes.FOLLOW_RANGE, DragonAnimal.TERRITORY_RADIUS)
-              .add(Attributes.MOVEMENT_SPEED, 0.23);
-      if (species == DragonSpecies.SKY_DRAGON) {
-        attributes.add(Attributes.FLYING_SPEED, 0.26);
-      }
-      event.put(type(species), attributes.build());
+      event.put(type(species), DragonCombatStats.attributes(species));
     }
   }
 

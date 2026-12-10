@@ -11,7 +11,7 @@ Minecraft 1.20.1, Forge 47.4.10, JDK 17을 사용합니다. 저장소 루트에�
 | `./gradlew build` | `build/libs/`에 배포용 JAR 생성 |
 | `./gradlew runClient` | Dragonous를 로드한 개발용 클라이언트 실행 |
 | `./gradlew runServer` | 개발용 전용 서버 실행 |
-| `./gradlew runGameTestServer` | Forge 전용 서버에서 드래곤 AI와 주민 평판 회귀 테스트 실행 |
+| `./gradlew runGameTestServer` | Forge 전용 서버에서 드래곤 전투·AI와 주민 평판 회귀 테스트 실행 |
 
 Java 소스를 수정한 뒤에는 JDK 21의 `java`로 저장소의 포매터를 실행합니다. 빌드와 게임 실행에는 JDK 17을 사용합니다.
 
@@ -30,6 +30,10 @@ DragonReputation.get(server).adjust(player.getUUID(), reward);
 `io.github.meistermods.dragonous.reputation.DragonReputation`을 import합니다. 서버는 오버월드의 저장 데이터에 UUID별로 점수를 기록합니다. 어느 차원에서 호출해도 같은 플레이어의 점수를 갱신합니다.
 
 드래곤 AI는 추격 중에 플레이어별 현재 점수를 확인하고, 피격 직후에는 감점 후 점수로 반격 여부를 결정합니다. 점수대별 반응은 [플레이 가이드](GAMEPLAY.kr.md)에 정리되어 있습니다.
+
+## 드래곤 전투
+
+종별 기준값과 성장 단계 배율은 `DragonCombatStats`에서 관리합니다. 서버에서 `DragonAnimal.setGrowthStage`에 1~5를 전달하면 남은 체력의 비율을 보존하면서 단계를 변경합니다. 등록된 능력치는 이 개체를 보고 있는 클라이언트에도 동기화됩니다. 모든 브레스의 직접 피해는 `dragonous:magic_damage`를 읽으며, 받는 마법 피해의 분류는 `dragonous:is_magic` 피해 유형 태그를 사용합니다. [전투 기준표](DRAGON_COMBAT.kr.md)
 
 ## 산촌 주민
 

@@ -15,10 +15,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
@@ -67,6 +70,8 @@ public class DragonAnimal extends Animal {
   DragonAnimal(EntityType<? extends DragonAnimal> type, Level level, DragonSpecies species) {
     super(type, level);
     this.species = species;
+    if (!level.isClientSide) DragonCombatStats.applyStage(this);
+    if (species == DragonSpecies.DRAGON) goalSelector.addGoal(0, new DragonBreathGoal(this));
   }
 
   public DragonSpecies getSpecies() {
@@ -139,6 +144,14 @@ public class DragonAnimal extends Animal {
 
   public int getGrowthStage() {
     return entityData.get(GROWTH_STAGE);
+  }
+
+  public void setGrowthStage(int stage) {
+    entityData.set(GROWTH_STAGE, Mth.clamp(stage, 1, ADULT_STAGE));
+  }
+
+  public double getMagicDamage() {
+    return getAttributeValue(DragonCombatStats.MAGIC_DAMAGE.get());
   }
 
   public DragonAppearance getAppearance() {
@@ -269,7 +282,15 @@ public class DragonAnimal extends Animal {
   @Override
   public boolean doHurtTarget(Entity target) {
     if (target instanceof HamletResident resident && !hasLineOfSight(resident)) return false;
-    return super.doHurtTarget(target);
+    boolean hit = super.doHurtTarget(target);
+    if (hit
+        && species == DragonSpecies.WYVERN
+        && target instanceof LivingEntity victim
+        && victim.isAlive()
+        && !level().isClientSide) {
+      victim.addEffect(new MobEffectInstance(MobEffects.POISON, 40, 0), this);
+    }
+    return hit;
   }
 
   private boolean withinTerritory(Vec3 position) {
@@ -322,7 +343,7 @@ public class DragonAnimal extends Animal {
     boolean hurt;
     int reputationChange;
     try {
-      hurt = super.hurt(source, amount);
+      hurt = super.hurt(source, DragonCombatStats.adjustIncoming(this, source, amount));
       reputationChange = reputationChangeForHit;
     } finally {
       reputationChangeForHit = outerChange;
@@ -353,6 +374,7 @@ public class DragonAnimal extends Animal {
     super.onSyncedDataUpdated(key);
     if (GROWTH_STAGE.equals(key)) {
       refreshDimensions();
+      if (species != null && !level().isClientSide) DragonCombatStats.applyStage(this);
     } else if (APPEARANCE.equals(key)) {
       appearance = DragonAppearance.fromTag(entityData.get(APPEARANCE));
     }
@@ -383,6 +405,9 @@ public class DragonAnimal extends Animal {
 
   @Override
   public void readAdditionalSaveData(CompoundTag tag) {
+    if (tag.contains("GrowthStage", Tag.TAG_ANY_NUMERIC)) {
+      setGrowthStage(tag.getInt("GrowthStage"));
+    }
     super.readAdditionalSaveData(tag);
     if (tag.contains("Palettes", Tag.TAG_COMPOUND) || tag.contains("Pattern", Tag.TAG_STRING)) {
       setAppearance(DragonAppearance.fromTag(tag));
@@ -390,9 +415,6 @@ public class DragonAnimal extends Animal {
     if (tag.contains("Nest", Tag.TAG_LONG)
         && level().dimension().location().toString().equals(tag.getString("NestDimension"))) {
       setNest(BlockPos.of(tag.getLong("Nest")));
-    }
-    if (tag.contains("GrowthStage", Tag.TAG_ANY_NUMERIC)) {
-      entityData.set(GROWTH_STAGE, Mth.clamp(tag.getInt("GrowthStage"), 1, ADULT_STAGE));
     }
   }
 
