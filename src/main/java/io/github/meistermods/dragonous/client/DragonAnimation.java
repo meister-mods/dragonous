@@ -33,12 +33,12 @@ final class DragonAnimation {
     // The source frames have different proportions. Use their actual hip height for the stride.
     float height = Math.abs(body.y);
     float stride = limbSwing * Mth.clamp(25.0F / height, 0.85F, 3.6F);
-    boolean flying = species == DragonSpecies.SKY_DRAGON;
-    if (flying) {
-      fly(bones, body, height, time, movement);
-    } else {
+    float flight = animal.flightBlend(Mth.clamp(ageInTicks - animal.tickCount, 0, 1));
+    float restingY = body.y;
+    if (species != DragonSpecies.SKY_DRAGON) {
       walk(bones, species, body, height, time, stride, movement);
     }
+    if (flight > 0) fly(bones, species, body, restingY, height, time, movement, flight);
 
     float yaw = Mth.clamp(netHeadYaw, -60.0F, 60.0F) * Mth.DEG_TO_RAD;
     float pitch = Mth.clamp(headPitch, -35.0F, 35.0F) * Mth.DEG_TO_RAD;
@@ -61,13 +61,11 @@ final class DragonAnimation {
     for (int i = 0; i < TAIL.length; i++) {
       ModelPart joint = bones.get(TAIL[i]);
       if (joint == null) break;
-      float idleWave = Mth.sin(time * (flying ? 0.14F : 0.075F) - i * 0.55F);
-      joint.yRot = (flying ? 0.073F : 0.037F) * idleWave;
-      if (flying) {
-        joint.xRot = 0.035F * Mth.sin(time * 0.14F - i * 0.55F - 1.3F);
-      } else {
-        joint.yRot += 0.045F * movement * Mth.sin(stride - i * 0.45F);
-      }
+      float groundWave =
+          0.037F * Mth.sin(time * 0.075F - i * 0.55F)
+              + 0.045F * movement * Mth.sin(stride - i * 0.45F);
+      joint.yRot = Mth.lerp(flight, groundWave, 0.073F * Mth.sin(time * 0.14F - i * 0.55F));
+      joint.xRot = flight * 0.035F * Mth.sin(time * 0.14F - i * 0.55F - 1.3F);
     }
   }
 
@@ -168,32 +166,53 @@ final class DragonAnimation {
   }
 
   private static void fly(
-      Map<String, ModelPart> bones, ModelPart body, float height, float time, float movement) {
+      Map<String, ModelPart> bones,
+      DragonSpecies species,
+      ModelPart body,
+      float restingY,
+      float height,
+      float time,
+      float movement,
+      float flight) {
     float beat = time * 0.27F;
-    body.y += height * 0.07F * Mth.sin(beat - 0.8F);
-    body.xRot = 0.035F * Mth.sin(beat - 0.5F);
-    bones.get("body_02").yRot = 0.06F * Mth.sin(time * 0.14F + 0.9F);
-    bones.get("body_03").yRot = 0.07F * Mth.sin(time * 0.14F + 0.45F);
+    body.y = Mth.lerp(flight, body.y, restingY + height * 0.07F * Mth.sin(beat - 0.8F));
+    body.xRot = flight * 0.035F * Mth.sin(beat - 0.5F);
+    if (species == DragonSpecies.SKY_DRAGON) {
+      bones.get("body_02").yRot = 0.06F * Mth.sin(time * 0.14F + 0.9F);
+      bones.get("body_03").yRot = 0.07F * Mth.sin(time * 0.14F + 0.45F);
+    } else {
+      boolean wyvern = species == DragonSpecies.WYVERN;
+      tuck(
+          bones.get("hind_leg_l"),
+          bones.get(wyvern ? "hind_shank_l" : "hind_shin_l"),
+          bones.get("hind_foot_l"),
+          flight);
+      tuck(
+          bones.get("hind_leg_r"),
+          bones.get(wyvern ? "hind_shank_r" : "hind_shin_r"),
+          bones.get("hind_foot_r"),
+          flight);
+      if (!wyvern) {
+        tuck(bones.get("fore_leg_l"), bones.get("fore_shin_l"), bones.get("fore_foot_l"), flight);
+        tuck(bones.get("fore_leg_r"), bones.get("fore_shin_r"), bones.get("fore_foot_r"), flight);
+      }
+    }
     float amplitude = 0.39F + movement * 0.14F;
-    flap(
-        bones.get("wing_l"),
-        bones.get("wing_forearm_l"),
-        bones.get("wing_hand_l"),
-        beat,
-        amplitude);
-    flap(
-        bones.get("wing_r"),
-        bones.get("wing_forearm_r"),
-        bones.get("wing_hand_r"),
-        beat,
-        amplitude);
+    flap(bones.get("wing_l"), beat, amplitude, flight);
+    flap(bones.get("wing_r"), beat, amplitude, flight);
   }
 
-  private static void flap(
-      ModelPart shoulder, ModelPart forearm, ModelPart hand, float beat, float amplitude) {
+  private static void tuck(ModelPart thigh, ModelPart shin, ModelPart foot, float flight) {
+    thigh.xRot = Mth.lerp(flight, thigh.xRot, 0.55F);
+    shin.xRot = Mth.lerp(flight, shin.xRot, -0.85F);
+    foot.xRot = Mth.lerp(flight, foot.xRot, 0.3F);
+  }
+
+  private static void flap(ModelPart shoulder, float beat, float amplitude, float flight) {
+    // The panels on either side of the wrist share a seam but are rigid, unskinned meshes.
+    // Sweep them and their spars together so the seam stays closed throughout the wingbeat.
     float side = Math.signum(shoulder.x);
-    shoulder.zRot = side * amplitude * Mth.sin(beat);
-    forearm.zRot = side * 0.19F * Mth.sin(beat - 0.65F);
-    hand.zRot = side * 0.13F * Mth.sin(beat - 1.0F);
+    shoulder.zRot = Mth.lerp(flight, shoulder.zRot, side * amplitude * Mth.sin(beat));
+    shoulder.xRot = Mth.lerp(flight, shoulder.xRot, 0.07F * Mth.cos(beat));
   }
 }

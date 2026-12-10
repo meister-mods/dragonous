@@ -279,6 +279,10 @@ def paint_motif(pattern, u, v, spotted):
 
 def shade(role, x, y, z, s, t, scale, profile, near, ivory):
     """Return the coat blend and, on patterned skin, the motif strength and coordinates."""
+    if ivory:
+        # Shade the root within the horn or claw's own UV island.
+        distance = min((box.distance(x, y, z) for box in near), default=1) * scale
+        return IVORY + HORN_BASE, IVORY + HORN, .23 + .77*smooth(0, .105, distance), None
     if role == "ink":
         return BASE + INK, BASE + INK, 0, None
     if role == "eye":
@@ -295,16 +299,6 @@ def shade(role, x, y, z, s, t, scale, profile, near, ivory):
     base = BASE + HIDE
     back = BASE + BELLY_BAND if signed_weight < 0 else BACK + (WEB if role == "membrane" else PLATE)
     weight = abs(signed_weight)
-    if ivory or near:
-        distance = min((box.distance(x, y, z) for box in near), default=1) * scale
-        if ivory:
-            # The darkest part of the *white* material is the root, closest to skin.
-            return IVORY + HORN_BASE, IVORY + HORN, .23 + .77*smooth(0, .105, distance), None
-        root = 1 - smooth(.005, .10, distance)
-        if root > 0:
-            # Feather the ivory root onto the adjacent skin.
-            source = back if weight >= .5 else base
-            return source, IVORY + HORN_BASE, root * .95, None
     if strength == 0 or role in ("face", "crest", "spar"):
         return base, back, weight, None
     # Unwrap from the local spine over the rib cage and down the leg, rather than
@@ -325,14 +319,12 @@ def paint_species(species):
     scale = MOTIF_SCALE[species]
     faces = list(read_faces(ASSETS / f"dragon_frames/{species}/s5.glb"))
     profile = DorsalProfile(faces)
-    horns = {f.box for f in faces if is_ivory(f, surface(f))}
     skin = {f.box for f in faces if not is_ivory(f, surface(f))
             and surface(f) in ("face", "belly", "limb", "spar", "crest", "hide")}
     for face in faces:
         role = surface(face)
-        ivory = face.box in horns
-        adjacent = skin if ivory else horns if face.box in skin else ()
-        near = [box for box in adjacent if face.box.close_to(box, .11 / scale)]
+        ivory = is_ivory(face, role)
+        near = [box for box in skin if face.box.close_to(box, .11 / scale)] if ivory else ()
         (u0, v0), (u1, _), (_, v1) = face.uv
         x0, y0, x1, y1 = round(u0 * width), round(v0 * height), round(u1 * width), round(v1 * height)
         origin, right, bottom = face.xyz

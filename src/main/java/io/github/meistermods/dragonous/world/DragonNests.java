@@ -5,10 +5,11 @@ import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
 import io.github.meistermods.dragonous.entity.ModAnimals;
-import io.github.meistermods.dragonous.world.hamlet.HamletWorldgen;
+import io.github.meistermods.dragonous.nest.NestEggs;
 import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -29,7 +30,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 
-/** Populates a generated chunk once with the residents of a single terrestrial nest. */
+/** Populates a generated chunk once with a decorated nest and its family. */
 public final class DragonNests extends Feature<NoneFeatureConfiguration> {
   public static final ResourceKey<Level> DRAGON_WILDS =
       ResourceKey.create(
@@ -56,35 +57,38 @@ public final class DragonNests extends Feature<NoneFeatureConfiguration> {
       return false;
     }
 
-    // Keep the entire family inside the chunk being decorated, including its collision boxes.
     ChunkPos chunk = new ChunkPos(context.origin());
-    var hamlet =
-        level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(HamletWorldgen.HAMLET_KEY);
-    if (hamlet != null
-        && !level.getChunk(chunk.x, chunk.z).getReferencesForStructure(hamlet).isEmpty())
+    // A structure reference covers every chunk crossed by its pieces, even when its start is
+    // elsewhere.
+    if (level.getChunk(chunk.x, chunk.z).getAllReferences().entrySet().stream()
+        .anyMatch(
+            entry ->
+                !entry.getValue().isEmpty()
+                    && entry.getKey().step() == GenerationStep.Decoration.SURFACE_STRUCTURES))
       return false;
     RandomSource random = context.random();
-    int x = chunk.getMinBlockX() + 6 + random.nextInt(4);
-    int z = chunk.getMinBlockZ() + 6 + random.nextInt(4);
-    BlockPos nest = surface(level, x, z);
-    var species = DragonSpecies.values();
-    var type = ModAnimals.type(species[random.nextInt(species.length)]);
-    if (!canStandAt(level, type, nest)) return false;
+    var species = Util.getRandom(DragonSpecies.values(), random);
+    var layout = DragonNestLayout.plan(level, chunk, species, random);
+    return layout != null && populate(level, chunk, layout, species, random);
+  }
 
-    int familySize = 2 + random.nextInt(3);
-    var residents = new ArrayList<BlockPos>(familySize);
-    residents.add(nest);
-    int firstDirection = random.nextInt(4);
-    for (int i = 0; i < 4 && residents.size() < familySize; i++) {
-      Direction direction = Direction.from2DDataValue(firstDirection + i);
-      BlockPos nearby = nest.relative(direction, 3 + random.nextInt(2));
-      BlockPos feet = surface(level, nearby.getX(), nearby.getZ());
-      if (Math.abs(feet.getY() - nest.getY()) <= 3 && canStandAt(level, type, feet)) {
-        residents.add(feet);
-      }
-    }
+  static boolean populate(
+      WorldGenLevel level,
+      ChunkPos chunk,
+      DragonNestLayout layout,
+      DragonSpecies species,
+      RandomSource random) {
+    if (!layout.canWrite(level, chunk)) return false;
+    var type = ModAnimals.type(species);
+    List<BlockPos> residents =
+        findSpawns(level, chunk, layout, type, species, 2 + random.nextInt(3), random);
     if (residents.size() < 2) return false;
-
+    layout.place(level);
+    BlockPos nest = layout.center();
+    if (!NestEggs.placeInitial(
+        level, nest, species, DragonAppearance.forNest(level.getSeed(), nest, random), random)) {
+      return false;
+    }
     boolean placed = false;
     for (BlockPos feet : residents) {
       DragonAnimal animal = type.create(level.getLevel());
@@ -104,18 +108,47 @@ public final class DragonNests extends Feature<NoneFeatureConfiguration> {
     return placed;
   }
 
-  private static BlockPos surface(WorldGenLevel level, int x, int z) {
-    return new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+  private static List<BlockPos> findSpawns(
+      WorldGenLevel level,
+      ChunkPos chunk,
+      DragonNestLayout layout,
+      EntityType<DragonAnimal> type,
+      DragonSpecies species,
+      int count,
+      RandomSource random) {
+    var residents = new ArrayList<BlockPos>(count);
+    boolean flying = species == DragonSpecies.SKY_DRAGON;
+    int[][] positions = flying ? FLIGHT_POSITIONS : GROUND_POSITIONS;
+    int first = random.nextInt(positions.length);
+    for (int i = 0; i < positions.length && residents.size() < count; i++) {
+      var offset = positions[(first + i) % positions.length];
+      var column = layout.at(offset[0], offset[1]);
+      // A full block of clearance also keeps a large dragon's collision checks within this chunk.
+      int x = column.getX() - chunk.getMinBlockX();
+      int z = column.getZ() - chunk.getMinBlockZ();
+      if (x < 1 || x > 14 || z < 1 || z > 14) continue;
+      var feet =
+          flying ? column.above(2) : DragonNestLayout.surface(level, column.getX(), column.getZ());
+      if (!flying
+          && (Math.abs(feet.getY() - layout.center().getY()) > 3 || !canStandAt(level, type, feet)))
+        continue;
+      var bounds = type.getAABB(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
+      if (level.noCollision(bounds) && !level.containsAnyLiquid(bounds)) residents.add(feet);
+    }
+    return residents;
   }
+
+  private static final int[][] GROUND_POSITIONS = {
+    {0, -5}, {5, -5}, {5, 0}, {5, 5}, {0, 5}, {-5, 5}, {-5, 0}, {-5, -5}
+  };
+  private static final int[][] FLIGHT_POSITIONS = {{0, 1}, {2, 2}, {-2, 2}, {0, 4}};
 
   private static boolean canStandAt(
       WorldGenLevel level, EntityType<DragonAnimal> type, BlockPos feet) {
     var floor = feet.below();
     var ground = level.getBlockState(floor);
-    if (!ground.isValidSpawn(level, floor, type)
-        || ground.is(BlockTags.LOGS)
-        || !ground.getFluidState().isEmpty()) return false;
-    var bounds = type.getAABB(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5);
-    return level.noCollision(bounds) && !level.containsAnyLiquid(bounds);
+    return ground.isValidSpawn(level, floor, type)
+        && !ground.is(BlockTags.LOGS)
+        && ground.getFluidState().isEmpty();
   }
 }

@@ -224,7 +224,14 @@ public class HamletResident extends Villager {
   protected Component getTypeName() {
     return isHunter()
         ? Component.translatable("entity.dragonous.hamlet_hunter")
-        : getType().getDescription();
+        : ModResidents.RESIDENT.get().getDescription();
+  }
+
+  @Override
+  public ItemStack getPickResult() {
+    var type = isHunter() ? ModResidents.HUNTER : ModResidents.RESIDENT;
+    var egg = net.minecraftforge.common.ForgeSpawnEggItem.fromEntityType(type.get());
+    return egg == null ? ItemStack.EMPTY : new ItemStack(egg);
   }
 
   @Nullable

@@ -22,13 +22,13 @@ public final class DragonCombatStats {
   private static final DeferredRegister<Attribute> ATTRIBUTES =
       DeferredRegister.create(ForgeRegistries.ATTRIBUTES, Dragonous.MOD_ID);
   public static final RegistryObject<Attribute> MAGIC_DAMAGE = attribute("magic_damage", 0, 2048);
-  private static final RegistryObject<Attribute> PHYSICAL_RESISTANCE =
+  public static final RegistryObject<Attribute> PHYSICAL_RESISTANCE =
       attribute("physical_resistance", -1, 1);
-  private static final RegistryObject<Attribute> MAGIC_RESISTANCE =
+  public static final RegistryObject<Attribute> MAGIC_RESISTANCE =
       attribute("magic_resistance", -1, 1);
-  private static final RegistryObject<Attribute> FIRE_RESISTANCE =
+  public static final RegistryObject<Attribute> FIRE_RESISTANCE =
       attribute("fire_resistance", -1, 1);
-  private static final RegistryObject<Attribute> FROST_RESISTANCE =
+  public static final RegistryObject<Attribute> FROST_RESISTANCE =
       attribute("frost_resistance", -1, 1);
 
   private static final TagKey<DamageType> IS_MAGIC =
@@ -100,7 +100,8 @@ public final class DragonCombatStats {
             .add(FROST_RESISTANCE.get(), base.resistance)
             .add(Attributes.FOLLOW_RANGE, DragonAnimal.TERRITORY_RADIUS)
             .add(Attributes.MOVEMENT_SPEED, 0.23);
-    if (species == DragonSpecies.SKY_DRAGON) builder.add(Attributes.FLYING_SPEED, 0.26);
+    if (species != DragonSpecies.DRAKE)
+      builder.add(Attributes.FLYING_SPEED, species == DragonSpecies.SKY_DRAGON ? 0.26 : 0.24);
     return builder.build();
   }
 

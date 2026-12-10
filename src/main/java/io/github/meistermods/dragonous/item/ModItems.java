@@ -4,6 +4,7 @@ import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
 import io.github.meistermods.dragonous.entity.ModAnimals;
 import io.github.meistermods.dragonous.entity.ModResidents;
+import io.github.meistermods.dragonous.nest.NestEggItem;
 import java.util.Collection;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
@@ -25,6 +26,11 @@ public final class ModItems {
       DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Dragonous.MOD_ID);
   public static final RegistryObject<Item> WILDS_CHARM =
       ITEMS.register("wilds_charm", () -> new WildsCharm(new Item.Properties().stacksTo(1)));
+  public static final RegistryObject<Item> DRAGON_BOOK =
+      ITEMS.register("dragon_book", () -> new DragonBook(new Item.Properties().stacksTo(1)));
+  public static final RegistryObject<Item> NEST_EGG =
+      ITEMS.register(
+          "nest_egg", () -> new NestEggItem(new Item.Properties().stacksTo(1).fireResistant()));
 
   public static Collection<RegistryObject<Item>> entries() {
     return ITEMS.getEntries();
@@ -42,6 +48,7 @@ public final class ModItems {
       registerEgg(species.id, () -> ModAnimals.type(species));
     }
     registerEgg("hamlet_resident", ModResidents.RESIDENT);
+    registerEgg("hamlet_hunter", ModResidents.HUNTER);
     ITEMS.register(bus);
     TABS.register(
         "main",

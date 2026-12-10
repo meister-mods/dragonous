@@ -69,8 +69,73 @@ public final class DrakeChargeGameTests {
   }
 
   @GameTest(template = "territory", batch = "drake_charge", timeoutTicks = 220)
-  public static void drakeHitsAStandingTorchOnItsChargePath(GameTestHelper test) {
-    ramWall(test, Blocks.TORCH, Items.TORCH);
+  public static void aTorchInFrontOfASealedWallDoesNotTriggerAnImpact(GameTestHelper test) {
+    var drake = buildArena(test, Blocks.STONE);
+    test.setBlock(9, 2, 4, Blocks.TORCH);
+    var wall = test.absolutePos(new BlockPos(10, 2, 4));
+    var probe = new ChargeProbe(drake, wall);
+    probe.allowed = true;
+    MinecraftForge.EVENT_BUS.register(probe);
+    test.startSequence()
+        .thenWaitUntil(
+            () ->
+                test.assertTrue(
+                    test.getLevel().isEmptyBlock(wall), "The real stone obstacle was breached"))
+        .thenExecute(
+            () -> {
+              MinecraftForge.EVENT_BUS.unregister(probe);
+              test.assertBlockPresent(Blocks.TORCH, 9, 2, 4);
+              drake.discard();
+            })
+        .thenSucceed();
+  }
+
+  @GameTest(template = "territory", batch = "drake_charge", timeoutTicks = 180)
+  public static void aWalkableStepAndGrassAreLeftInPlace(GameTestHelper test) {
+    var drake = buildArena(test, Blocks.AIR);
+    for (int z = 2; z <= 6; z++) test.setBlock(10, 2, z, Blocks.STONE);
+    test.setBlock(9, 1, 4, Blocks.DIRT);
+    test.setBlock(9, 2, 4, Blocks.GRASS);
+    walkWithoutBreaking(
+        test,
+        drake,
+        () -> {
+          test.assertBlockPresent(Blocks.GRASS, 9, 2, 4);
+          for (int z = 2; z <= 6; z++) test.assertBlockPresent(Blocks.STONE, 10, 2, z);
+        });
+  }
+
+  @GameTest(template = "territory", batch = "drake_charge", timeoutTicks = 180)
+  public static void drakeWalksAroundAShortWall(GameTestHelper test) {
+    var drake = buildArena(test, Blocks.AIR);
+    for (int y = 2; y <= 4; y++) test.setBlock(10, y, 4, Blocks.OAK_LOG);
+    walkWithoutBreaking(
+        test,
+        drake,
+        () -> {
+          for (int y = 2; y <= 4; y++) test.assertBlockPresent(Blocks.OAK_LOG, 10, y, 4);
+        });
+  }
+
+  private static void walkWithoutBreaking(GameTestHelper test, Drake drake, Runnable check) {
+    var probe = new ChargeProbe(drake, test.absolutePos(new BlockPos(10, 2, 4)));
+    probe.allowed = true;
+    MinecraftForge.EVENT_BUS.register(probe);
+    test.startSequence()
+        .thenWaitUntil(
+            () ->
+                test.assertTrue(
+                    drake.getX() > test.absolutePos(new BlockPos(11, 2, 4)).getX(),
+                    "The drake reaches the far side by walking"))
+        .thenExecute(
+            () -> {
+              MinecraftForge.EVENT_BUS.unregister(probe);
+              test.assertTrue(
+                  probe.impacts == 0, "A walkable obstacle never reaches the impact roll");
+              check.run();
+              drake.discard();
+            })
+        .thenSucceed();
   }
 
   @GameTest(template = "territory", batch = "drake_charge", rotationSteps = 1, timeoutTicks = 220)
@@ -79,6 +144,11 @@ public final class DrakeChargeGameTests {
     test.setBlock(10, 2, 4, Blocks.STONE);
     test.setBlock(10, 3, 4, Blocks.STONE);
     test.setBlock(10, 4, 5, Blocks.OBSIDIAN);
+    // These side posts leave one-block slits, too narrow for an adult Drake to bypass the face.
+    for (int y = 2; y <= 4; y++) {
+      test.setBlock(10, y, 2, Blocks.BEDROCK);
+      test.setBlock(10, y, 6, Blocks.BEDROCK);
+    }
     test.setBlock(11, 2, 4, Blocks.DIRT);
     var wall = test.absolutePos(new BlockPos(10, 2, 4));
     var probe = new ChargeProbe(drake, wall);
@@ -241,10 +311,7 @@ public final class DrakeChargeGameTests {
         for (int y = 2; y <= 4; y++) {
           Block block = Blocks.AIR;
           if (z == 1 || z == 7) block = Blocks.BEDROCK;
-          else if (material == Blocks.TORCH) {
-            if (x == 10 && y == 2 && z == 4) block = Blocks.TORCH;
-            if (x == 11) block = Blocks.STONE;
-          } else if (x == 10) block = material;
+          else if (x == 10) block = material;
           test.setBlock(x, y, z, block);
         }
       }

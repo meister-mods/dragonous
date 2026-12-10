@@ -47,7 +47,7 @@ public enum DragonBreath {
     if (dragon.getTarget() != target
         || !target.isAlive()
         || target.level() != dragon.level()
-        || target instanceof DragonAnimal
+        || (target instanceof DragonAnimal && !dragon.isHunting(target))
         || dragon.isAlliedTo(target)
         || !dragon.canAttack(target)
         || target.isInvulnerable()

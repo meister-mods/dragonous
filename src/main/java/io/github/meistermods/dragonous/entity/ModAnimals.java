@@ -23,7 +23,7 @@ public final class ModAnimals {
           switch (species) {
             case SKY_DRAGON -> SkyDragon::new;
             case DRAKE -> Drake::new;
-            case DRAGON, WYVERN -> (type, level) -> new DragonAnimal(type, level, species);
+            case DRAGON, WYVERN -> (type, level) -> new WingedDragon(type, level, species);
           };
       var size = species.dimensions(DragonAnimal.ADULT_STAGE);
       TYPES.put(

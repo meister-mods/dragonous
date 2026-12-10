@@ -38,7 +38,7 @@ Spawn eggs produce stage 5 adults. With cheats enabled, use `/summon dragonous:d
 
 ![A stage 4 Dragon's fire breath sets a cow alight in a grassy birch clearing](images/dragon-fire-breath.png)
 
-**Drakes** have the most health and armor. During a chase they ram stone walls, fences and banks of earth. They can also strike small objects such as torches in their path. After a failed impact the Drake backs up and charges again.
+**Drakes** have the most health and armor. They climb a walkable step or take a short route around an obstacle while chasing. Grass and torches let them pass. When a wall blocks the route, they charge it and back up for another run after a failed impact.
 
 The Drake aims at a patch of the wall up to three blocks wide, three tall and one deep. Blocks in that patch connected to the point of impact through shared faces form a group. Each charge rolls once for the whole group. Success breaks it together, and failure leaves it intact. Blocks across a gap or in the next layer are separate targets.
 
@@ -51,7 +51,7 @@ Each block's base chance is `10 ÷ mining time in ticks`, using the fastest way 
 | Oak logs and planks | About 33% |
 | Wool (bare hands) | About 42% |
 | Stone | About 43% |
-| Dirt, sand, gravel, snow blocks and torches | 85% |
+| Dirt, sand, gravel and snow blocks | 85% |
 | Iron ore, obsidian and bedrock | 0% |
 
 Disabling the server's `mobGriefing` rule protects blocks from charges.

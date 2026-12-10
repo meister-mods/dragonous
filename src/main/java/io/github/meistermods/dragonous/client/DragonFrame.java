@@ -68,7 +68,9 @@ public record DragonFrame(ModelPart root, Map<String, ModelPart> bones) {
 
   private record Mesh(Primitive[] primitives) {}
 
-  private record Primitive(Map<String, Integer> attributes, int indices) {}
+  private record Primitive(Map<String, Integer> attributes, int indices, int material) {}
+
+  private record Material(String name) {}
 
   private record Accessor(int bufferView, int byteOffset, int componentType, int count) {}
 
@@ -79,19 +81,21 @@ public record DragonFrame(ModelPart root, Map<String, ModelPart> bones) {
       Scene[] scenes,
       Node[] nodes,
       Mesh[] meshes,
+      Material[] materials,
       Accessor[] accessors,
       View[] bufferViews) {
     ModelPart bakeJoint(int index, ByteBuffer data, Map<String, ModelPart> bones, boolean isRoot) {
       Node joint = nodes[index];
       Map<String, ModelPart> children = new LinkedHashMap<>();
       List<Face> faces = new ArrayList<>();
+      var seams = webEdges(joint);
       for (int childIndex : joint.children) {
         Node child = nodes[childIndex];
         if (child.mesh == null) {
           children.put(child.name, bakeJoint(childIndex, data, bones, false));
         } else {
           for (Primitive primitive : meshes[child.mesh].primitives) {
-            bakeFaces(child, primitive, data, faces);
+            bakeFaces(child, primitive, data, faces, seams.get(child));
           }
         }
       }
@@ -102,6 +106,59 @@ public record DragonFrame(ModelPart root, Map<String, ModelPart> bones) {
       part.resetPose();
       bones.put(joint.name, part);
       return part;
+    }
+
+    // Each numbered fan in the source is a series of parallel rectangular strips.
+    // Meet at the interpolated leading/trailing contour on BOTH sides of each shared edge.
+    // Otherwise adjacent fans have staircase-shaped holes visible against the sky.
+    private Map<Node, WebStrip> webEdges(Node joint) {
+      Map<String, List<Node>> panels = new LinkedHashMap<>();
+      for (int index : joint.children) {
+        Node node = nodes[index];
+        if (node.mesh == null
+            || !materials[meshes[node.mesh].primitives[0].material].name.equals("membrane"))
+          continue;
+        int suffix = node.name.lastIndexOf(' ');
+        if (suffix > 0)
+          panels
+              .computeIfAbsent(node.name.substring(0, suffix), key -> new ArrayList<>())
+              .add(node);
+      }
+      Map<Node, WebStrip> edges = new LinkedHashMap<>();
+      for (var panel : panels.values()) {
+        if (panel.size() < 2) continue;
+        panel.sort(java.util.Comparator.comparing(node -> node.name));
+        Node first = panel.get(0);
+        int across = first.scale[0] < first.scale[2] ? 0 : 2;
+        for (int i = 0; i < panel.size(); i++) {
+          Node node = panel.get(i);
+          Node before = panel.get(i == 0 ? 1 : i - 1);
+          Node after = panel.get(i + 1 == panel.size() ? i - 1 : i + 1);
+          var rotation = rotation(node);
+          var forward =
+              rotation.transformInverse(vector(after.translation).sub(vector(node.translation)));
+          boolean increasing = (forward.get(across) > 0) == (i + 1 < panel.size());
+          edges.put(
+              node,
+              new WebStrip(
+                  across,
+                  edge(node, increasing ? before : after, rotation, across, -0.5F),
+                  edge(node, increasing ? after : before, rotation, across, 0.5F)));
+        }
+      }
+      return edges;
+    }
+
+    private static WebEdge edge(
+        Node node, Node neighbor, Quaternionf rotation, int across, float side) {
+      int along = 2 - across;
+      var delta =
+          rotation.transformInverse(vector(neighbor.translation).sub(vector(node.translation)));
+      float t = side * node.scale[across] / delta.get(across);
+      return new WebEdge(
+          t * delta.get(along),
+          t * delta.y,
+          Math.max(0, node.scale[along] + t * (neighbor.scale[along] - node.scale[along])));
     }
 
     ByteBuffer accessor(ByteBuffer data, int index, int componentType) {
@@ -115,17 +172,15 @@ public record DragonFrame(ModelPart root, Map<String, ModelPart> bones) {
           .order(ByteOrder.LITTLE_ENDIAN);
     }
 
-    void bakeFaces(Node node, Primitive primitive, ByteBuffer data, List<Face> faces) {
+    void bakeFaces(
+        Node node, Primitive primitive, ByteBuffer data, List<Face> faces, WebStrip strip) {
       ByteBuffer positions = accessor(data, primitive.attributes.get("POSITION"), 5126);
       ByteBuffer normals = accessor(data, primitive.attributes.get("NORMAL"), 5126);
       ByteBuffer uv = accessor(data, primitive.attributes.get("TEXCOORD_0"), 5126);
       ByteBuffer indices = accessor(data, primitive.indices, 5123);
       Vector3f scale = vector(node.scale);
       Vector3f translation = vector(node.translation);
-      Quaternionf rotation = new Quaternionf();
-      if (node.rotation != null) {
-        rotation.set(node.rotation[0], node.rotation[1], node.rotation[2], node.rotation[3]);
-      }
+      Quaternionf rotation = rotation(node);
       for (int i = 0; i < accessors[primitive.indices].count; i += 6) {
         // GLB encodes each rectangular face as two triangles: A B C, A C D.
         int a = indices.getShort() & 0xffff;
@@ -139,13 +194,32 @@ public record DragonFrame(ModelPart root, Map<String, ModelPart> bones) {
         Vertex[] quad = new Vertex[4];
         int corner = 0;
         for (int index : new int[] {a, b, c, d}) {
-          Vector3f position =
-              modelAxes(vector(positions, index).mul(scale).rotate(rotation).add(translation));
+          var local = vector(positions, index);
+          var scaled = new Vector3f(local).mul(scale);
+          if (strip != null) strip.fit(local, scaled);
+          Vector3f position = modelAxes(scaled.rotate(rotation).add(translation));
           quad[corner++] = new Vertex(position, uv.getFloat(index * 8), uv.getFloat(index * 8 + 4));
         }
         faces.add(new Face(normal, quad));
       }
     }
+  }
+
+  private record WebEdge(float center, float elevation, float length) {}
+
+  private record WebStrip(int across, WebEdge low, WebEdge high) {
+    void fit(Vector3f local, Vector3f scaled) {
+      WebEdge edge = local.get(across) < 0 ? low : high;
+      int along = 2 - across;
+      scaled.setComponent(along, edge.center + local.get(along) * edge.length);
+      scaled.y += edge.elevation;
+    }
+  }
+
+  private static Quaternionf rotation(Node node) {
+    if (node.rotation == null) return new Quaternionf();
+    float[] r = node.rotation;
+    return new Quaternionf(r[0], r[1], r[2], r[3]);
   }
 
   private static Vector3f vector(float[] xyz) {

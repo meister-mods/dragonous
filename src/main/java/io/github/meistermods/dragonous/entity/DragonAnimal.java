@@ -1,5 +1,7 @@
 package io.github.meistermods.dragonous.entity;
 
+import io.github.meistermods.dragonous.nest.NestEggs;
+import io.github.meistermods.dragonous.nest.RecoverNestEggGoal;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
 import java.util.HashMap;
 import java.util.Map;
@@ -45,6 +47,7 @@ import net.minecraft.world.phys.Vec3;
 
 public class DragonAnimal extends Animal {
   public static final int ADULT_STAGE = 5;
+  public static final int MAX_HUNGER = 20;
   private static final int ROAM_RADIUS = 24;
   static final int TERRITORY_RADIUS = 40;
   private static final int DETECTION_RANGE = 16;
@@ -52,13 +55,18 @@ public class DragonAnimal extends Animal {
   private static final int PURSUE_OUTSIDE_NEST = -50;
   private static final int ATTACK_ON_SIGHT = -30;
   private static final int TOLERATE_GAZE = 30;
-  private static final int TOLERATE_ATTACK = 50;
+  static final int TOLERATE_ATTACK = 50;
   private static final int ATTACK_REPUTATION = -2;
   private static final int KILL_REPUTATION = -10;
   private static final EntityDataAccessor<Integer> GROWTH_STAGE =
       SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.INT);
   private static final EntityDataAccessor<CompoundTag> APPEARANCE =
       SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.COMPOUND_TAG);
+  private static final EntityDataAccessor<Integer> HUNGER =
+      SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.INT);
+  private static final EntityDataAccessor<Boolean> FEMALE =
+      SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.BOOLEAN);
+  private final DragonHunger diet = new DragonHunger(this);
   private DragonAppearance appearance = DragonAppearance.DEFAULT;
   private final DragonSpecies species;
   @Nullable private BlockPos nest;
@@ -70,7 +78,10 @@ public class DragonAnimal extends Animal {
   DragonAnimal(EntityType<? extends DragonAnimal> type, Level level, DragonSpecies species) {
     super(type, level);
     this.species = species;
-    if (!level.isClientSide) DragonCombatStats.applyStage(this);
+    if (!level.isClientSide) {
+      entityData.set(FEMALE, random.nextBoolean());
+      DragonCombatStats.applyStage(this);
+    }
     if (species == DragonSpecies.DRAGON) goalSelector.addGoal(0, new DragonBreathGoal(this));
   }
 
@@ -78,9 +89,14 @@ public class DragonAnimal extends Animal {
     return species;
   }
 
+  public float flightBlend(float partialTick) {
+    return species == DragonSpecies.SKY_DRAGON ? 1.0F : 0.0F;
+  }
+
   @Override
   protected void registerGoals() {
     goalSelector.addGoal(0, new FloatGoal(this));
+    goalSelector.addGoal(0, new RecoverNestEggGoal(this));
     goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.25, false));
     goalSelector.addGoal(2, new ReturnToNestGoal());
     RandomStrollGoal wander = createWanderGoal();
@@ -105,7 +121,7 @@ public class DragonAnimal extends Animal {
     public boolean canUse() {
       return getTarget() == null
           && !isLeashed()
-          && !getNest().closerToCenterThan(position(), ROAM_RADIUS);
+          && !getNest().closerToCenterThan(position(), roamRadius());
     }
 
     @Override
@@ -140,6 +156,28 @@ public class DragonAnimal extends Animal {
     super.defineSynchedData();
     entityData.define(GROWTH_STAGE, ADULT_STAGE);
     entityData.define(APPEARANCE, DragonAppearance.DEFAULT.toTag());
+    entityData.define(HUNGER, MAX_HUNGER);
+    entityData.define(FEMALE, false);
+  }
+
+  public int getHunger() {
+    return entityData.get(HUNGER);
+  }
+
+  void setHunger(int value) {
+    entityData.set(HUNGER, Mth.clamp(value, 0, MAX_HUNGER));
+  }
+
+  public boolean isFemale() {
+    return entityData.get(FEMALE);
+  }
+
+  boolean isHunting(LivingEntity victim) {
+    return diet.isHunting(victim);
+  }
+
+  private int roamRadius() {
+    return diet.isHungry() ? DragonHunger.ROAM_RADIUS : ROAM_RADIUS;
   }
 
   public int getGrowthStage() {
@@ -171,7 +209,7 @@ public class DragonAnimal extends Animal {
 
   public void setNest(BlockPos center) {
     nest = center.immutable();
-    restrictTo(nest, ROAM_RADIUS);
+    restrictTo(nest, roamRadius());
   }
 
   private void initializeHabitat(ServerLevel level) {
@@ -197,18 +235,34 @@ public class DragonAnimal extends Animal {
     if (level() instanceof ServerLevel server && isAlive()) {
       // Old saves and commands with explicit NBT can skip finalizeSpawn.
       initializeHabitat(server);
+      diet.tick(server);
       // Minecraft temporarily moves the navigation restriction to the holder of a lead.
       if (!isLeashed()
-          && (!getRestrictCenter().equals(nest) || getRestrictRadius() != ROAM_RADIUS)) {
-        restrictTo(getNest(), ROAM_RADIUS);
+          && (!getRestrictCenter().equals(nest) || getRestrictRadius() != roamRadius())) {
+        restrictTo(getNest(), roamRadius());
       }
-      if (!isNoAi()) updateDefense(server);
+      if (!isNoAi()) {
+        NestEggs.tickFamily(server, this);
+        updateDefense(server);
+      }
     }
     super.aiStep();
   }
 
   private void updateDefense(ServerLevel level) {
+    var thief = NestEggs.findThief(level, this);
+    if (thief != null) {
+      if (getTarget() != thief) setTarget(thief);
+      gazeTicks.clear();
+      returningHome = false;
+      return;
+    }
     DragonReputation reputation = DragonReputation.get(level.getServer());
+    if (diet.pursuePrey(level, reputation)) {
+      gazeTicks.clear();
+      returningHome = false;
+      return;
+    }
     var target = getTarget();
     boolean outsideBoundary =
         !withinTerritory(position()) || (target != null && !withinTerritory(target.position()));
@@ -305,7 +359,7 @@ public class DragonAnimal extends Animal {
     return score <= ATTACK_ON_SIGHT && hasLineOfSight(player);
   }
 
-  private boolean canDefendAgainst(Player player) {
+  boolean canDefendAgainst(Player player) {
     return player.level() == level()
         && player.isAlive()
         && !player.isSpectator()
@@ -393,9 +447,24 @@ public class DragonAnimal extends Animal {
   }
 
   @Override
+  public boolean killedEntity(ServerLevel level, LivingEntity victim) {
+    diet.fedBy(victim);
+    return super.killedEntity(level, victim);
+  }
+
+  @Override
+  public void awardKillScore(Entity victim, int score, DamageSource cause) {
+    super.awardKillScore(victim, score, cause);
+    // ServerPlayer's death handling awards kill credit without calling killedEntity.
+    if (victim instanceof Player player && cause.getEntity() == this) diet.fedBy(player);
+  }
+
+  @Override
   public void addAdditionalSaveData(CompoundTag tag) {
     super.addAdditionalSaveData(tag);
     tag.putInt("GrowthStage", getGrowthStage());
+    tag.putBoolean("Female", isFemale());
+    diet.save(tag);
     appearance.writeTo(tag);
     if (nest != null) {
       tag.putLong("Nest", nest.asLong());
@@ -409,6 +478,8 @@ public class DragonAnimal extends Animal {
       setGrowthStage(tag.getInt("GrowthStage"));
     }
     super.readAdditionalSaveData(tag);
+    if (tag.contains("Female", Tag.TAG_BYTE)) entityData.set(FEMALE, tag.getBoolean("Female"));
+    diet.load(tag);
     if (tag.contains("Palettes", Tag.TAG_COMPOUND) || tag.contains("Pattern", Tag.TAG_STRING)) {
       setAppearance(DragonAppearance.fromTag(tag));
     }

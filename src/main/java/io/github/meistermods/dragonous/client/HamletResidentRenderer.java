@@ -35,6 +35,7 @@ public final class HamletResidentRenderer
   @SubscribeEvent
   public static void register(EntityRenderersEvent.RegisterRenderers event) {
     event.registerEntityRenderer(ModResidents.RESIDENT.get(), HamletResidentRenderer::new);
+    event.registerEntityRenderer(ModResidents.HUNTER.get(), HamletResidentRenderer::new);
   }
 
   @Override

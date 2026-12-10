@@ -32,6 +32,7 @@ final class Drake extends DragonAnimal {
   private static final double NON_PICKAXE_MAX_CHANCE = 0.85;
   private static final double REACH = 6;
   private static final double CONTACT = 0.06;
+  private static final double SHORT_DETOUR = 6;
 
   Drake(EntityType<? extends DragonAnimal> type, Level level) {
     super(type, level, DragonSpecies.DRAKE);
@@ -69,13 +70,7 @@ final class Drake extends DragonAnimal {
   private record Obstacle(BlockPos pos, double distance, Direction.Axis normal) {}
 
   VoxelShape impactShape(BlockState state, BlockPos pos) {
-    var context = CollisionContext.of(this);
-    var shape = state.getCollisionShape(level(), pos, context);
-    // Torches and single snow layers have an outline even when mobs can walk through them.
-    if (shape.isEmpty() && state.getBlock().asItem() != Items.AIR) {
-      return state.getShape(level(), pos, context);
-    }
-    return shape;
+    return state.getCollisionShape(level(), pos, CollisionContext.of(this));
   }
 
   // The last slab entered by the swept body is the wall face, including on diagonal approaches.
@@ -164,9 +159,38 @@ final class Drake extends DragonAnimal {
       direction = toward.normalize();
       var hit = obstacle(direction, Math.min(REACH, toward.length()));
       if (hit == null || !canCharge(hit.pos())) return false;
+      if (canWalkPast(hit, quarry)) {
+        // Let the melee goal walk its route before considering another charge.
+        retryAfter = tickCount + 20;
+        return false;
+      }
       face = impactFace(hit, direction);
       retreatStart = hit.distance() <= CONTACT ? position() : null;
       return true;
+    }
+
+    private boolean canWalkPast(Obstacle hit, LivingEntity target) {
+      var path = getNavigation().createPath(target, 0);
+      if (path == null || path.isDone()) return false;
+      Vec3 start = position();
+      Vec3 cursor = start;
+      double walked = 0;
+      for (int i = path.getNextNodeIndex(); i < path.getNodeCount(); i++) {
+        Vec3 next = path.getEntityPosAtNode(Drake.this, i);
+        walked += cursor.distanceTo(next);
+        cursor = next;
+      }
+      if (!path.canReach()) {
+        // A second barrier may make the full route unreachable. A path beyond this face still
+        // gives the melee goal a way around the first obstacle.
+        var axis = hit.normal();
+        double toward = target.position().get(axis) - start.get(axis);
+        double faceCenter = Vec3.atCenterOf(hit.pos()).get(axis);
+        if ((cursor.get(axis) - faceCenter) * Math.signum(toward) < 0.5 + getBbWidth() / 2)
+          return false;
+      }
+      return walked + cursor.distanceTo(target.position())
+          <= start.distanceTo(target.position()) + SHORT_DETOUR;
     }
 
     private boolean canCharge(BlockPos pos) {
@@ -208,6 +232,10 @@ final class Drake extends DragonAnimal {
       Vec3 forward = toward.normalize();
       Obstacle next = obstacle(forward, Math.min(REACH, toward.length()));
       if (next == null || !face.contains(next.pos()) || !canCharge(next.pos())) {
+        face = null;
+        return;
+      }
+      if (phaseTicks % 15 == 0 && canWalkPast(next, quarry)) {
         face = null;
         return;
       }

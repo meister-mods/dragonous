@@ -6,19 +6,23 @@
 
 Craft a **Wilds Charm** with a compass, an ender pearl and an amethyst shard in any arrangement. Use it in the Overworld to enter the Dragon Wilds, then use the same charm in the Wilds to return to your departure point.
 
-If you have Just Enough Items (JEI) installed, search for `@dragonous` in your inventory. Hover over the charm and press **R** (default) to see its recipe. The **Information** tab explains how to use the charm. You can open the same tab for each of the five spawn eggs.
+If you have Just Enough Items (JEI) installed, search for `@dragonous` in your inventory. Hover over the charm and press **R** (default) to see its recipe. The **Information** tab explains how to use the charm, spawn eggs, nest eggs and Dragon Field Guide.
 
-The Dragon Wilds (`dragonous:dragon_wilds`) use Overworld terrain and biomes. When new land generates, groups of two to four dragons of the same species can settle on dry ground. Each group remembers a spot as the center of its territory. The adults share a base color and a back color, with individual differences in the markings. Stripes and spots follow the flanks and upper legs. The wings draw from the same colors, and the horns are ivory.
+The Dragon Wilds (`dragonous:dragon_wilds`) use Overworld terrain and biomes. When new land generates, groups of two to four dragons of the same species can settle on dry ground. Each group remembers a spot as the center of its territory. The adults share a base color and a back color, with individual differences in the markings. Stripes and spots follow the flanks and upper legs. The wings draw from the same colors. Horns and claws keep their ivory color all the way to the edge of the skin.
 
 ![A group of Sky Dragons from the same nest on a hillside in the Dragon Wilds](images/dragon-wilds.png)
 
 ## Around a nest
+
+In newly generated terrain, Drakes occupy open stone burrows and Wyverns nest among branches and leaves. Sky Dragons build wooden shelves that hang from steep cliffs. An ordinary Dragon's breath determines its nest design. Look for a black crater for fire, ice crystals for ice, a crescent of moss for poison, or standing stones capped with crying obsidian for curse.
 
 Dragons usually roam within 24 blocks of their nest. A chase normally ends when the dragon or its target reaches the nest’s 40-block boundary. Creative and spectator players can observe safely.
 
 Dragons grow tougher and hit harder at higher growth stages. Each species fights differently, and an ordinary Dragon inherits its breath element from its nest. [Growth stages and species combat guide](DRAGON_COMBAT.md)
 
 ## Dragon affinity
+
+The table describes ordinary defensive behavior. Hungry dragons can also hunt players, and a family remembers the players who took its eggs.
 
 Use `/dragonous reputation` to check your own affinity. Any player can run this command, and only you see your result.
 
@@ -32,9 +36,25 @@ Each player starts at **0 affinity** in a world. The score ranges from **−100 
 | +30 to +49 | Lets you watch for as long as you like. Hitting it can still provoke it. |
 | +50 to +100 | Leaves you alone, even when struck, as long as your affinity stays at +50 or above. |
 
-Dragons judge each player separately, even during pursuit. Reaching +50 ends an existing chase. Recovering from −50 to −49 restores the usual nest boundary.
+Reaching +50 ends a chase unless the family still holds you responsible for an egg. Recovering from −50 to −49 restores the usual nest boundary for a defensive chase.
 
 Wounding a surviving dragon costs **2 points**. The killing blow costs **10 points total** for the player who dealt it. The dragon uses your score after the hit. At +52, a wound leaves you at +50 and the dragon stays calm. Another wound drops you to +48, where it can fight back. Future missions and friendly interactions can award affinity.
+
+## Hunger and movement
+
+Dragons have **0–20 food points** and normally spend one per minute while loaded. At 20 food, natural regeneration restores one health point every four seconds when enabled and consumes food faster. Empty food alone causes no starvation damage.
+
+At **6 food or less**, a dragon can roam 48 blocks from its nest, spot prey within 24 blocks and pursue it within 64 blocks of home. It can hunt other creatures and survival players with affinity below +50. A dragon is eligible prey only if it belongs to **another nest and is at least two growth stages younger**. Killing its prey restores the hunter to 20 food.
+
+Dragons and Wyverns walk on land, take off in open spaces to patrol or pursue elevated targets, then land and resume walking. Sky Dragons fly and Drakes travel on the ground.
+
+## Nest eggs and the Dragon Field Guide
+
+Wild nests start with **one to three eggs** at their center. Their shape and size depend on the species. The shell and markings take their colors from the family. Use an empty hand to pick up one egg, then use the egg on a surface to set it down. Nest eggs do not hatch on their own. A mature male and female of the same species sharing an empty nest can lay another clutch after about two loaded Minecraft days.
+
+Taking a wild egg costs **40 affinity per egg** and immediately provokes the family, even at +50 affinity or higher. The family forgives a thief once **that player has died and the dragons have recovered every egg they took**, in either order. A dragon approaches a dropped or placed egg and carries it back to the nest center. If you put it back at the center yourself, a dragon still needs to reach it.
+
+Use the Creative tab's **Dragon Field Guide** on a dragon to inspect its sex, growth stage, current and maximum health, hunger, combat attributes and resistances. Ordinary Dragons also show their breath element. Health and hunger update while you read.
 
 ## Hamlets and their residents
 
@@ -56,7 +76,7 @@ Hamlet residents and vanilla villagers cannot understand each other's gossip. Ei
 
 ## Spawn eggs
 
-The creative inventory’s **Dragonous** tab contains the Wilds Charm, four dragon spawn eggs and the Hamlet Resident Spawn Egg. All six items also appear in the inventory search. A dragon spawned from an egg treats its spawn point as its nest. In worlds with cheats, you can summon a particular species by command.
+The **Dragonous** creative tab has four dragon spawn eggs and separate eggs for ordinary hamlet residents and bow-carrying hunters. A dragon spawned from an egg treats its spawn point as its nest.
 
 | Species | Spawn egg | Summon command |
 | --- | --- | --- |
@@ -65,5 +85,6 @@ The creative inventory’s **Dragonous** tab contains the Wilds Charm, four drag
 | Sky Dragon | Sky Dragon Spawn Egg | `/summon dragonous:sky_dragon` |
 | Wyvern | Wyvern Spawn Egg | `/summon dragonous:wyvern` |
 | Hamlet resident | Hamlet Resident Spawn Egg | `/summon dragonous:hamlet_resident` |
+| Hamlet hunter | Hamlet Hunter Spawn Egg | `/summon dragonous:hamlet_hunter` |
 
-Dragon eggs summon adults. To test a younger model, specify a growth stage from 1 to 5, for example `/summon dragonous:wyvern ~ ~ ~ {GrowthStage:2}`. Previously saved dragons retain their coats and adopt their current location as a nest if they lack one. To summon a hunter, use `/summon dragonous:hamlet_resident ~ ~ ~ {Hunter:1b}`.
+Dragon spawn eggs summon adults. To test a younger model, specify a growth stage from 1 to 5, for example `/summon dragonous:wyvern ~ ~ ~ {GrowthStage:2}`. Previously saved dragons retain their coats and adopt their current location as a nest if they lack one.
