@@ -5,7 +5,6 @@ import io.github.meistermods.dragonous.entity.DragonAppearance;
 import io.github.meistermods.dragonous.entity.DragonPalette;
 import io.github.meistermods.dragonous.entity.DragonPart;
 import io.github.meistermods.dragonous.entity.DragonPattern;
-import io.github.meistermods.dragonous.entity.DragonSpecies;
 import io.github.meistermods.dragonous.entity.ModAnimals;
 import io.github.meistermods.dragonous.network.DragonPaintNetwork;
 import java.util.Objects;
@@ -28,13 +27,13 @@ public final class DragonPaintScreen extends Screen {
   private final DragonAnimal preview;
   private final DragonAppearance original;
   private DragonAppearance edited;
-  private DragonPart part = DragonPart.BODY;
+  private DragonPart part = DragonPart.BASE;
   private boolean patternTab;
   private boolean turning;
   private float yaw = 53.0F;
   private float pitch = -23.0F;
   private Button apply;
-  private int left, top, panelWidth, panelHeight, previewWidth;
+  private int left, top, panelWidth, panelHeight, previewWidth, paletteNoteY;
 
   public DragonPaintScreen(DragonAnimal animal) {
     super(Component.translatable("screen.dragonous.paint.title", animal.getDisplayName()));
@@ -72,7 +71,8 @@ public final class DragonPaintScreen extends Screen {
 
     int rowsY = tabsY + 24;
     int footerY = top + panelHeight - 27;
-    int rowHeight = Math.min(20, (footerY - rowsY - 6) / (patternTab ? 6 : 5) - 2);
+    int rows = patternTab ? DragonPattern.values().length : DragonPart.values().length;
+    int rowHeight = Math.min(20, (footerY - rowsY - 6) / rows - 2);
     if (patternTab) {
       int y = rowsY;
       for (DragonPattern pattern : DragonPattern.values()) {
@@ -83,9 +83,7 @@ public final class DragonPaintScreen extends Screen {
     } else {
       int y = rowsY;
       for (DragonPart region : DragonPart.values()) {
-        String name = region == DragonPart.WING && animal.getSpecies() == DragonSpecies.DRAKE
-            ? "flank" : region.id();
-        addOption(controlsX, y, half, rowHeight, "part.dragonous." + name,
+        addOption(controlsX, y, half, rowHeight, "part.dragonous." + region.id(),
             () -> part == region, () -> edited.palette(region), () -> part = region);
         y += rowHeight + 2;
       }
@@ -96,6 +94,7 @@ public final class DragonPaintScreen extends Screen {
             () -> edit(edited.withPalette(part, palette)));
         y += rowHeight + 2;
       }
+      paletteNoteY = y + 5;
     }
 
     addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose())
@@ -187,6 +186,18 @@ public final class DragonPaintScreen extends Screen {
     graphics.disableScissor();
     graphics.drawCenteredString(font, Component.translatable("screen.dragonous.paint.rotate"),
         x + previewWidth / 2, y + h - 12, 0xC3CCCF);
+    if (!patternTab) {
+      int controlsX = left + previewWidth + 14;
+      var lines = font.split(Component.translatable("screen.dragonous.paint.derived"),
+          left + panelWidth - 8 - controlsX);
+      if (paletteNoteY + lines.size() * font.lineHeight <= top + panelHeight - 30) {
+        int lineY = paletteNoteY;
+        for (var line : lines) {
+          graphics.drawString(font, line, controlsX, lineY, 0xB6C0C0, false);
+          lineY += font.lineHeight;
+        }
+      }
+    }
     super.render(graphics, mouseX, mouseY, partialTick);
   }
 

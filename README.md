@@ -19,21 +19,15 @@ The default model is the adult (stage 5). To inspect a younger model, use a comm
 
 ## Painting the animals
 
-Sneak and right-click an animal with an empty main hand. On **Palettes**, choose a body part on the left and a color palette on the right. Each animal has five independent palette slots and one pattern.
+Sneak and right-click an animal with an empty main hand. On **Palettes**, select **Base**, **Back** or **Markings**, then choose Tide (slate blue), Amber (sandstone) or Jade (sage green). New animals have a Tide base, a Jade back and Tide stripes.
 
-![Painting a dragon with separate palettes for its body, wing membranes, back and horns](docs/images/paint-en.png)
+![Dragon paint menu with three color slots and an ivory-horned preview](docs/images/paint-en.png)
 
-| Palette slot | Area |
-| --- | --- |
-| Body | Hide, belly and legs |
-| Wing | Wing membranes, or the side plates on the wingless drake |
-| Back base | Main dorsal scales and armor |
-| Back markings | Dorsal markings and accent scales |
-| Horns | Horns, claws and crest tips |
+The base color covers the hide. The back color blends into the flanks, and the markings color picks out the stripes or spots. Wing bones and membranes inherit this combination, including the markings on the membranes. Horns have an ivory-white base with soft shading.
 
-Each slot can use Tide, Amber, Ember, Jade or Amethyst. On **Pattern**, select mackerel stripes, jaguar rosettes, fissures, fern fronds, diamonds or mosaic. Changing the pattern keeps all five palettes. Drag the preview to inspect the wings and back, then press **Apply** to save the look. Painting is free at every growth stage.
+On **Pattern**, select mackerel stripes, jaguar rosettes, fissures, fern fronds, diamonds or mosaic. Changing the pattern keeps the three selected colors. Drag the preview to inspect the wings and back, then press **Apply**. Painting is free at every growth stage.
 
-For example, `/summon dragonous:wyvern ~ ~ ~ {GrowthStage:2,Palettes:{body:"tide",wing:"amethyst",back_primary:"amber",back_secondary:"ember",horn:"jade"},Pattern:"jaguar"}` summons a young wyvern with purple wings, an amber back, ember-colored markings and jade horns.
+For example, `/summon dragonous:wyvern ~ ~ ~ {GrowthStage:2,Palettes:{base:"tide",back:"jade",markings:"amber"},Pattern:"jaguar"}` summons a young wyvern with a slate-blue body, a sage back and warm amber rosettes. Existing animals keep their pattern. Their old body and two back palettes supply the new slots, with Ember mapped to Amber and Amethyst to Tide.
 
 ## Development
 

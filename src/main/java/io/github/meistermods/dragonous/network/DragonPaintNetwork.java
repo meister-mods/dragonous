@@ -26,7 +26,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class DragonPaintNetwork {
-  private static final String VERSION = "1";
+  private static final String VERSION = "2";
   private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
       ResourceLocation.fromNamespaceAndPath(Dragonous.MOD_ID, "paint"),
       () -> VERSION, VERSION::equals, VERSION::equals);

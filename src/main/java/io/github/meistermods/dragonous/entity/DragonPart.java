@@ -2,9 +2,9 @@ package io.github.meistermods.dragonous.entity;
 
 import java.util.Locale;
 
-/** The order matches the five anatomical slots in the paint masks. */
+/** The order matches the editable color sources in the paint masks. */
 public enum DragonPart {
-  BODY, WING, BACK_PRIMARY, BACK_SECONDARY, HORN;
+  BASE, BACK, MARKINGS;
 
   private final String id = name().toLowerCase(Locale.ROOT);
 

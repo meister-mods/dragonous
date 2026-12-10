@@ -1,32 +1,31 @@
 package io.github.meistermods.dragonous.entity;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 
-public record DragonAppearance(DragonPalette body, DragonPalette wing, DragonPalette backPrimary,
-    DragonPalette backSecondary, DragonPalette horn, DragonPattern pattern) {
+public record DragonAppearance(DragonPalette base, DragonPalette back, DragonPalette markings,
+    DragonPattern pattern) {
   public static final DragonAppearance DEFAULT = new DragonAppearance(DragonPalette.TIDE,
-      DragonPalette.AMETHYST, DragonPalette.JADE, DragonPalette.EMBER, DragonPalette.AMBER,
-      DragonPattern.MACKEREL);
+      DragonPalette.JADE, DragonPalette.TIDE, DragonPattern.MACKEREL);
 
   public DragonPalette palette(DragonPart part) {
     return switch (part) {
-      case BODY -> body;
-      case WING -> wing;
-      case BACK_PRIMARY -> backPrimary;
-      case BACK_SECONDARY -> backSecondary;
-      case HORN -> horn;
+      case BASE -> base;
+      case BACK -> back;
+      case MARKINGS -> markings;
     };
   }
 
   public DragonAppearance withPalette(DragonPart part, DragonPalette color) {
-    return new DragonAppearance(part == DragonPart.BODY ? color : body,
-        part == DragonPart.WING ? color : wing, part == DragonPart.BACK_PRIMARY ? color : backPrimary,
-        part == DragonPart.BACK_SECONDARY ? color : backSecondary, part == DragonPart.HORN ? color : horn,
-        pattern);
+    return switch (part) {
+      case BASE -> new DragonAppearance(color, back, markings, pattern);
+      case BACK -> new DragonAppearance(base, color, markings, pattern);
+      case MARKINGS -> new DragonAppearance(base, back, color, pattern);
+    };
   }
 
   public DragonAppearance withPattern(DragonPattern next) {
-    return new DragonAppearance(body, wing, backPrimary, backSecondary, horn, next);
+    return new DragonAppearance(base, back, markings, next);
   }
 
   public void writeTo(CompoundTag tag) {
@@ -46,11 +45,14 @@ public record DragonAppearance(DragonPalette body, DragonPalette wing, DragonPal
 
   static DragonAppearance fromTag(CompoundTag tag) {
     var palettes = tag.getCompound("Palettes");
-    var appearance = DEFAULT.withPattern(DragonPattern.fromId(tag.getString("Pattern"), DEFAULT.pattern));
-    for (var part : DragonPart.values()) {
-      appearance = appearance.withPalette(part,
-          DragonPalette.fromId(palettes.getString(part.id()), DEFAULT.palette(part)));
-    }
-    return appearance;
+    return new DragonAppearance(readPalette(palettes, DragonPart.BASE, "body"),
+        readPalette(palettes, DragonPart.BACK, "back_primary"),
+        readPalette(palettes, DragonPart.MARKINGS, "back_secondary"),
+        DragonPattern.fromId(tag.getString("Pattern"), DEFAULT.pattern));
+  }
+
+  private static DragonPalette readPalette(CompoundTag palettes, DragonPart part, String oldKey) {
+    String key = palettes.contains(part.id(), Tag.TAG_STRING) ? part.id() : oldKey;
+    return DragonPalette.fromId(palettes.getString(key), DEFAULT.palette(part));
   }
 }
