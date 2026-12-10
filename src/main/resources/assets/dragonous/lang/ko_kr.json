@@ -25,6 +25,12 @@
   "item.dragonous.sky_dragon_spawn_egg": "하늘드래곤 생성 알",
   "item.dragonous.wyvern_spawn_egg": "와이번 생성 알",
   "item.dragonous.wilds_charm": "야생의 부적",
+  "item.dragonous.wilds_charm.jei": "오버월드에서 사용하면 드래곤 야생으로 건너갑니다. 야생에서 같은 부적을 다시 사용하면 출발한 곳으로 돌아옵니다.",
+  "item.dragonous.dragon_spawn_egg.jei": "성체 드래곤을 소환합니다. 소환된 자리가 둥지가 되며, 같은 둥지의 드래곤은 브레스 속성을 공유합니다.",
+  "item.dragonous.drake_spawn_egg.jei": "소환된 자리를 둥지로 삼는 성체 드레이크를 소환합니다. 방어력이 높고, 표적을 추격할 때 돌진해 앞을 막는 블록을 부술 수 있습니다.",
+  "item.dragonous.sky_dragon_spawn_egg.jei": "소환된 자리를 둥지로 삼는 성체 하늘드래곤을 소환합니다. 하늘을 날 수 있으며, 네 종 중 체력과 공격력이 가장 낮습니다.",
+  "item.dragonous.wyvern_spawn_egg.jei": "소환된 자리를 둥지로 삼는 성체 와이번을 소환합니다. 와이번에게 물린 대상은 잠시 독에 걸립니다.",
+  "item.dragonous.hamlet_resident_spawn_egg.jei": "산촌 주민을 소환합니다. 주로 쓰는 손을 비우고 웅크린 채 우클릭하면 그 주민이 나를 어떻게 평가하는지 볼 수 있습니다. 드래곤이 나타나면 일반 주민은 달아나고 사냥꾼은 맞서 싸웁니다.",
   "message.dragonous.wilds_charm.wrong_dimension": "오버월드와 드래곤 야생에서 사용할 수 있습니다.",
   "message.dragonous.wilds_charm.unavailable": "목적지 차원에 닿을 수 없습니다.",
   "message.dragonous.wilds_charm.no_safe_landing": "근처에 안전한 착지점이 없습니다. 다른 곳에서 부적을 사용하세요."

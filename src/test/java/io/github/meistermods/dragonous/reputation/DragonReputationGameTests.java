@@ -69,6 +69,7 @@ public final class DragonReputationGameTests {
           survivor.isAlive() && survivor.getHealth() == 1 && survivor.getOffhandItem().isEmpty(),
           "The totem restored the dragon's original one health point");
       test.assertTrue(ledger.score(fighterId) == -6, "A totem rescue costs one nonlethal hit");
+      survivor.discard();
     } finally {
       level.removePlayerImmediately(fighter, Entity.RemovalReason.DISCARDED);
       level.removePlayerImmediately(archer, Entity.RemovalReason.DISCARDED);

@@ -25,6 +25,12 @@
   "item.dragonous.sky_dragon_spawn_egg": "Sky Dragon Spawn Egg",
   "item.dragonous.wyvern_spawn_egg": "Wyvern Spawn Egg",
   "item.dragonous.wilds_charm": "Wilds Charm",
+  "item.dragonous.wilds_charm.jei": "Use this charm in the Overworld to enter the Dragon Wilds. Use the same charm in the Wilds to return to your departure point.",
+  "item.dragonous.dragon_spawn_egg.jei": "Spawns an adult Dragon. Its spawn point becomes its nest. Dragons from the same nest share a breath element.",
+  "item.dragonous.drake_spawn_egg.jei": "Spawns an adult Drake that nests where it appears. This heavily armored dragon can charge through breakable obstacles while chasing a target.",
+  "item.dragonous.sky_dragon_spawn_egg.jei": "Spawns an adult Sky Dragon that nests where it appears. It can fly and has the lowest health and attack damage of the four dragon species.",
+  "item.dragonous.wyvern_spawn_egg.jei": "Spawns an adult Wyvern that nests where it appears. Its bite briefly poisons the target.",
+  "item.dragonous.hamlet_resident_spawn_egg.jei": "Spawns a hamlet resident. Sneak and interact with an empty main hand to see your reputation with that resident. Ordinary residents flee from dragons, while hunters fight them.",
   "message.dragonous.wilds_charm.wrong_dimension": "The charm works in the Overworld and the Dragon Wilds.",
   "message.dragonous.wilds_charm.unavailable": "The destination dimension is unavailable.",
   "message.dragonous.wilds_charm.no_safe_landing": "No safe landing nearby. Try the charm from a different spot."

@@ -13,11 +13,21 @@ Minecraft 1.20.1, Forge 47.4.10, JDK 17을 사용합니다. 저장소 루트에�
 | `./gradlew runServer` | 개발용 전용 서버 실행 |
 | `./gradlew runGameTestServer` | Forge 전용 서버에서 드래곤 전투·AI와 주민 평판 회귀 테스트 실행 |
 
+개발 환경에는 기본으로 Just Enough Items(JEI) 15.20.0.129가 포함됩니다. JEI 없이 클라이언트를 실행하려면 `./gradlew runClient -PenableJei=false`를 사용하세요. 전용 서버도 `runGameTestServer`에 같은 옵션을 붙여 검증할 수 있습니다.
+
+`master` 브랜치에 푸시하면 GitHub Actions에서 모드를 빌드하고 JEI 설치 환경과 미설치 환경에서 각각 Forge GameTest를 실행합니다. 성공한 실행의 `dragonous-mod` 아티팩트에서 설치용 JAR을 받을 수 있습니다.
+
 Java 소스를 수정한 뒤에는 JDK 21의 `java`로 저장소의 포매터를 실행합니다. 빌드와 게임 실행에는 JDK 17을 사용합니다.
 
 ```sh
 rg --files src -g '*.java' -0 | xargs -0 java -jar .agent/google-java-format-1.37.0-all-deps.jar --replace
 ```
+
+## 아이템 텍스처
+
+아이템을 추가할 때는 용도에 맞는 텍스처를 바닐라와 같은 프레임당 16×16픽셀로 제작합니다. PNG를 `assets/dragonous/textures/item/`에 넣고 `assets/dragonous/models/item/`의 해당 아이템 모델에 연결합니다.
+
+JEI 설명 페이지를 추가하려면 두 언어 파일에 `item.dragonous.<아이템_ID>.jei` 키로 설명을 작성하세요. 바닐라 조합법은 JEI가 레시피 데이터에서 읽습니다.
 
 ## 드래곤 호감도 보상
 

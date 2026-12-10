@@ -4,8 +4,12 @@ import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
 import io.github.meistermods.dragonous.entity.ModAnimals;
 import io.github.meistermods.dragonous.entity.ModResidents;
+import java.util.Collection;
+import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.ForgeSpawnEggItem;
@@ -22,24 +26,22 @@ public final class ModItems {
   public static final RegistryObject<Item> WILDS_CHARM =
       ITEMS.register("wilds_charm", () -> new WildsCharm(new Item.Properties().stacksTo(1)));
 
-  private static void registerEgg(DragonSpecies species, int shell, int spots) {
+  public static Collection<RegistryObject<Item>> entries() {
+    return ITEMS.getEntries();
+  }
+
+  private static void registerEgg(String name, Supplier<? extends EntityType<? extends Mob>> type) {
+    // The species colors are painted into the sprite. White preserves them under Forge's item tint.
     ITEMS.register(
-        species.id + "_spawn_egg",
-        () ->
-            new ForgeSpawnEggItem(
-                () -> ModAnimals.type(species), shell, spots, new Item.Properties()));
+        name + "_spawn_egg",
+        () -> new ForgeSpawnEggItem(type, 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
   }
 
   public static void register(IEventBus bus) {
-    registerEgg(DragonSpecies.DRAGON, 0x577C84, 0xAFBA98);
-    registerEgg(DragonSpecies.DRAKE, 0xAC8257, 0x70533E);
-    registerEgg(DragonSpecies.SKY_DRAGON, 0xA7B6AD, 0x577C84);
-    registerEgg(DragonSpecies.WYVERN, 0x76876E, 0x4C6655);
-    ITEMS.register(
-        "hamlet_resident_spawn_egg",
-        () ->
-            new ForgeSpawnEggItem(
-                ModResidents.RESIDENT, 0x80684D, 0xB7A27B, new Item.Properties()));
+    for (var species : DragonSpecies.values()) {
+      registerEgg(species.id, () -> ModAnimals.type(species));
+    }
+    registerEgg("hamlet_resident", ModResidents.RESIDENT);
     ITEMS.register(bus);
     TABS.register(
         "main",

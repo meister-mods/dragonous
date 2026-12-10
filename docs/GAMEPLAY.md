@@ -6,6 +6,8 @@
 
 Craft a **Wilds Charm** with a compass, an ender pearl and an amethyst shard in any arrangement. Use it in the Overworld to enter the Dragon Wilds, then use the same charm in the Wilds to return to your departure point.
 
+If you have Just Enough Items (JEI) installed, search for `@dragonous` in your inventory. Hover over the charm and press **R** (default) to see its recipe. The **Information** tab explains how to use the charm. You can open the same tab for each of the five spawn eggs.
+
 The Dragon Wilds (`dragonous:dragon_wilds`) use Overworld terrain and biomes. When new land generates, groups of two to four dragons of the same species can settle on dry ground. Each group remembers a spot as the center of its territory. The adults share a base color and a back color, with individual differences in the markings. Stripes and spots follow the flanks and upper legs. The wings draw from the same colors, and the horns are ivory.
 
 ![A group of Sky Dragons from the same nest on a hillside in the Dragon Wilds](images/dragon-wilds.png)

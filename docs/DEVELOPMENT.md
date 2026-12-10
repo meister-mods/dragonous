@@ -13,11 +13,21 @@ The mod targets Minecraft 1.20.1 and Forge 47.4.10 on JDK 17. Run the Gradle Wra
 | `./gradlew runServer` | Start a dedicated development server |
 | `./gradlew runGameTestServer` | Test dragon combat, AI and resident reputation on a dedicated Forge server |
 
+Development runs include Just Enough Items (JEI) 15.20.0.129 by default. Use `./gradlew runClient -PenableJei=false` to start the client without JEI, or pass the same flag to `runGameTestServer` to test the dedicated server.
+
+Each push to `master` builds the mod and runs Forge GameTests both with and without JEI on GitHub Actions. Download the playable JAR from the successful run’s `dragonous-mod` artifact.
+
 After each Java source change, run the repository's formatter with JDK 21's `java`. Use JDK 17 for the build and game.
 
 ```sh
 rg --files src -g '*.java' -0 | xargs -0 java -jar .agent/google-java-format-1.37.0-all-deps.jar --replace
 ```
+
+## Item textures
+
+Give each new item a texture that reflects its purpose, using vanilla's 16×16 pixels per frame. Place the PNG in `assets/dragonous/textures/item/` and reference it from the item's model in `assets/dragonous/models/item/`.
+
+To add a JEI information page for an item, put a description under `item.dragonous.<item_id>.jei` in both language files. JEI picks up vanilla crafting recipes from the recipe data.
 
 ## Award dragon affinity
 
