@@ -3,7 +3,9 @@ package io.github.meistermods.dragonous.entity;
 import java.util.Locale;
 
 public enum DragonPalette {
-  TIDE, AMBER, JADE;
+  TIDE,
+  AMBER,
+  JADE;
 
   private final String id = name().toLowerCase(Locale.ROOT);
 

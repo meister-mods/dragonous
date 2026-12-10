@@ -3,10 +3,11 @@ package io.github.meistermods.dragonous.entity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
-public record DragonAppearance(DragonPalette base, DragonPalette back, DragonPalette markings,
-    DragonPattern pattern) {
-  public static final DragonAppearance DEFAULT = new DragonAppearance(DragonPalette.TIDE,
-      DragonPalette.JADE, DragonPalette.TIDE, DragonPattern.MACKEREL);
+public record DragonAppearance(
+    DragonPalette base, DragonPalette back, DragonPalette markings, DragonPattern pattern) {
+  public static final DragonAppearance DEFAULT =
+      new DragonAppearance(
+          DragonPalette.TIDE, DragonPalette.JADE, DragonPalette.TIDE, DragonPattern.MACKEREL);
 
   public DragonPalette palette(DragonPart part) {
     return switch (part) {
@@ -45,7 +46,8 @@ public record DragonAppearance(DragonPalette base, DragonPalette back, DragonPal
 
   static DragonAppearance fromTag(CompoundTag tag) {
     var palettes = tag.getCompound("Palettes");
-    return new DragonAppearance(readPalette(palettes, DragonPart.BASE, "body"),
+    return new DragonAppearance(
+        readPalette(palettes, DragonPart.BASE, "body"),
         readPalette(palettes, DragonPart.BACK, "back_primary"),
         readPalette(palettes, DragonPart.MARKINGS, "back_secondary"),
         DragonPattern.fromId(tag.getString("Pattern"), DEFAULT.pattern));

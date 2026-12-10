@@ -19,14 +19,20 @@ public final class ModAnimals {
 
   public static void register(IEventBus bus) {
     for (var species : DragonSpecies.values()) {
-      EntityType.EntityFactory<DragonAnimal> factory = species == DragonSpecies.SKY_DRAGON
-          ? SkyDragon::new : (type, level) -> new DragonAnimal(type, level, species);
+      EntityType.EntityFactory<DragonAnimal> factory =
+          species == DragonSpecies.SKY_DRAGON
+              ? SkyDragon::new
+              : (type, level) -> new DragonAnimal(type, level, species);
       var size = species.dimensions(DragonAnimal.ADULT_STAGE);
-      TYPES.put(species, ENTITIES.register(species.id, () ->
-          EntityType.Builder.of(factory, MobCategory.CREATURE)
-              .sized(size.width, size.height)
-              .clientTrackingRange(10)
-              .build(Dragonous.MOD_ID + ":" + species.id)));
+      TYPES.put(
+          species,
+          ENTITIES.register(
+              species.id,
+              () ->
+                  EntityType.Builder.of(factory, MobCategory.CREATURE)
+                      .sized(size.width, size.height)
+                      .clientTrackingRange(10)
+                      .build(Dragonous.MOD_ID + ":" + species.id)));
     }
     ENTITIES.register(bus);
     bus.addListener(ModAnimals::registerAttributes);
@@ -38,9 +44,10 @@ public final class ModAnimals {
 
   private static void registerAttributes(EntityAttributeCreationEvent event) {
     for (var species : DragonSpecies.values()) {
-      var attributes = DragonAnimal.createMobAttributes()
-          .add(Attributes.MAX_HEALTH, 20.0)
-          .add(Attributes.MOVEMENT_SPEED, 0.23);
+      var attributes =
+          DragonAnimal.createMobAttributes()
+              .add(Attributes.MAX_HEALTH, 20.0)
+              .add(Attributes.MOVEMENT_SPEED, 0.23);
       if (species == DragonSpecies.SKY_DRAGON) {
         attributes.add(Attributes.FLYING_SPEED, 0.26);
       }

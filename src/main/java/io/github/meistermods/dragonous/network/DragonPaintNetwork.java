@@ -27,20 +27,29 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class DragonPaintNetwork {
   private static final String VERSION = "2";
-  private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-      ResourceLocation.fromNamespaceAndPath(Dragonous.MOD_ID, "paint"),
-      () -> VERSION, VERSION::equals, VERSION::equals);
+  private static final SimpleChannel CHANNEL =
+      NetworkRegistry.newSimpleChannel(
+          ResourceLocation.fromNamespaceAndPath(Dragonous.MOD_ID, "paint"),
+          () -> VERSION,
+          VERSION::equals,
+          VERSION::equals);
   // Opening requires a normal interaction. Let the same animal wander while its preview is open.
   private static final Map<ServerPlayer, UUID> OPEN_ANIMALS = new WeakHashMap<>();
   private static final double EDIT_DISTANCE_SQUARED = 32.0 * 32.0;
 
   public static void register() {
-    CHANNEL.messageBuilder(Open.class, 0, NetworkDirection.PLAY_TO_CLIENT)
+    CHANNEL
+        .messageBuilder(Open.class, 0, NetworkDirection.PLAY_TO_CLIENT)
         .encoder((msg, buffer) -> buffer.writeVarInt(msg.entityId))
         .decoder(buffer -> new Open(buffer.readVarInt()))
-        .consumerMainThread((msg, context) -> Client.open(msg.entityId)).add();
-    CHANNEL.messageBuilder(Edit.class, 1, NetworkDirection.PLAY_TO_SERVER)
-        .encoder(Edit::encode).decoder(Edit::decode).consumerMainThread(Edit::handle).add();
+        .consumerMainThread((msg, context) -> Client.open(msg.entityId))
+        .add();
+    CHANNEL
+        .messageBuilder(Edit.class, 1, NetworkDirection.PLAY_TO_SERVER)
+        .encoder(Edit::encode)
+        .decoder(Edit::decode)
+        .consumerMainThread(Edit::handle)
+        .add();
   }
 
   public static void open(ServerPlayer player, DragonAnimal animal) {
@@ -54,7 +63,8 @@ public final class DragonPaintNetwork {
       if (before.palette(part) != after.palette(part)) colors.put(part, after.palette(part));
     }
     var pattern = before.pattern() == after.pattern() ? null : after.pattern();
-    if (!colors.isEmpty() || pattern != null) CHANNEL.sendToServer(new Edit(entityId, colors, pattern));
+    if (!colors.isEmpty() || pattern != null)
+      CHANNEL.sendToServer(new Edit(entityId, colors, pattern));
   }
 
   private record Open(int entityId) {}
@@ -62,13 +72,15 @@ public final class DragonPaintNetwork {
   private static final class Client {
     static void open(int entityId) {
       Minecraft minecraft = Minecraft.getInstance();
-      if (minecraft.level != null && minecraft.level.getEntity(entityId) instanceof DragonAnimal animal) {
+      if (minecraft.level != null
+          && minecraft.level.getEntity(entityId) instanceof DragonAnimal animal) {
         minecraft.setScreen(new DragonPaintScreen(animal));
       }
     }
   }
 
-  private record Edit(int entityId, EnumMap<DragonPart, DragonPalette> colors, @Nullable DragonPattern pattern) {
+  private record Edit(
+      int entityId, EnumMap<DragonPart, DragonPalette> colors, @Nullable DragonPattern pattern) {
     void encode(FriendlyByteBuf buffer) {
       buffer.writeVarInt(entityId);
       for (var part : DragonPart.values()) {
@@ -92,7 +104,8 @@ public final class DragonPaintNetwork {
       if (player == null || player.isSpectator() || !player.isAlive()) return;
       UUID openedAnimal = OPEN_ANIMALS.remove(player);
       if (!(player.serverLevel().getEntity(entityId) instanceof DragonAnimal animal)
-          || !animal.isAlive() || !animal.getUUID().equals(openedAnimal)
+          || !animal.isAlive()
+          || !animal.getUUID().equals(openedAnimal)
           || player.distanceToSqr(animal) > EDIT_DISTANCE_SQUARED) {
         player.displayClientMessage(Component.translatable("message.dragonous.out_of_reach"), true);
         return;

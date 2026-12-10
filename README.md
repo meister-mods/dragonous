@@ -23,7 +23,7 @@ Sneak and right-click an animal with an empty main hand. On **Palettes**, select
 
 ![Dragon paint menu with three color slots and an ivory-horned preview](docs/images/paint-en.png)
 
-The base color covers the hide. The back color blends into the flanks, and the markings color picks out the stripes or spots. Wing bones and membranes inherit this combination, including the markings on the membranes. Horns have an ivory-white base with soft shading.
+The back color blends into the base along the flanks. Stripes and spots follow the coat over the shoulders and hips, fading down the upper legs. On the legless Sky Dragon, they follow the curve of the body and fade toward the belly. Wing bones and membranes draw from the same colors. Horns have an ivory-white base with soft shading.
 
 On **Pattern**, select mackerel stripes, jaguar rosettes, fissures, fern fronds, diamonds or mosaic. Changing the pattern keeps the three selected colors. Drag the preview to inspect the wings and back, then press **Apply**. Painting is free at every growth stage.
 

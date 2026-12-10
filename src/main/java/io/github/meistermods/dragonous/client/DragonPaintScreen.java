@@ -64,10 +64,24 @@ public final class DragonPaintScreen extends Screen {
     int secondX = controlsX + half + 3;
     int secondWidth = controlsWidth - half - 3;
     int tabsY = top + 25;
-    addOption(controlsX, tabsY, half, 20, "screen.dragonous.paint.palette",
-        () -> !patternTab, null, () -> selectTab(false));
-    addOption(secondX, tabsY, secondWidth, 20, "screen.dragonous.paint.pattern",
-        () -> patternTab, null, () -> selectTab(true));
+    addOption(
+        controlsX,
+        tabsY,
+        half,
+        20,
+        "screen.dragonous.paint.palette",
+        () -> !patternTab,
+        null,
+        () -> selectTab(false));
+    addOption(
+        secondX,
+        tabsY,
+        secondWidth,
+        20,
+        "screen.dragonous.paint.pattern",
+        () -> patternTab,
+        null,
+        () -> selectTab(true));
 
     int rowsY = tabsY + 24;
     int footerY = top + panelHeight - 27;
@@ -76,34 +90,61 @@ public final class DragonPaintScreen extends Screen {
     if (patternTab) {
       int y = rowsY;
       for (DragonPattern pattern : DragonPattern.values()) {
-        addOption(controlsX, y, controlsWidth, rowHeight, "pattern.dragonous." + pattern.id(),
-            () -> edited.pattern() == pattern, null, () -> edit(edited.withPattern(pattern)));
+        addOption(
+            controlsX,
+            y,
+            controlsWidth,
+            rowHeight,
+            "pattern.dragonous." + pattern.id(),
+            () -> edited.pattern() == pattern,
+            null,
+            () -> edit(edited.withPattern(pattern)));
         y += rowHeight + 2;
       }
     } else {
       int y = rowsY;
       for (DragonPart region : DragonPart.values()) {
-        addOption(controlsX, y, half, rowHeight, "part.dragonous." + region.id(),
-            () -> part == region, () -> edited.palette(region), () -> part = region);
+        addOption(
+            controlsX,
+            y,
+            half,
+            rowHeight,
+            "part.dragonous." + region.id(),
+            () -> part == region,
+            () -> edited.palette(region),
+            () -> part = region);
         y += rowHeight + 2;
       }
       y = rowsY;
       for (DragonPalette palette : DragonPalette.values()) {
-        addOption(secondX, y, secondWidth, rowHeight, "palette.dragonous." + palette.id(),
-            () -> edited.palette(part) == palette, () -> palette,
+        addOption(
+            secondX,
+            y,
+            secondWidth,
+            rowHeight,
+            "palette.dragonous." + palette.id(),
+            () -> edited.palette(part) == palette,
+            () -> palette,
             () -> edit(edited.withPalette(part, palette)));
         y += rowHeight + 2;
       }
       paletteNoteY = y + 5;
     }
 
-    addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose())
-        .bounds(controlsX, footerY, half, 20).build());
-    apply = addRenderableWidget(Button.builder(Component.translatable("screen.dragonous.paint.apply"),
-        button -> {
-          DragonPaintNetwork.apply(animal.getId(), original, edited);
-          onClose();
-        }).bounds(secondX, footerY, secondWidth, 20).build());
+    addRenderableWidget(
+        Button.builder(CommonComponents.GUI_CANCEL, button -> onClose())
+            .bounds(controlsX, footerY, half, 20)
+            .build());
+    apply =
+        addRenderableWidget(
+            Button.builder(
+                    Component.translatable("screen.dragonous.paint.apply"),
+                    button -> {
+                      DragonPaintNetwork.apply(animal.getId(), original, edited);
+                      onClose();
+                    })
+                .bounds(secondX, footerY, secondWidth, 20)
+                .build());
     apply.active = !edited.equals(original);
   }
 
@@ -120,9 +161,17 @@ public final class DragonPaintScreen extends Screen {
     apply.active = !edited.equals(original);
   }
 
-  private void addOption(int x, int y, int w, int h, String key, BooleanSupplier selected,
-      Supplier<DragonPalette> swatch, Runnable onPress) {
-    addRenderableWidget(new OptionButton(x, y, w, h, Component.translatable(key), selected, swatch, onPress));
+  private void addOption(
+      int x,
+      int y,
+      int w,
+      int h,
+      String key,
+      BooleanSupplier selected,
+      Supplier<DragonPalette> swatch,
+      Runnable onPress) {
+    addRenderableWidget(
+        new OptionButton(x, y, w, h, Component.translatable(key), selected, swatch, onPress));
   }
 
   @Override
@@ -144,8 +193,12 @@ public final class DragonPaintScreen extends Screen {
     renderBackground(graphics);
     graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xFF141719);
     graphics.renderOutline(left, top, panelWidth, panelHeight, 0xFF767B7B);
-    graphics.drawString(font, font.plainSubstrByWidth(title.getString(), panelWidth - 18),
-        left + 9, top + 9, 0xFFFFFF);
+    graphics.drawString(
+        font,
+        font.plainSubstrByWidth(title.getString(), panelWidth - 18),
+        left + 9,
+        top + 9,
+        0xFFFFFF);
     int x = left + 7;
     int y = top + 25;
     int h = panelHeight - 32;
@@ -155,41 +208,62 @@ public final class DragonPaintScreen extends Screen {
     float angle = yaw * Mth.DEG_TO_RAD;
     float side = Mth.sin(angle);
     float front = Mth.cos(angle);
-    float wingspan = switch (animal.getSpecies()) {
-      case DRAGON, WYVERN, SKY_DRAGON -> 2.65F;
-      case DRAKE -> 1.25F;
-    };
-    float length = switch (animal.getSpecies()) {
-      case DRAGON, WYVERN -> 2.1F;
-      case DRAKE -> 3.45F;
-      case SKY_DRAGON -> 2.6F;
-    };
+    float wingspan =
+        switch (animal.getSpecies()) {
+          case DRAGON, WYVERN, SKY_DRAGON -> 2.65F;
+          case DRAKE -> 1.25F;
+        };
+    float length =
+        switch (animal.getSpecies()) {
+          case DRAGON, WYVERN -> 2.1F;
+          case DRAKE -> 3.45F;
+          case SKY_DRAGON -> 2.6F;
+        };
     float breadth = Math.abs(wingspan * front);
     float profile = Math.abs(length * side);
     float extent = Math.max(breadth, profile) + 0.35F * Math.min(breadth, profile);
     float height = preview.getBbHeight();
     float maxHeight = 1 + Mth.abs(Mth.sin(pitch * Mth.DEG_TO_RAD)) * Math.max(wingspan, length);
-    int scale = Math.max(1, (int) Math.min((previewWidth - 14) / (height * extent),
-        (h - 24) / (height * maxHeight)));
-    float tailOffset = height * switch (animal.getSpecies()) {
-      case DRAGON, WYVERN -> 0.32F;
-      case DRAKE -> 0.56F;
-      case SKY_DRAGON -> 0.09F;
-    };
-    Quaternionf view = new Quaternionf().rotationZ(Mth.PI)
-        .rotateX(pitch * Mth.DEG_TO_RAD).rotateY(yaw * Mth.DEG_TO_RAD);
+    int scale =
+        Math.max(
+            1,
+            (int)
+                Math.min((previewWidth - 14) / (height * extent), (h - 24) / (height * maxHeight)));
+    float tailOffset =
+        height
+            * switch (animal.getSpecies()) {
+              case DRAGON, WYVERN -> 0.32F;
+              case DRAKE -> 0.56F;
+              case SKY_DRAGON -> 0.09F;
+            };
+    Quaternionf view =
+        new Quaternionf()
+            .rotationZ(Mth.PI)
+            .rotateX(pitch * Mth.DEG_TO_RAD)
+            .rotateY(yaw * Mth.DEG_TO_RAD);
     float tailWeight = Math.max(0, Math.abs(side) - Math.abs(front));
     int centerX = x + previewWidth / 2 + Math.round(scale * tailOffset * side * tailWeight);
-    InventoryScreen.renderEntityInInventory(graphics, centerX,
+    InventoryScreen.renderEntityInInventory(
+        graphics,
+        centerX,
         y + (h - 16) / 2 + (int) (preview.getBbHeight() * scale * 0.46F),
-        scale, view, null, preview);
+        scale,
+        view,
+        null,
+        preview);
     graphics.disableScissor();
-    graphics.drawCenteredString(font, Component.translatable("screen.dragonous.paint.rotate"),
-        x + previewWidth / 2, y + h - 12, 0xC3CCCF);
+    graphics.drawCenteredString(
+        font,
+        Component.translatable("screen.dragonous.paint.rotate"),
+        x + previewWidth / 2,
+        y + h - 12,
+        0xC3CCCF);
     if (!patternTab) {
       int controlsX = left + previewWidth + 14;
-      var lines = font.split(Component.translatable("screen.dragonous.paint.derived"),
-          left + panelWidth - 8 - controlsX);
+      var lines =
+          font.split(
+              Component.translatable("screen.dragonous.paint.derived"),
+              left + panelWidth - 8 - controlsX);
       if (paletteNoteY + lines.size() * font.lineHeight <= top + panelHeight - 30) {
         int lineY = paletteNoteY;
         for (var line : lines) {
@@ -203,8 +277,11 @@ public final class DragonPaintScreen extends Screen {
 
   @Override
   public boolean mouseClicked(double x, double y, int button) {
-    if (button == 0 && x >= left + 7 && x < left + 7 + previewWidth
-        && y >= top + 25 && y < top + panelHeight - 7) {
+    if (button == 0
+        && x >= left + 7
+        && x < left + 7 + previewWidth
+        && y >= top + 25
+        && y < top + panelHeight - 7) {
       turning = true;
       return true;
     }
@@ -234,8 +311,15 @@ public final class DragonPaintScreen extends Screen {
     private final BooleanSupplier selected;
     private final Supplier<DragonPalette> swatch;
 
-    OptionButton(int x, int y, int w, int h, Component label, BooleanSupplier selected,
-        Supplier<DragonPalette> swatch, Runnable action) {
+    OptionButton(
+        int x,
+        int y,
+        int w,
+        int h,
+        Component label,
+        BooleanSupplier selected,
+        Supplier<DragonPalette> swatch,
+        Runnable action) {
       super(x, y, w, h, label, ignored -> action.run(), DEFAULT_NARRATION);
       this.selected = selected;
       this.swatch = swatch;
@@ -254,7 +338,8 @@ public final class DragonPaintScreen extends Screen {
         graphics.fill(start + 9, y - 3, start + 12, y + 3, DragonPaintTextures.swatch(palette, 7));
         start += 15;
       }
-      renderScrollingString(graphics, font, getMessage(), start, getY(), x + width - 12, getY() + height, color);
+      renderScrollingString(
+          graphics, font, getMessage(), start, getY(), x + width - 12, getY() + height, color);
       if (selected.getAsBoolean()) {
         int mark = x + width - 9;
         graphics.fill(mark, y, mark + 2, y + 2, 0xFFCBED9A);
@@ -267,7 +352,8 @@ public final class DragonPaintScreen extends Screen {
 
     @Override
     protected MutableComponent createNarrationMessage() {
-      return selected.getAsBoolean() ? Component.translatable("narrator.select", getMessage())
+      return selected.getAsBoolean()
+          ? Component.translatable("narrator.select", getMessage())
           : super.createNarrationMessage();
     }
   }

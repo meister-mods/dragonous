@@ -120,7 +120,8 @@ public class DragonAnimal extends Animal {
 
   @Override
   public InteractionResult mobInteract(Player player, InteractionHand hand) {
-    if (hand == InteractionHand.MAIN_HAND && player.getItemInHand(hand).isEmpty()
+    if (hand == InteractionHand.MAIN_HAND
+        && player.getItemInHand(hand).isEmpty()
         && player.isShiftKeyDown()) {
       if (player instanceof ServerPlayer serverPlayer) {
         DragonPaintNetwork.open(serverPlayer, this);

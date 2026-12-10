@@ -2,7 +2,7 @@
 
 Run python3 tools/paint_dragon_designs.py from the project root. All five growth
 stages share the adult UVs. Markings are painted in the resting animal's space
-so they cross UV seams and continue onto adjoining armor and membrane strips.
+so they cross UV seams from the back onto the flanks and upper legs.
 """
 
 import json
@@ -21,7 +21,7 @@ RESOLUTION = 2
 # Bring the markings on smaller species into proportion with their bodies.
 MOTIF_SCALE = {"dragon": 1.0, "drake": 1.24, "sky": 1.65, "wyvern": 1.05}
 
-# R and G address pigments from dragon_frames/palettes.json. B is the share of G.
+# R/G are coat pigments, B is their mix. A holds the independent marking layer.
 (HIDE, SHADOW, PLATE, WEB, WEB_ALT, INK, RIM, ACCENT, BELLY,
  BELLY_BAND, HORN, HORN_BASE, EYE, PATCH, PATCH_ALT) = range(15)
 BASE, BACK, MARKINGS, IVORY = (i << 4 for i in range(4))
@@ -30,10 +30,6 @@ BASE, BACK, MARKINGS, IVORY = (i << 4 for i in range(4))
 def smooth(low, high, value):
     f = max(0.0, min(1.0, (value - low) / (high - low)))
     return f * f * (3 - 2 * f)
-
-
-def blend(left, right, amount):
-    return (left, right, round(255 * amount))
 
 
 def mackerel(u, v):
@@ -139,6 +135,7 @@ class Face:
     bone: str
     material: str
     box: Box
+    joint_origin: tuple
 
 
 def read_faces(path):
@@ -157,6 +154,7 @@ def read_faces(path):
 
     def visit(index, origin, parent):
         node = document["nodes"][index]
+        joint_origin = origin
         origin = tuple(a + b for a, b in zip(origin, node["translation"]))
         if "mesh" not in node:
             for child in node.get("children", []):
@@ -181,7 +179,7 @@ def read_faces(path):
                     p = rotated([v * s for v, s in zip(local[k], node["scale"])], rotation)
                     points.append(tuple(t + o for t, o in zip(p, origin)))
                 yield Face((uv[a], uv[b], uv[c]), points, rotated(normals[a], rotation),
-                           node["name"].lower(), parent, material, box)
+                           node["name"].lower(), parent, material, box, joint_origin)
 
     for root in document["scenes"][document["scene"]]["nodes"]:
         yield from visit(root, (0, 0, 0), "")
@@ -205,17 +203,16 @@ def surface(face):
             return "crest"
         return "face"
     if material == "plate":
-        # Give the wingless drake a continuous patch across three rows of armor.
-        if name.startswith(("dorsal_shield_", "shield_lip_")) and name.split("_")[-2] in ("02", "03", "04"):
-            return "saddle"
-        return "flank" if "flank" in name or "lateral" in name else "plate"
+        return "plate"
     return "hide"
 
 
 class DorsalProfile:
-    """Interpolate the belly and back heights along the curved core, across joint seams."""
+    """Follow the spine, sides and limb roots of the animal in its resting pose."""
     def __init__(self, faces):
         core = [f for f in faces if surface(f) in ("face", "hide", "belly")]
+        leg_roots = {f.joint_origin[2] for f in faces
+                     if f.bone.startswith(("fore_leg_", "hind_leg_"))}
         self.start = min(f.box.bounds[2][0] for f in core)
         end = max(f.box.bounds[2][1] for f in core)
         self.step = .065
@@ -230,77 +227,100 @@ class DorsalProfile:
                 for p, q in zip(loop, loop[1:]):
                     if min(p[2], q[2]) <= z < max(p[2], q[2]):
                         t = (z - p[2]) / (q[2] - p[2])
-                        slices[k].append(p[1] + t * (q[1] - p[1]))
+                        slices[k].append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
         self.bands = []
         for k in range(count):
-            nearby = [y for row in slices[max(0, k-1):k+2] for y in row]
-            self.bands.append((min(nearby), max(nearby)) if nearby else self.bands[-1])
+            nearby = [point for row in slices[max(0, k-1):k+2] for point in row]
+            if not nearby:
+                # Bridge gaps between disconnected neck, body or tail meshes.
+                nearest = min((i for i, row in enumerate(slices) if row), key=lambda i: abs(i-k))
+                nearby = slices[nearest]
+            xs, ys = zip(*nearby)
+            low, high = min(ys), max(ys)
+            mid = (min(xs) + max(xs)) * .5
+            radius = max(.045, (max(xs) - min(xs)) * .5)
+            z = self.start + (k + .5) * self.step
+            # Extend the coat a little farther down the shoulder and the haunch.
+            distance = min((abs(z - root) for root in leg_roots), default=float("inf"))
+            lobe = 1 - smooth(.06, .16 + .50 * (high - low), distance)
+            self.bands.append((low, high, mid, radius, lobe))
 
-    def dorsal_share(self, y, z):
+    def sample(self, x, y, z):
         station = max(0, min(len(self.bands) - 1, (z - self.start) / self.step - .5))
         left = int(station)
-        a, b = self.bands[left]
-        c, d = self.bands[min(left + 1, len(self.bands) - 1)]
+        a = self.bands[left]
+        b = self.bands[min(left + 1, len(self.bands) - 1)]
         t = station - left
-        low, high = a + t*(c-a), b + t*(d-b)
-        fraction = (y - low) / max(.075, high-low)
-        return smooth(.30, .87, fraction), fraction
+        low, high, mid, radius, lobe = (start + t * (end - start) for start, end in zip(a, b))
+        height = (y - low) / max(.075, high - low)
+        width = abs(x - mid)
+        side = smooth(.18, .86, width / radius)
+        # The same field passes through armor, lateral skin and the thigh beneath it.
+        # Near the centerline it exposes the belly; at the hip it descends toward the knee.
+        reach = height + side * (.27 + .23 * lobe)
+        back = smooth(.04, .89, reach)
+        belly = (1 - side) * (1 - smooth(-.04, .35, height))
+        markings = smooth(.01, .67, reach) * smooth(-.34, .08, height)
+        return back, belly, markings, width, max(0, high - y)
 
 
 def is_ivory(face, role):
     return role in ("horn", "claw") or "cranial crest" in face.part or "swept brow crest" in face.part
 
 
-def coat(role, upper, height, wing_extent):
-    if role in ("membrane", "spar"):
-        # Both structures share the coat field at the shoulder; the outer wing picks up dorsal color.
-        upper += (0.92 - upper) * smooth(.13, .85, wing_extent)
-        return BASE + HIDE, BACK + (PLATE if role == "spar" else WEB), upper
-    if role == "belly":
-        return BASE + BELLY_BAND, BASE + HIDE, smooth(-.1, .50, height)
-    if role == "limb":
-        return BASE + HIDE, BACK + HIDE, upper
-    return BASE + HIDE, BACK + PLATE, upper
-
-
-def paint_motif(pattern, role, u, v):
+def paint_motif(pattern, u, v, spotted):
     if pattern == "mosaic":
-        # Spot the outer wings and drake side armor, stripe the spine.
-        return jaguar(u, v) if role in ("membrane", "flank", "saddle") else mackerel(u, v)
+        # Crossfade the rosettes and bars around the side, across armor and skin alike.
+        _, bars = mackerel(u, v)
+        _, spots = jaguar(u, v)
+        return INK, bars + (spots - bars) * spotted
     return MOTIFS[pattern](u, v)
 
 
 def shade(role, x, y, z, s, t, scale, profile, near, ivory):
-    """Return two pigment endpoints, the coat weight, and whether markings can overlay them."""
+    """Return the coat blend and, on patterned skin, the motif strength and coordinates."""
     if role == "ink":
-        return BASE + INK, BASE + INK, 0, False
+        return BASE + INK, BASE + INK, 0, None
     if role == "eye":
         if .16 < s < .39 and .12 < t < .36:
-            return BASE + BELLY, BASE + BELLY, 0, False
+            return BASE + BELLY, BASE + BELLY, 0, None
         pigment = INK if abs(s-.53) < .075 and .20 < t < .84 else EYE
-        return BASE + pigment, BASE + pigment, 0, False
+        return BASE + pigment, BASE + pigment, 0, None
 
-    upper, height = profile.dorsal_share(y, z)
-    base, back, upper = coat(role, upper, height, abs(x)*scale)
+    upper, belly, strength, width, depth = profile.sample(x, y, z)
+    wing = smooth(.22, .98, width * scale) if role in ("membrane", "spar") else 0
+    upper += (.92 - upper) * wing
+    strength += (1 - strength) * wing
+    signed_weight = upper - .67 * belly * (1 - wing)
+    base = BASE + HIDE
+    back = BASE + BELLY_BAND if signed_weight < 0 else BACK + (WEB if role == "membrane" else PLATE)
+    weight = abs(signed_weight)
     if ivory or near:
         distance = min((box.distance(x, y, z) for box in near), default=1) * scale
         if ivory:
             # The darkest part of the *white* material is the root, closest to skin.
-            return IVORY + HORN_BASE, IVORY + HORN, .23 + .77*smooth(0, .105, distance), False
+            return IVORY + HORN_BASE, IVORY + HORN, .23 + .77*smooth(0, .105, distance), None
         root = 1 - smooth(.005, .10, distance)
         if root > 0:
-            # Continue the surrounding skin through the same intermediate dorsal tone before ivory.
-            source = back if upper >= .5 else base
-            return source, IVORY + HORN_BASE, root * .95, False
-    markings = role in ("hide", "plate", "saddle", "flank", "membrane")
-    return base, back, upper, markings
+            # Feather the ivory root onto the adjacent skin.
+            source = back if weight >= .5 else base
+            return source, IVORY + HORN_BASE, root * .95, None
+    if strength == 0 or role in ("face", "crest", "spar"):
+        return base, back, weight, None
+    # Unwrap from the local spine over the rib cage and down the leg, rather than
+    # starting another copy of the motif on each plate or limb. Bending the stripes
+    # with depth follows the shoulder/haunch without introducing a horizontal hem.
+    u = (z + .15 * depth * sin(3 * z * scale) * (1 - wing) + .13 * y * wing) * scale
+    v = (width + .90 * depth * (1 - wing) + .29 * y * wing) * scale
+    spotted = max(wing, smooth(.08, .53, depth * scale))
+    return base, back, weight, (strength, u, v, spotted)
 
 
 def paint_species(species):
     directory = ASSETS / "textures/entity"
     with Image.open(directory / f"{species}.png") as reference:
         width, height = (size * RESOLUTION for size in reference.size)
-    atlases = {pattern: Image.new("RGB", (width, height)) for pattern in PATTERNS}
+    atlases = {pattern: Image.new("RGBA", (width, height), (0, 0, 0, 255)) for pattern in PATTERNS}
     outputs = [(pattern, img.load()) for pattern, img in atlases.items()]
     scale = MOTIF_SCALE[species]
     faces = list(read_faces(ASSETS / f"dragon_frames/{species}/s5.glb"))
@@ -325,23 +345,18 @@ def paint_species(species):
             for px in range(max(0, x0 - RESOLUTION), min(width, x1 + RESOLUTION)):
                 s = (min(max(px, x0), x1 - 1) + 0.5 - x0) / (x1 - x0)
                 x, y, z = [a + dx * s for a, dx in zip(start, across)]
-                base, back, dorsal, marked = shade(role, x, y, z, s, t, scale, profile, near, ivory)
-                plain = blend(base, back, dorsal)
-                wing = role == "membrane"
-                u = (z + (0.13*y if wing else 0)) * scale
-                v = (abs(x) + (0.29 if wing else -0.78)*y) * scale
+                base, back, coat_mix, marking = shade(
+                    role, x, y, z, s, t, scale, profile, near, ivory)
+                mix = round(255 * coat_mix)
                 for pattern, pixels in outputs:
-                    color = plain
-                    if marked:
-                        pigment, coverage = paint_motif(pattern, role, u, v)
-                        # Pass continuously from base to dorsal coat, then to the marked coat.
-                        # The weight returns through the same colors at both edges of a stripe.
-                        amount = dorsal * (1 + coverage)
-                        if amount > 1:
-                            color = blend(back, MARKINGS + pigment, amount - 1)
-                        elif coverage > 0:
-                            color = blend(base, back, amount)
-                    pixels[px, py] = color
+                    overlay = 255
+                    if marking is not None:
+                        strength, u, v, spotted = marking
+                        pigment, coverage = paint_motif(pattern, u, v, spotted)
+                        amount = round(127 * strength * coverage)
+                        if amount:
+                            overlay = (128 if pigment == RIM else 0) + 127 - amount
+                    pixels[px, py] = (base, back, mix, overlay)
     for pattern, img in atlases.items():
         dest = ASSETS / f"dragon_frames/{species}/{pattern}_paint.png"
         img.save(dest, optimize=True)

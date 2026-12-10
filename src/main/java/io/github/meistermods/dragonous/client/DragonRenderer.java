@@ -14,7 +14,10 @@ import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = Dragonous.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(
+    modid = Dragonous.MOD_ID,
+    bus = Mod.EventBusSubscriber.Bus.MOD,
+    value = Dist.CLIENT)
 public final class DragonRenderer extends MobRenderer<DragonAnimal, DragonModel> {
   private DragonRenderer(EntityRendererProvider.Context context, DragonSpecies species) {
     super(context, new DragonModel(context.getResourceManager(), species), 0.5F);
@@ -23,13 +26,19 @@ public final class DragonRenderer extends MobRenderer<DragonAnimal, DragonModel>
   @SubscribeEvent
   public static void register(EntityRenderersEvent.RegisterRenderers event) {
     for (var species : DragonSpecies.values()) {
-      event.registerEntityRenderer(ModAnimals.type(species), context -> new DragonRenderer(context, species));
+      event.registerEntityRenderer(
+          ModAnimals.type(species), context -> new DragonRenderer(context, species));
     }
   }
 
   @Override
-  public void render(DragonAnimal animal, float yaw, float partialTick, PoseStack poseStack,
-      MultiBufferSource buffers, int light) {
+  public void render(
+      DragonAnimal animal,
+      float yaw,
+      float partialTick,
+      PoseStack poseStack,
+      MultiBufferSource buffers,
+      int light) {
     shadowRadius = animal.getBbWidth() * 0.4F;
     super.render(animal, yaw, partialTick, poseStack, buffers, light);
   }

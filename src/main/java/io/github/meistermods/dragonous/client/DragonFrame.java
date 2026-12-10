@@ -4,13 +4,6 @@ import com.google.gson.Gson;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.meistermods.dragonous.Dragonous;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
-
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -20,21 +13,29 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** A growth-stage model with independently poseable joints and the original per-face UVs. */
 public record DragonFrame(ModelPart root, Map<String, ModelPart> bones) {
   private static final Gson GSON = new Gson();
 
   public static DragonFrame load(ResourceManager resources, String species, int stage) {
-    var id = ResourceLocation.fromNamespaceAndPath(
-        Dragonous.MOD_ID, "dragon_frames/" + species + "/s" + stage + ".glb");
+    var id =
+        ResourceLocation.fromNamespaceAndPath(
+            Dragonous.MOD_ID, "dragon_frames/" + species + "/s" + stage + ".glb");
     try (var input = resources.open(id)) {
       ByteBuffer file = ByteBuffer.wrap(input.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
       if (file.getInt() != 0x46546c67 || file.getInt() != 2 || file.getInt() != file.capacity()) {
         throw new IllegalArgumentException("Invalid GLB 2 header");
       }
       ByteBuffer json = chunk(file, 0x4e4f534a);
-      Document document = GSON.fromJson(StandardCharsets.UTF_8.decode(json).toString(), Document.class);
+      Document document =
+          GSON.fromJson(StandardCharsets.UTF_8.decode(json).toString(), Document.class);
       ByteBuffer vertices = chunk(file, 0x004e4942);
       Map<String, ModelPart> bones = new LinkedHashMap<>();
       int rootIndex = document.scenes[document.scene].nodes[0];
@@ -56,15 +57,30 @@ public record DragonFrame(ModelPart root, Map<String, ModelPart> bones) {
   // The supplied GLBs contain rigid cuboids attached to translated joint nodes.
   // Mesh transforms are baked once; only the joint ModelParts need to move at render time.
   private record Scene(int[] nodes) {}
-  private record Node(String name, float[] translation, float[] rotation, float[] scale,
-                      Integer mesh, int[] children) {}
+
+  private record Node(
+      String name,
+      float[] translation,
+      float[] rotation,
+      float[] scale,
+      Integer mesh,
+      int[] children) {}
+
   private record Mesh(Primitive[] primitives) {}
+
   private record Primitive(Map<String, Integer> attributes, int indices) {}
+
   private record Accessor(int bufferView, int byteOffset, int componentType, int count) {}
+
   private record View(int byteOffset, int byteLength, int byteStride) {}
 
-  private record Document(int scene, Scene[] scenes, Node[] nodes, Mesh[] meshes,
-                          Accessor[] accessors, View[] bufferViews) {
+  private record Document(
+      int scene,
+      Scene[] scenes,
+      Node[] nodes,
+      Mesh[] meshes,
+      Accessor[] accessors,
+      View[] bufferViews) {
     ModelPart bakeJoint(int index, ByteBuffer data, Map<String, ModelPart> bones, boolean isRoot) {
       Node joint = nodes[index];
       Map<String, ModelPart> children = new LinkedHashMap<>();
@@ -94,7 +110,8 @@ public record DragonFrame(ModelPart root, Map<String, ModelPart> bones) {
       if (accessor.componentType != componentType || view.byteStride != 0) {
         throw new IllegalArgumentException("Unexpected cuboid vertex format");
       }
-      return data.slice(view.byteOffset + accessor.byteOffset, view.byteLength - accessor.byteOffset)
+      return data.slice(
+              view.byteOffset + accessor.byteOffset, view.byteLength - accessor.byteOffset)
           .order(ByteOrder.LITTLE_ENDIAN);
     }
 
@@ -121,8 +138,9 @@ public record DragonFrame(ModelPart root, Map<String, ModelPart> bones) {
         Vector3f normal = modelAxes(vector(normals, a).div(scale).rotate(rotation).normalize());
         Vertex[] quad = new Vertex[4];
         int corner = 0;
-        for (int index : new int[]{a, b, c, d}) {
-          Vector3f position = modelAxes(vector(positions, index).mul(scale).rotate(rotation).add(translation));
+        for (int index : new int[] {a, b, c, d}) {
+          Vector3f position =
+              modelAxes(vector(positions, index).mul(scale).rotate(rotation).add(translation));
           quad[corner++] = new Vertex(position, uv.getFloat(index * 8), uv.getFloat(index * 8 + 4));
         }
         faces.add(new Face(normal, quad));
@@ -136,7 +154,8 @@ public record DragonFrame(ModelPart root, Map<String, ModelPart> bones) {
 
   private static Vector3f vector(ByteBuffer data, int index) {
     int offset = index * 12;
-    return new Vector3f(data.getFloat(offset), data.getFloat(offset + 4), data.getFloat(offset + 8));
+    return new Vector3f(
+        data.getFloat(offset), data.getFloat(offset + 4), data.getFloat(offset + 8));
   }
 
   // LivingEntityRenderer flips X and Y. Both the source models and Minecraft face negative Z.
@@ -145,6 +164,7 @@ public record DragonFrame(ModelPart root, Map<String, ModelPart> bones) {
   }
 
   private record Vertex(Vector3f position, float u, float v) {}
+
   private record Face(Vector3f normal, Vertex[] vertices) {}
 
   private static final class JointMesh extends ModelPart.Cube {
@@ -156,16 +176,36 @@ public record DragonFrame(ModelPart root, Map<String, ModelPart> bones) {
     }
 
     @Override
-    public void compile(PoseStack.Pose pose, VertexConsumer buffer, int light, int overlay,
-                        float red, float green, float blue, float alpha) {
+    public void compile(
+        PoseStack.Pose pose,
+        VertexConsumer buffer,
+        int light,
+        int overlay,
+        float red,
+        float green,
+        float blue,
+        float alpha) {
       Vector3f position = new Vector3f();
       Vector3f normal = new Vector3f();
       for (Face face : faces) {
         pose.normal().transform(face.normal, normal);
         for (Vertex vertex : face.vertices) {
           pose.pose().transformPosition(vertex.position, position);
-          buffer.vertex(position.x, position.y, position.z, red, green, blue, alpha,
-              vertex.u, vertex.v, overlay, light, normal.x, normal.y, normal.z);
+          buffer.vertex(
+              position.x,
+              position.y,
+              position.z,
+              red,
+              green,
+              blue,
+              alpha,
+              vertex.u,
+              vertex.v,
+              overlay,
+              light,
+              normal.x,
+              normal.y,
+              normal.z);
         }
       }
     }

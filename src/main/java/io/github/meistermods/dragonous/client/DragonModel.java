@@ -23,9 +23,15 @@ final class DragonModel extends HierarchicalModel<DragonAnimal> {
   }
 
   @Override
-  public void setupAnim(DragonAnimal animal, float limbSwing, float limbSwingAmount,
-      float ageInTicks, float netHeadYaw, float headPitch) {
+  public void setupAnim(
+      DragonAnimal animal,
+      float limbSwing,
+      float limbSwingAmount,
+      float ageInTicks,
+      float netHeadYaw,
+      float headPitch) {
     current = frames[animal.getGrowthStage() - 1];
-    DragonAnimation.pose(current, animal, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+    DragonAnimation.pose(
+        current, animal, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
   }
 }
