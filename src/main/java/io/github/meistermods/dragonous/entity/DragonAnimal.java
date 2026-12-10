@@ -1,5 +1,6 @@
 package io.github.meistermods.dragonous.entity;
 
+import io.github.meistermods.dragonous.reputation.DragonReputation;
 import java.util.HashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -10,6 +11,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -32,6 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -42,6 +45,8 @@ public class DragonAnimal extends Animal {
   static final int TERRITORY_RADIUS = 40;
   private static final int GAZE_RANGE = 16;
   private static final int GAZE_TICKS = 40;
+  private static final int ATTACK_REPUTATION = -2;
+  private static final int KILL_REPUTATION = -10;
   private static final EntityDataAccessor<Integer> GROWTH_STAGE =
       SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.INT);
   private static final EntityDataAccessor<CompoundTag> APPEARANCE =
@@ -51,6 +56,7 @@ public class DragonAnimal extends Animal {
   @Nullable private BlockPos nest;
   private boolean appearanceAssigned;
   private boolean returningHome;
+  private int reputationChangeForHit;
   private final Map<Player, Integer> gazeTicks = new HashMap<>();
 
   DragonAnimal(EntityType<? extends DragonAnimal> type, Level level, DragonSpecies species) {
@@ -246,8 +252,29 @@ public class DragonAnimal extends Animal {
   }
 
   @Override
+  public void gameEvent(GameEvent event) {
+    // LivingEntity emits these after applying health damage and after confirming death.
+    if (event == GameEvent.ENTITY_DAMAGE && !dead) reputationChangeForHit = ATTACK_REPUTATION;
+    else if (event == GameEvent.ENTITY_DIE) reputationChangeForHit = KILL_REPUTATION;
+    super.gameEvent(event);
+  }
+
+  @Override
   public boolean hurt(DamageSource source, float amount) {
-    boolean hurt = super.hurt(source, amount);
+    // A mod's damage hook may itself call hurt. Keep each invocation's outcome separate.
+    int outerChange = reputationChangeForHit;
+    reputationChangeForHit = 0;
+    boolean hurt;
+    try {
+      hurt = super.hurt(source, amount);
+      if (hurt
+          && reputationChangeForHit != 0
+          && source.getEntity() instanceof ServerPlayer attacker) {
+        DragonReputation.get(attacker.server).adjust(attacker.getUUID(), reputationChangeForHit);
+      }
+    } finally {
+      reputationChangeForHit = outerChange;
+    }
     if (hurt
         && !level().isClientSide
         && isAlive()
