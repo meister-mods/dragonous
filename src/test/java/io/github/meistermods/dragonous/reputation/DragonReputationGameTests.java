@@ -88,7 +88,8 @@ public final class DragonReputationGameTests {
     test.succeed();
   }
 
-  private static ServerPlayer player(ServerLevel level, String name) {
+  // The vanilla GameTest mock reports creative mode; combat tests need a survival player.
+  static ServerPlayer player(ServerLevel level, String name) {
     var server = level.getServer();
     var player = new ServerPlayer(server, level, new GameProfile(UUID.randomUUID(), name));
     player.connection =

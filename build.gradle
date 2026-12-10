@@ -20,6 +20,7 @@ minecraft {
     runs {
         configureEach {
             workingDirectory project.file('run')
+            args '--mixin.config', 'dragonous.mixins.json'
             mods {
                 "${mod_id}" {
                     source sourceSets.main
@@ -73,5 +74,6 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.named('jar') {
     from('LICENSE')
+    manifest.attributes('MixinConfigs': 'dragonous.mixins.json')
     finalizedBy 'reobfJar'
 }

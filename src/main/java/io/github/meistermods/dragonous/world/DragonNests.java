@@ -5,6 +5,7 @@ import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
 import io.github.meistermods.dragonous.entity.ModAnimals;
+import io.github.meistermods.dragonous.world.hamlet.HamletWorldgen;
 import java.util.ArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -57,6 +58,11 @@ public final class DragonNests extends Feature<NoneFeatureConfiguration> {
 
     // Keep the entire family inside the chunk being decorated, including its collision boxes.
     ChunkPos chunk = new ChunkPos(context.origin());
+    var hamlet =
+        level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(HamletWorldgen.HAMLET_KEY);
+    if (hamlet != null
+        && !level.getChunk(chunk.x, chunk.z).getReferencesForStructure(hamlet).isEmpty())
+      return false;
     RandomSource random = context.random();
     int x = chunk.getMinBlockX() + 6 + random.nextInt(4);
     int z = chunk.getMinBlockZ() + 6 + random.nextInt(4);

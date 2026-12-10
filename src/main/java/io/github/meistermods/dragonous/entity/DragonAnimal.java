@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
@@ -43,8 +44,12 @@ public class DragonAnimal extends Animal {
   public static final int ADULT_STAGE = 5;
   private static final int ROAM_RADIUS = 24;
   static final int TERRITORY_RADIUS = 40;
-  private static final int GAZE_RANGE = 16;
+  private static final int DETECTION_RANGE = 16;
   private static final int GAZE_TICKS = 40;
+  private static final int PURSUE_OUTSIDE_NEST = -50;
+  private static final int ATTACK_ON_SIGHT = -30;
+  private static final int TOLERATE_GAZE = 30;
+  private static final int TOLERATE_ATTACK = 50;
   private static final int ATTACK_REPUTATION = -2;
   private static final int KILL_REPUTATION = -10;
   private static final EntityDataAccessor<Integer> GROWTH_STAGE =
@@ -184,19 +189,32 @@ public class DragonAnimal extends Animal {
           && (!getRestrictCenter().equals(nest) || getRestrictRadius() != ROAM_RADIUS)) {
         restrictTo(getNest(), ROAM_RADIUS);
       }
-      if (!isNoAi()) updateDefense();
+      if (!isNoAi()) updateDefense(server);
     }
     super.aiStep();
   }
 
-  private void updateDefense() {
-    boolean inTerritory = withinTerritory(position());
+  private void updateDefense(ServerLevel level) {
+    DragonReputation reputation = DragonReputation.get(level.getServer());
     var target = getTarget();
-    if (!inTerritory || (target != null && !withinTerritory(target.position()))) {
-      returningHome = true;
+    boolean outsideBoundary =
+        !withinTerritory(position()) || (target != null && !withinTerritory(target.position()));
+    if (target instanceof Player player && canDefendAgainst(player)) {
+      int score = reputation.score(player.getUUID());
+      if (score < TOLERATE_ATTACK && (!outsideBoundary || score <= PURSUE_OUTSIDE_NEST)) {
+        gazeTicks.clear();
+        return;
+      }
     }
-    if (target != null
-        && (returningHome || !(target instanceof Player player && canDefendAgainst(player)))) {
+    if (target instanceof HamletResident resident
+        && resident.isAlive()
+        && !outsideBoundary
+        && hasLineOfSight(resident)) {
+      gazeTicks.clear();
+      return;
+    }
+    if (outsideBoundary) returningHome = true;
+    if (target != null) {
       setTarget(null);
       setAggressive(false);
       getNavigation().stop();
@@ -204,29 +222,66 @@ public class DragonAnimal extends Animal {
     if (returningHome && getNest().closerToCenterThan(position(), ROAM_RADIUS)) {
       returningHome = false;
     }
-    if (returningHome || getTarget() != null) {
+    if (returningHome) {
       gazeTicks.clear();
       return;
     }
     // Count each player's uninterrupted gaze independently, including in multiplayer.
-    gazeTicks.keySet().removeIf(player -> player.isRemoved() || player.level() != level());
-    for (Player player : level().players()) {
-      if (distanceToSqr(player) <= GAZE_RANGE * GAZE_RANGE
-          && canDefendAgainst(player)
-          && isWatching(player)) {
-        if (gazeTicks.merge(player, 1, Integer::sum) >= GAZE_TICKS) {
-          setTarget(player);
-          gazeTicks.clear();
-          break;
-        }
-      } else {
+    gazeTicks.keySet().removeIf(player -> player.isRemoved() || player.level() != level);
+    Player nearest = null;
+    double nearestDistance = Double.POSITIVE_INFINITY;
+    for (Player player : level.players()) {
+      double distance = distanceToSqr(player);
+      if (distance > DETECTION_RANGE * DETECTION_RANGE
+          || !withinTerritory(player.position())
+          || !canDefendAgainst(player)) {
         gazeTicks.remove(player);
+        continue;
+      }
+      if (provokesDefense(player, reputation.score(player.getUUID()))
+          && distance < nearestDistance) {
+        nearest = player;
+        nearestDistance = distance;
       }
     }
+    if (nearest != null) {
+      setTarget(nearest);
+      gazeTicks.clear();
+    } else if ((tickCount + getId()) % 5 == 0) {
+      HamletResident closest = null;
+      double distance = DETECTION_RANGE * DETECTION_RANGE;
+      for (var resident :
+          level.getEntitiesOfClass(
+              HamletResident.class, getBoundingBox().inflate(DETECTION_RANGE))) {
+        double next = distanceToSqr(resident);
+        if (next <= distance
+            && resident.isAlive()
+            && withinTerritory(resident.position())
+            && hasLineOfSight(resident)) {
+          closest = resident;
+          distance = next;
+        }
+      }
+      if (closest != null) setTarget(closest);
+    }
+  }
+
+  @Override
+  public boolean doHurtTarget(Entity target) {
+    if (target instanceof HamletResident resident && !hasLineOfSight(resident)) return false;
+    return super.doHurtTarget(target);
   }
 
   private boolean withinTerritory(Vec3 position) {
     return getNest().closerToCenterThan(position, TERRITORY_RADIUS);
+  }
+
+  private boolean provokesDefense(Player player, int score) {
+    if (score > ATTACK_ON_SIGHT && score < TOLERATE_GAZE && isWatching(player)) {
+      return gazeTicks.merge(player, 1, Integer::sum) >= GAZE_TICKS;
+    }
+    gazeTicks.remove(player);
+    return score <= ATTACK_ON_SIGHT && hasLineOfSight(player);
   }
 
   private boolean canDefendAgainst(Player player) {
@@ -234,13 +289,12 @@ public class DragonAnimal extends Animal {
         && player.isAlive()
         && !player.isSpectator()
         && !player.isCreative()
-        && canAttack(player)
-        && withinTerritory(player.position());
+        && canAttack(player);
   }
 
   private boolean isWatching(Player player) {
     Vec3 eye = player.getEyePosition();
-    Vec3 end = eye.add(player.getLookAngle().scale(GAZE_RANGE));
+    Vec3 end = eye.add(player.getLookAngle().scale(DETECTION_RANGE));
     var hit = getBoundingBox().inflate(0.1).clip(eye, end);
     return hit.isPresent()
         && level()
@@ -261,30 +315,35 @@ public class DragonAnimal extends Animal {
 
   @Override
   public boolean hurt(DamageSource source, float amount) {
+    Vec3 momentum = getDeltaMovement();
     // A mod's damage hook may itself call hurt. Keep each invocation's outcome separate.
     int outerChange = reputationChangeForHit;
     reputationChangeForHit = 0;
     boolean hurt;
+    int reputationChange;
     try {
       hurt = super.hurt(source, amount);
-      if (hurt
-          && reputationChangeForHit != 0
-          && source.getEntity() instanceof ServerPlayer attacker) {
-        DragonReputation.get(attacker.server).adjust(attacker.getUUID(), reputationChangeForHit);
-      }
+      reputationChange = reputationChangeForHit;
     } finally {
       reputationChangeForHit = outerChange;
     }
-    if (hurt
-        && !level().isClientSide
-        && isAlive()
-        && !isNoAi()
-        && !returningHome
-        && source.getEntity() instanceof Player player
-        && withinTerritory(position())
-        && canDefendAgainst(player)) {
-      setTarget(player);
-      gazeTicks.clear();
+    if (hurt && source.getEntity() instanceof HamletResident) {
+      // A hunter's light bow and close strikes seldom stop a dragon's charge.
+      setDeltaMovement(momentum.lerp(getDeltaMovement(), 0.15));
+    }
+    if (hurt && source.getEntity() instanceof ServerPlayer attacker) {
+      int score =
+          DragonReputation.get(attacker.server).adjust(attacker.getUUID(), reputationChange);
+      if (score < TOLERATE_ATTACK
+          && isAlive()
+          && !isNoAi()
+          && !returningHome
+          && withinTerritory(position())
+          && withinTerritory(attacker.position())
+          && canDefendAgainst(attacker)) {
+        setTarget(attacker);
+        gazeTicks.clear();
+      }
     }
     return hurt;
   }

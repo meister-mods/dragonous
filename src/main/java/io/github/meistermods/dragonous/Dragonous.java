@@ -1,8 +1,11 @@
 package io.github.meistermods.dragonous;
 
 import io.github.meistermods.dragonous.entity.ModAnimals;
+import io.github.meistermods.dragonous.entity.ModResidents;
 import io.github.meistermods.dragonous.item.ModItems;
+import io.github.meistermods.dragonous.village.ResidentReputationMenu;
 import io.github.meistermods.dragonous.world.DragonNests;
+import io.github.meistermods.dragonous.world.hamlet.HamletWorldgen;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
@@ -12,7 +15,10 @@ public final class Dragonous {
 
   public Dragonous(FMLJavaModLoadingContext context) {
     ModAnimals.register(context.getModEventBus());
+    ModResidents.register(context.getModEventBus());
     ModItems.register(context.getModEventBus());
+    ResidentReputationMenu.register(context.getModEventBus());
     DragonNests.register(context.getModEventBus());
+    HamletWorldgen.register(context.getModEventBus());
   }
 }

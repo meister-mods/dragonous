@@ -11,7 +11,13 @@ Minecraft 1.20.1, Forge 47.4.10, JDK 17을 사용합니다. 저장소 루트에�
 | `./gradlew build` | `build/libs/`에 배포용 JAR 생성 |
 | `./gradlew runClient` | Dragonous를 로드한 개발용 클라이언트 실행 |
 | `./gradlew runServer` | 개발용 전용 서버 실행 |
-| `./gradlew runGameTestServer` | Forge 전용 서버에서 멀티플레이 호감도 회귀 테스트 실행 |
+| `./gradlew runGameTestServer` | Forge 전용 서버에서 드래곤 AI와 주민 평판 회귀 테스트 실행 |
+
+Java 소스를 수정한 뒤에는 JDK 21의 `java`로 저장소의 포매터를 실행합니다. 빌드와 게임 실행에는 JDK 17을 사용합니다.
+
+```sh
+rg --files src -g '*.java' -0 | xargs -0 java -jar .agent/google-java-format-1.37.0-all-deps.jar --replace
+```
 
 ## 드래곤 호감도 보상
 
@@ -23,8 +29,10 @@ DragonReputation.get(server).adjust(player.getUUID(), reward);
 
 `io.github.meistermods.dragonous.reputation.DragonReputation`을 import합니다. 서버는 오버월드의 저장 데이터에 UUID별로 점수를 기록합니다. 어느 차원에서 호출해도 같은 플레이어의 점수를 갱신합니다.
 
-## 호감도에 따른 행동 검증
+드래곤 AI는 추격 중에 플레이어별 현재 점수를 확인하고, 피격 직후에는 감점 후 점수로 반격 여부를 결정합니다. 점수대별 반응은 [플레이 가이드](GAMEPLAY.kr.md)에 정리되어 있습니다.
 
-드래곤의 공격 대상 선택이나 점수 처리 방식을 바꾸면 `./gradlew runGameTestServer`를 실행합니다. 한 드래곤 곁에 두 플레이어를 두고 −50, −30, +30, +50 각각의 경계값을 확인합니다. 추격 도중 점수도 바꿔서 둥지 반경 40블록의 적용 여부와 +50에서의 공격 중단을 확인합니다.
+## 산촌 주민
 
-드래곤이 공격을 받고 살아남으면 서버가 공격자의 점수를 먼저 깎고 반격 여부를 결정합니다. 이 순서를 검증할 때는 +52 → +50과 +50 → +48을 각각 확인합니다. 점수대별 예상 반응은 [플레이 가이드](GAMEPLAY.kr.md)에 정리되어 있습니다.
+`HamletResident`는 기본 `Villager`를 상속합니다. 주민별 평판을 보상할 때는 서버에서 `level.onReputationEvent(ReputationEventType.TRADE, player, resident)`처럼 바닐라 평판 이벤트를 사용합니다. 가중치와 시간 경과에 따른 감소, 저장은 주민의 소문 데이터가 처리합니다. 수첩은 바닐라 메뉴 데이터 슬롯을 통해 열람자의 총점과 다섯 항목의 기여도를 전송합니다.
+
+`ResidentRelations`는 다른 문화권 주민이 사건을 직접 목격했는지 판정합니다. `VillagerGossipMixin`은 언어가 통하는 주민끼리 소문을 교환하게 하고, 타 문화권의 살해 목격에도 상해와 같은 시야 판정을 적용합니다. Forge나 Minecraft 버전을 바꿀 때는 새 매핑으로 양방향 소문·목격 GameTest를 실행하세요.

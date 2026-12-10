@@ -1,0 +1,7 @@
+{
+  "type": "dragonous:hamlet",
+  "biomes": "#dragonous:has_structure/hamlet",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

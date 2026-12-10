@@ -1,11 +1,25 @@
 {
   "type": "minecraft:overworld",
   "generator": {
-    "type": "minecraft:noise",
+    "type": "dragonous:wilds",
     "biome_source": {
       "type": "minecraft:multi_noise",
       "preset": "minecraft:overworld"
     },
-    "settings": "minecraft:overworld"
+    "settings": "minecraft:overworld",
+    "hamlets": {
+      "structures": [
+        {
+          "structure": "dragonous:hamlet",
+          "weight": 1
+        }
+      ],
+      "placement": {
+        "type": "minecraft:random_spread",
+        "spacing": 38,
+        "separation": 18,
+        "salt": 15877529
+      }
+    }
   }
 }

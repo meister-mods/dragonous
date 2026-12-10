@@ -1,0 +1,267 @@
+package io.github.meistermods.dragonous.entity;
+
+import io.github.meistermods.dragonous.village.ResidentRelations;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+public class HamletResident extends Villager {
+  private static final EntityDataAccessor<Boolean> HUNTER =
+      SynchedEntityData.defineId(HamletResident.class, EntityDataSerializers.BOOLEAN);
+  private static final int SIGHT_RANGE = 20;
+  private static final int HOSTILE_REPUTATION = -100;
+  private static final int DRAW_TICKS = 18;
+  private static final double BOW_DAMAGE = 0.65;
+  @Nullable private BlockPos shelter;
+  @Nullable private LivingEntity threat;
+  private int lastSighting;
+  private int nextPathTick;
+  private int nextShot;
+  private int nextMeleeHit;
+
+  public HamletResident(EntityType<? extends HamletResident> type, Level level) {
+    super(type, level);
+  }
+
+  @Override
+  protected void defineSynchedData() {
+    super.defineSynchedData();
+    entityData.define(HUNTER, false);
+  }
+
+  @Override
+  protected void registerGoals() {
+    super.registerGoals();
+    goalSelector.addGoal(0, new OpenDoorGoal(this, true));
+  }
+
+  public boolean isHunter() {
+    return entityData.get(HUNTER);
+  }
+
+  public void setHunter(boolean hunter) {
+    entityData.set(HUNTER, hunter);
+    if (hunter && !getMainHandItem().is(Items.BOW)) {
+      setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+      setDropChance(EquipmentSlot.MAINHAND, 0);
+    } else if (!hunter && getMainHandItem().is(Items.BOW)) {
+      setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+    }
+  }
+
+  /** A walkable point inside the house. The bed POI is managed by the vanilla villager brain. */
+  public void setHome(BlockPos inside) {
+    shelter = inside.immutable();
+  }
+
+  @Nullable
+  private BlockPos shelterPosition() {
+    if (shelter != null) return shelter;
+    return getBrain()
+        .getMemory(MemoryModuleType.HOME)
+        .filter(home -> home.dimension().equals(level().dimension()))
+        .map(GlobalPos::pos)
+        .orElse(null);
+  }
+
+  private boolean isThreat(LivingEntity other) {
+    if (!other.isAlive() || other.level() != level()) return false;
+    if (other instanceof DragonAnimal) return true;
+    return other instanceof Player player
+        && !player.isCreative()
+        && !player.isSpectator()
+        && canAttack(player)
+        && getPlayerReputation(player) <= HOSTILE_REPUTATION;
+  }
+
+  @Nullable
+  private LivingEntity findThreat() {
+    var area = getBoundingBox().inflate(SIGHT_RANGE);
+    LivingEntity closest = null;
+    double distance = SIGHT_RANGE * SIGHT_RANGE;
+    for (var other :
+        level()
+            .getEntitiesOfClass(
+                LivingEntity.class,
+                area,
+                entity -> entity instanceof DragonAnimal || entity instanceof Player)) {
+      double next = distanceToSqr(other);
+      if (next <= distance && isThreat(other) && hasLineOfSight(other)) {
+        closest = other;
+        distance = next;
+      }
+    }
+    return closest;
+  }
+
+  @Override
+  protected void customServerAiStep() {
+    if (threat != null
+        && (!isThreat(threat)
+            || distanceToSqr(threat) > 32 * 32
+            || tickCount - lastSighting > 100)) {
+      threat = null;
+      setTarget(null);
+      stopUsingItem();
+      getNavigation().stop();
+    }
+    if ((tickCount + getId()) % 5 == 0) {
+      if (threat == null) {
+        threat = findThreat();
+        if (threat != null) {
+          lastSighting = tickCount;
+          nextPathTick = 0;
+          nextShot = tickCount + DRAW_TICKS + Math.floorMod(getId(), 5) * 13;
+          if (isSleeping()) stopSleeping();
+          if (isTrading()) setTradingPlayer(null);
+        }
+      } else if (hasLineOfSight(threat)) {
+        lastSighting = tickCount;
+      }
+    }
+    if (threat == null) {
+      super.customServerAiStep();
+      ResidentRelations.socialize((ServerLevel) level(), this);
+    } else if (isHunter() && !isBaby()) {
+      if (getTarget() != threat) setTarget(threat);
+      defend(threat);
+    } else {
+      takeCover(threat);
+    }
+  }
+
+  private void takeCover(LivingEntity enemy) {
+    BlockPos inside = shelterPosition();
+    if (inside != null
+        && inside.closerToCenterThan(position(), 1.4)
+        && (!inside.closerToCenterThan(enemy.position(), 4) || !hasLineOfSight(enemy))) {
+      // Wait indoors while the known threat is still just outside.
+      if (distanceToSqr(enemy) <= SIGHT_RANGE * SIGHT_RANGE) lastSighting = tickCount;
+      getNavigation().stop();
+      return;
+    }
+    if (tickCount < nextPathTick) return;
+    nextPathTick = tickCount + 12;
+    if (inside != null && !inside.closerToCenterThan(position(), 1.4)) {
+      var path = getNavigation().createPath(inside, 0);
+      if (path != null && path.canReach()) {
+        getNavigation().moveTo(path, 0.95);
+        return;
+      }
+    }
+    Vec3 away = DefaultRandomPos.getPosAway(this, 12, 5, enemy.position());
+    if (away != null) getNavigation().moveTo(away.x, away.y, away.z, 0.95);
+  }
+
+  private void defend(LivingEntity enemy) {
+    getLookControl().setLookAt(enemy, 45, 45);
+    if (distanceToSqr(enemy) > 12 * 12 || !hasLineOfSight(enemy)) {
+      stopUsingItem();
+      if (tickCount >= nextPathTick) {
+        nextPathTick = tickCount + 10;
+        getNavigation().moveTo(enemy, 0.85);
+      }
+      return;
+    }
+    getNavigation().stop();
+    if (distanceToSqr(enemy) < 2.4 * 2.4) {
+      stopUsingItem();
+      if (tickCount >= nextMeleeHit) {
+        swing(InteractionHand.MAIN_HAND);
+        enemy.hurt(damageSources().mobAttack(this), 1.25F);
+        nextMeleeHit = tickCount + 68;
+      }
+      return;
+    }
+    if (tickCount >= nextShot - DRAW_TICKS && !isUsingItem())
+      startUsingItem(InteractionHand.MAIN_HAND);
+    if (getTicksUsingItem() < DRAW_TICKS) return;
+    var arrow = new Arrow(level(), this);
+    double dx = enemy.getX() - getX();
+    double dz = enemy.getZ() - getZ();
+    double dy = enemy.getY(0.5) - arrow.getY();
+    arrow.setBaseDamage(BOW_DAMAGE);
+    arrow.shoot(dx, dy + Math.sqrt(dx * dx + dz * dz) * 0.12, dz, 1.3F, 2);
+    level().addFreshEntity(arrow);
+    playSound(SoundEvents.ARROW_SHOOT, 0.8F, 0.9F + random.nextFloat() * 0.2F);
+    stopUsingItem();
+    nextShot = tickCount + 145 + random.nextInt(15);
+  }
+
+  @Override
+  public boolean hurt(DamageSource source, float damage) {
+    if (source.getEntity() instanceof HamletResident && source.getDirectEntity() instanceof Arrow)
+      return false;
+    return super.hurt(source, source.getEntity() instanceof DragonAnimal ? damage * 0.85F : damage);
+  }
+
+  @Override
+  protected Component getTypeName() {
+    return isHunter()
+        ? Component.translatable("entity.dragonous.hamlet_hunter")
+        : getType().getDescription();
+  }
+
+  @Nullable
+  @Override
+  public HamletResident getBreedOffspring(ServerLevel level, AgeableMob partner) {
+    var child = ModResidents.RESIDENT.get().create(level);
+    if (child != null) {
+      child.moveTo(position());
+      child.finalizeSpawn(
+          level, level.getCurrentDifficultyAt(blockPosition()), MobSpawnType.BREEDING, null, null);
+      child.setVillagerData(child.getVillagerData().setType(getVillagerData().getType()));
+    }
+    return child;
+  }
+
+  @Override
+  public void addAdditionalSaveData(CompoundTag tag) {
+    super.addAdditionalSaveData(tag);
+    tag.putBoolean("Hunter", isHunter());
+    if (shelter != null) {
+      tag.putLong("Shelter", shelter.asLong());
+      tag.putString("ShelterDimension", level().dimension().location().toString());
+    }
+  }
+
+  @Override
+  public void readAdditionalSaveData(CompoundTag tag) {
+    super.readAdditionalSaveData(tag);
+    setHunter(tag.getBoolean("Hunter"));
+    shelter =
+        tag.contains("Shelter", Tag.TAG_LONG)
+                && level()
+                    .dimension()
+                    .location()
+                    .toString()
+                    .equals(tag.getString("ShelterDimension"))
+            ? BlockPos.of(tag.getLong("Shelter"))
+            : null;
+  }
+}

@@ -11,7 +11,13 @@ The mod targets Minecraft 1.20.1 and Forge 47.4.10 on JDK 17. Run the Gradle Wra
 | `./gradlew build` | Build the distributable JAR in `build/libs/` |
 | `./gradlew runClient` | Start the development client with Dragonous loaded |
 | `./gradlew runServer` | Start a dedicated development server |
-| `./gradlew runGameTestServer` | Run multiplayer affinity regression tests on a dedicated Forge server |
+| `./gradlew runGameTestServer` | Run dragon AI and resident reputation regression tests on a dedicated Forge server |
+
+After each Java source change, run the repository's formatter with JDK 21's `java`. Use JDK 17 for the build and game.
+
+```sh
+rg --files src -g '*.java' -0 | xargs -0 java -jar .agent/google-java-format-1.37.0-all-deps.jar --replace
+```
 
 ## Award dragon affinity
 
@@ -23,8 +29,10 @@ DragonReputation.get(server).adjust(player.getUUID(), reward);
 
 Import `io.github.meistermods.dragonous.reputation.DragonReputation`. The server keeps the scores in the world's Overworld data storage, shared by all dimensions. Each player has a separate entry keyed by UUID.
 
-## Test affinity-dependent behavior
+Dragon AI uses each player's current score during pursuit and the post-penalty score when deciding whether to retaliate. The thresholds are in the [gameplay guide](GAMEPLAY.md).
 
-Run `./gradlew runGameTestServer` when changing dragon targeting or score adjustments. Check the exact thresholds −50, −30, +30 and +50 with two players near the same dragon. Change a score during pursuit to exercise the 40-block nest boundary and the switch to peaceful behavior at +50.
+## Hamlet residents
 
-A surviving dragon decides whether to retaliate after the server credits the hit to its attacker. Keep the +52 → +50 and +50 → +48 cases separate when testing this order. The expected reactions at every score are in the [gameplay guide](GAMEPLAY.md).
+`HamletResident` extends the vanilla `Villager`. For resident-specific rewards, use a native reputation event on the server, such as `level.onReputationEvent(ReputationEventType.TRADE, player, resident)`. The resident's own gossip storage handles weights, decay and persistence. The reputation menu sends the viewing player's total and five contributions through vanilla menu data slots.
+
+`ResidentRelations` handles firsthand witnesses across cultures. `VillagerGossipMixin` limits verbal exchange and delegates foreign murder witnesses to the same line-of-sight check used for wounds. When updating Forge or Minecraft, run the two-direction gossip and witness GameTests with the new mappings.
