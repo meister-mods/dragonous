@@ -10,7 +10,7 @@ The charm checks for safe footing within 16 blocks of the destination. If it fin
 
 If you have Just Enough Items (JEI) installed, search for `@dragonous` in your inventory. Hover over the charm and press **R** (default) to see its recipe. The **Information** tab explains how to use the charm, spawn eggs, nest eggs and Dragon Field Guide. Look up a dropped material there to see which dragons provide it.
 
-The Dragon Wilds (`dragonous:dragon_wilds`) use Overworld terrain and biomes. The sky has a soft pink tint on clear days that fades with rain and nightfall. When new land generates, groups of two to four dragons of the same species can settle on dry ground. Each group remembers a spot as the center of its territory. The adults share a base color and a back color, with individual differences in the markings. Stripes and spots follow the flanks and upper legs. The wings draw from the same colors. Horns and claws keep their ivory color all the way to the edge of the skin.
+The Dragon Wilds (`dragonous:dragon_wilds`) use Overworld terrain and biomes. The sky has a soft pink tint on clear days that fades with rain and nightfall. When new land generates, groups of two to four dragons of the same species can settle on dry ground. Each group remembers a spot as the center of its territory. The adults share a base color and a back color, with individual differences in the markings. Stripes and spots follow the flanks and upper legs. The wings draw from the same colors. Horns and claws keep their ivory color all the way to the edge of the skin. The eyes have pale ivory irises and dark pupils.
 
 ![A group of Sky Dragons from the same nest on a hillside in the Dragon Wilds](images/dragon-wilds.png)
 
