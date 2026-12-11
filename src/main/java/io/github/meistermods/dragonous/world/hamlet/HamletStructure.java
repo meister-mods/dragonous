@@ -11,6 +11,7 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 
 final class HamletStructure extends Structure {
   static final Codec<HamletStructure> CODEC = simpleCodec(HamletStructure::new);
+  private static final int MAX_GRADE = 6;
 
   private HamletStructure(StructureSettings settings) {
     super(settings);
@@ -36,8 +37,8 @@ final class HamletStructure extends Structure {
     }
     Arrays.sort(ground);
     if (ground[0] < ctx.chunkGenerator().getSeaLevel() - 1
-        || ground[4] - ground[0] > 4
-        || ground[8] - ground[4] > 4) {
+        || ground[4] - ground[0] > MAX_GRADE
+        || ground[8] - ground[4] > MAX_GRADE) {
       return Optional.empty();
     }
     BlockPos center = new BlockPos(x, ground[4], z);
