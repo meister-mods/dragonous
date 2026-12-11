@@ -42,22 +42,22 @@ WARDROBES = {
         ("6b7d83", "9a714f", "c9a66a", "92704e"),
     ),
     "baker": (
-        ("9b6b57", "e6d9bf", "eee2c7", "ad8d66"),
-        ("806451", "d9c9a9", "e9dcbe", "aa7957"),
-        ("7f7066", "e4d8bc", "ded4b9", "9f775c"),
-        ("a0785c", "e7dbbc", "f0e5cc", "ac815a"),
+        ("984b39", "dfc8a0", "efe1c5", "687589"),
+        ("824234", "d4bd98", "e5d5b7", "687982"),
+        ("a45c45", "deceaf", "e7ddc8", "6b7688"),
+        ("914b40", "e2cda9", "f0e2cb", "667a89"),
     ),
     "weaver": (
-        ("586880", "6e5471", "85657e", "d4ad77"),
-        ("676080", "715676", "796382", "d7b980"),
-        ("566e80", "5c6684", "77738b", "d0b17a"),
-        ("685773", "765c79", "95798b", "c2ad79"),
+        ("414d68", "954c50", "7f4b63", "ca9a58"),
+        ("454864", "a34e4a", "81526e", "cc995b"),
+        ("48576d", "925355", "765064", "d1a56b"),
+        ("4c506c", "9c505d", "90566c", "c49761"),
     ),
     "shepherd": (
-        ("72745b", "b9ac94", "8b8269", "877858"),
-        ("657365", "b5b09a", "807e67", "87775a"),
-        ("786d5c", "c3b9a1", "8e8269", "827055"),
-        ("667367", "b5ac96", "908768", "827454"),
+        ("727044", "d5be98", "634735", "a16044"),
+        ("666e4a", "c6b498", "5d4337", "97583e"),
+        ("797449", "decba8", "704c37", "9e6346"),
+        ("636c48", "cbbca2", "604537", "955b42"),
     ),
     "hunter": (
         ("74634c", "586447", "59684d", "a9a079"),
@@ -102,6 +102,32 @@ def fabric(draw, side, width, height, color):
     for x, y in ((2, 2), (1, 5), (4, 3), (3, 8), (6, 10), (1, 11)):
         if x < width and y < height:
             draw.point((x, y), fill=dye(color, s + (7 if (x+y) % 2 else -6)))
+
+
+# Torso panels translated from docs/images/hamlet-workwear-concept.jpg.
+# Dots expose the tunic. The shoulders, sides and hems join these panels below.
+# o/O/s = outer cloth/light/shadow, t = trim, h/H = leather/light,
+# c/C = hood/shadow, l = pale linen. Coordinates read left to right on each face.
+GARMENTS = {
+    "baker": {
+        "front": (".O....O.", ".o....o.", "..O..O..", "..OOOO..", "..oOoo..", "..oooo..",
+                  ".Oooooo.", "oOOOOooo", "OOooooOO", "tsoooOos", "ttoooOos", "ttoooOos"),
+        "back":  (".O....o.", ".o....O.", "..O..o..", "..o..O..", "...Oo...", "...oO...",
+                  "..o..O..", ".o....O.", "ooOooOoo", "..oOOo..", "..O..o..", ".Oo..Oo."),
+    },
+    "weaver": {
+        "front": (".....sto", "....stoO", "....stoO", "...stoOs", "..stoOs.", "..stoOs.",
+                  ".stoOs..", "stoOs...", "hHHhhHhh", ".H.stoO.", "HlhstoO.", "HlhstoO."),
+        "back":  ("ots.....", "Oots....", "Oots....", "sOots...", ".sOots..", ".sOots..",
+                  "..sOots.", "...sOots", "hhHhhHhh", "........", "........", "........"),
+    },
+    "shepherd": {
+        "front": ("ccc..ccc", "OcccccsO", "oOcccOoo", "OoohHooO", "ooOs.ooo", "oos..sOo",
+                  "Os....os", "s......s", "hhHhHHhh", "....h...", "....h...", "........"),
+        "back":  ("cccccccc", "ccCCCCcc", "Occcccco", "oOccccoO", "oosccOoo", "oOossoOo",
+                  "ooooOOos", "soOooooo", "ooosooOo", "sOooooso", "ooOooOos", "s.osoos."),
+    },
+}
 
 
 def make_skin(role, variant):
@@ -151,6 +177,41 @@ def make_skin(role, variant):
 
     def headwear(draw, side, w, h):
         s = SHADE[side]
+        if role == "shepherd":
+            # A stray forelock and broken ends at the nape above the folded hood.
+            if side == "front":
+                draw.line((0, 1, 2, 0), fill=dye(hair, 13))
+                draw.line((4, 0, 3, 2), fill=dye(hair, -9))
+                draw.point((6, 1), fill=dye(hair, 9))
+            elif side in ("right", "left", "back"):
+                ends = {"right": (6, 6, 5, 4, 3, 2, 2, 1), "left": (1, 2, 2, 3, 4, 5, 6, 6),
+                        "back": (6, 6, 7, 6, 5, 6, 6, 7)}[side]
+                for x, end in enumerate(ends):
+                    draw.line((x, end-1, x, end), fill=dye(hair, s-14))
+                    draw.point((x, end-2), fill=dye(hair, s+9))
+            return
+        if role in ("baker", "weaver"):
+            if side == "bottom":
+                return
+            if side == "top":
+                fabric(draw, side, w, h, cap)
+                draw.line((1, 6, 5, 2), fill=dye(cap, s-15))
+                draw.line((2, 6, 6, 2), fill=dye(cap, s+9))
+                return
+            # A folded front edge and a low nape. Leave both brows unobstructed.
+            depths = {"front": (2, 2, 1, 1, 1, 1, 2, 2), "right": (4, 4, 4, 3, 3, 2, 2, 2),
+                      "left": (2, 2, 2, 3, 3, 4, 4, 4), "back": (4, 4, 5, 5, 5, 5, 4, 4)}
+            for x, hem in enumerate(depths[side]):
+                draw.line((x, 0, x, hem), fill=dye(cap, s))
+                draw.point((x, hem), fill=dye(cap, s-20))
+                draw.point((x, hem-1), fill=dye(cap, s+16))
+            if role == "weaver":
+                draw.line((0, 2, 4, 0), fill=dye(cap, s-22))
+                if side == "back":
+                    draw.rectangle((4, 4, 5, 6), fill=dye(cap, s-23))
+                    draw.line((5, 5, 7, 7), fill=dye(cap, s+8))
+                    draw.line((4, 5, 3, 7), fill=dye(cap, s))
+            return
         hood = role == "hunter" and variant != 1
         straw = role == "farmer" and variant != 1
         loose_hair = role == "worker" and variant == 2
@@ -216,9 +277,42 @@ def make_skin(role, variant):
             draw.line((0, 11, w-1, 11), fill=dye(shirt, s-24))
 
     def coat(draw, side, w, h):
+        s = SHADE[side]
+        if role in GARMENTS:
+            if side in ("front", "back"):
+                inks = {"o": dye(outer, s), "O": dye(outer, s+16), "s": dye(outer, s-24),
+                        "t": dye(trim, s), "h": dye(hide, s-19), "H": dye(hide, s+21),
+                        "l": dye(linen, s+15), "c": dye(cap, s), "C": dye(cap, s-25)}
+                for y, row in enumerate(GARMENTS[role][side]):
+                    for x, mark in enumerate(row):
+                        if mark != ".":
+                            draw.point((x, y), fill=inks[mark])
+            elif side == "top":
+                if role == "shepherd":
+                    fabric(draw, side, w, h, cap)
+                else:
+                    straps = (1, 6) if role == "baker" else (5, 6, 7)
+                    for x in straps:
+                        draw.line((x, 0, x, h-1), fill=dye(trim if role == "weaver" and x == 6 else outer, s))
+            elif side in ("left", "right"):
+                draw.line((0, 8, w-1, 8), fill=dye(outer if role == "baker" else hide, s-12))
+                if role == "baker" and side == "right":
+                    draw.rectangle((1, 9, 3, 11), fill=dye(trim, s))
+                    draw.line((1, 9, 1, 11), fill=dye(trim, s-22))
+                if role == "weaver" and side == "right":
+                    draw.line((0, 7, 3, 7), fill=dye(outer, s))
+                    draw.rectangle((2, 9, 3, 11), fill=dye(hide, s+12))
+                    draw.point((3, 10), fill=dye(linen, s+12))
+                if role == "shepherd":
+                    for x in range(w):
+                        hem = (10, 9, 7, 6)[x if side == "right" else 3-x]
+                        draw.line((x, 0, x, hem), fill=dye(outer, s))
+                        draw.point((x, hem), fill=dye(outer, s-19))
+                        draw.point((x, hem-2), fill=dye(outer, s+12))
+                    draw.line((0, 0, 3, 0), fill=dye(cap, s))
+            return
         if side in ("top", "bottom"):
             return
-        s = SHADE[side]
         if role == "hunter":
             # The mantle hangs longer at the back and parts at the throat.
             hem = {"front": 2, "right": 3, "left": 3, "back": 5}[side]
@@ -246,19 +340,9 @@ def make_skin(role, variant):
             draw.rectangle((1, 7, 6, 11), fill=dye(outer, s))
             draw.line((1, 8, 1, 11), fill=dye(outer, -15))
             draw.line((5, 9, 5, 11), fill=dye(outer, 10))
-            if role == "weaver":
-                for row in (4, 6, 10):
-                    draw.line((2, row, 5, row), fill=dye(trim, s))
-            elif role == "baker":
-                for point in ((3, 5), (5, 7), (4, 10)):
-                    draw.point(point, fill=dye("f4eedc", s))
         elif side == "back" and role == "worker":
             draw.line((1, 0, 5, 7), fill=dye(outer, -16))
             draw.line((6, 0, 2, 7), fill=dye(outer, 7))
-        if role == "shepherd":
-            draw.rectangle((0, 0, w-1, 2), fill=dye(outer, s+12))
-            for x in range(0, w, 2):
-                draw.point((x, 3), fill=dye(outer, s-5))
         draw.line((0, 8, w-1, 8), fill=dye(hide, s-20))
         if side == "front":
             draw.point((3, 8), fill=buckle)
@@ -272,7 +356,7 @@ def make_skin(role, variant):
 
     def arm(draw, side, w, h):
         s = SHADE[side]
-        fabric(draw, side, w, h, linen if role != "hunter" else shirt)
+        fabric(draw, side, w, h, shirt if role in ("hunter", "weaver", "shepherd") else linen)
         if side == "bottom":
             fabric(draw, side, w, h, skin)
         elif side != "top":
@@ -284,6 +368,26 @@ def make_skin(role, variant):
     def sleeve(draw, side, w, h):
         s = SHADE[side]
         if side == "bottom":
+            return
+        if role in GARMENTS:
+            if side == "top":
+                fabric(draw, side, w, h, outer if role == "shepherd" else shirt)
+                return
+            if role == "shepherd":
+                hem = {"front": (4, 5, 4, 5), "back": (6, 5, 6, 5),
+                       "right": (6, 5, 5, 4), "left": (4, 5, 5, 6)}[side]
+                for x, end in enumerate(hem):
+                    draw.line((x, 0, x, end), fill=dye(outer, s))
+                    draw.point((x, end), fill=dye(outer, s-18))
+                    draw.point((x, end-2), fill=dye(outer, s+14))
+                draw.line((0, 6, 3, 6), fill=dye(shirt, s-18))
+            elif role == "baker":
+                draw.rectangle((0, 0, 3, 4), fill=dye(shirt, s))
+                draw.line((1, 1, 1, 3), fill=dye(shirt, s+12))
+                draw.line((0, 5, 3, 5), fill=dye(linen, s+17))
+                draw.line((0, 6, 3, 6), fill=dye(linen, s-18))
+            else:
+                draw.line((0, 6, 3, 6), fill=dye(shirt, s-24))
             return
         if side == "top":
             fabric(draw, side, w, h, outer if role == "hunter" else shirt)
@@ -302,6 +406,11 @@ def make_skin(role, variant):
         fabric(draw, side, w, h, hide if side == "bottom" else pants)
         s = SHADE[side]
         if side not in ("top", "bottom"):
+            if role == "shepherd":
+                draw.rectangle((0, 1, 3, 7), fill=dye(trim, s-4))
+                for y in (2, 5):
+                    draw.line((0, y, 3, y+1), fill=dye(trim, s-29))
+                    draw.line((0, y+1, 3, y+2), fill=dye(trim, s+12))
             draw.rectangle((0, 7, 3, 11), fill=dye(hide, s-7))
             draw.line((0, 7, 3, 7), fill=dye(hide, s+13))
             draw.line((0, 11, 3, 11), fill=dye(hide, s-38))
@@ -313,6 +422,36 @@ def make_skin(role, variant):
             if side in ("top", "bottom"):
                 return
             s = SHADE[side]
+            if role in GARMENTS:
+                hem = {"baker": 7, "weaver": 7, "shepherd": 2}[role]
+                draw.rectangle((0, 0, 3, hem), fill=dye(shirt, s))
+                draw.line((0, hem, 3, hem), fill=dye(shirt, s-18))
+                fold = 2 if left else 1
+                draw.line((fold, 1, fold, hem-1), fill=dye(shirt, s+8))
+                if role == "baker" and side == "front":
+                    start, end = (0, 2) if left else (1, 3)
+                    draw.rectangle((start, 0, end, 6), fill=dye(outer, s))
+                    draw.line((start, 6, end, 6), fill=dye(outer, s-14))
+                    draw.line((1 if left else 3, 1, 1 if left else 3, 5), fill=dye(outer, s+10))
+                if role == "baker" and not left and side in ("front", "right"):
+                    start, end = (0, 1) if side == "front" else (1, 3)
+                    draw.rectangle((start, 0, end, 3), fill=dye(trim, s))
+                    draw.line((start, 2, end, 2), fill=dye(linen, s))
+                    draw.point((start, 4), fill=dye(trim, s-18))
+                if role == "weaver" and side == "front":
+                    if left:
+                        draw.rectangle((0, 0, 2, 3), fill=dye(outer, s))
+                        draw.line((0, 0, 0, 4), fill=dye(trim, s))
+                        draw.line((2, 0, 2, 2), fill=dye(outer, s+16))
+                        draw.point((2, 4), fill=dye(outer, s-12))
+                    else:
+                        draw.point((1, 0), fill=dye(hide, s+18))
+                        draw.line((3, 0, 3, 3), fill=dye(outer, s-18))
+                if role == "shepherd" and side == "back":
+                    for x, end in enumerate((0, 1, 2, 3) if left else (3, 2, 1, 0)):
+                        draw.line((x, 0, x, end), fill=dye(outer, s))
+                        draw.point((x, end), fill=dye(outer, s-20))
+                return
             if side == "front" and role != "hunter":
                 x = 0 if left else 1
                 draw.rectangle((x, 0, x+2, 4), fill=dye(outer, s))

@@ -152,6 +152,10 @@ Dragons hunt residents on sight. Most residents run home and hide. Hunters shoot
 
 Use an adult resident to trade. **Sneak and interact with an empty main hand, then select Requests** to preview the objective, reward and reputation cost. Each new hamlet has two farmers, two weavers, two hunters, one shepherd and one baker.
 
+Look for the baker's white coif and crossed apron ties, the weaver's striped sash over an indigo tunic, and the shepherd's fleece cape with a folded brown hood.
+
+![Baker, weaver and shepherd from left to right. Front views above, back views below.](images/hamlet-workwear.png)
+
 | Occupation | Request | Reward | Dragon affinity |
 | --- | --- | --- | ---: |
 | Farmer | Deliver 2 Dragon Bones | Dragonbone Hoe | −3 |
