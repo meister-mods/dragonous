@@ -39,13 +39,7 @@ public final class DragonPersonality {
 
   public static DragonPersonality inherit(
       DragonPersonality mother, DragonPersonality father, RandomSource random) {
-    var child = new int[Trait.values().length];
-    for (var trait : Trait.values()) {
-      int weight = random.nextIntBetweenInclusive(25, 75);
-      child[trait.ordinal()] =
-          (mother.value(trait) * weight + father.value(trait) * (100 - weight) + 50) / 100;
-    }
-    return new DragonPersonality(child);
+    return new DragonPersonality(DragonInheritance.inherit(mother.values, father.values, random));
   }
 
   public void writeTo(CompoundTag tag) {

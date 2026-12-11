@@ -95,7 +95,9 @@ Wild nests start with **one to three eggs**. Their shape and size depend on the 
 
 Stand and use a clutch with an empty hand to pick up one egg. Set it on a surface, then **crouch and use it with both hands empty** to hatch **one stage-one dragon** of the same species. Leave clear, dry space above the egg. The hatchling makes the hatch site its own nest.
 
-The hatchling can inherit its base color from one parent and its back color from the other. Its marking color and pattern are also inherited independently. Each of its six temperament scores falls between its parents’ scores. Moving the egg or losing a parent preserves the traits recorded at laying. An ordinary Dragon uses the breath element of its hatch site.
+The hatchling can inherit its base color from one parent and its back color from the other. Its marking color and pattern are also inherited independently. For each of the six temperament traits, the parents’ scores set a range. Extend it at each end by 10% of the difference, then draw uniformly from the whole numbers in that range between 0 and 100. Parents with courage scores of 50 and 70 can hatch a dragon with any courage score from 48 to 72. If both score 60, the hatchling also scores 60.
+
+The same rule applies to the nine combat traits, including those that determine maximum health and attack damage. Moving the egg or losing a parent preserves the traits recorded at laying. An ordinary Dragon uses the breath element of its hatch site. [Combat stats and individual variation](DRAGON_COMBAT.md)
 
 Taking a wild egg costs **40 affinity per egg** and immediately provokes the family, even at +50 affinity or higher. The family forgives a thief once **that player has died and the dragons have recovered every egg they took**, in either order. A dragon approaches a dropped or placed egg and carries it back to the nest center. If you put it back at the center yourself, a dragon still needs to reach it.
 

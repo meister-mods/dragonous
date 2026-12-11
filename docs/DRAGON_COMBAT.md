@@ -21,7 +21,11 @@ Stage 3 is the baseline for each species. Two health points equal one heart. Dam
 | 4 | 1.35× | 1.25× | +2 | +8 points | +10 points |
 | 5 | 1.75× | 1.50× | +4 | +16 points | +20 points |
 
-Armor and knockback resistance have a minimum of zero. Negative damage resistance makes the dragon take extra damage of that type. For example, an ordinary Dragon has **11 → 15.6 → 20 → 27 → 35** max health and **2.4 → 3.2 → 4 → 5 → 6** melee damage across the five stages.
+The tables give species and stage baselines. An ordinary Dragon's max health baseline is **11 → 15.6 → 20 → 27 → 35** across the five stages, and its melee damage baseline is **2.4 → 3.2 → 4 → 5 → 6**.
+
+Wild dragons cluster around these values. Max health, melee damage and magic damage each vary by up to 10% in either direction. Armor varies by up to one point. Knockback, physical, magic, fire and frost resistance each vary by up to two percentage points. Armor and knockback resistance have a minimum of zero. Negative damage resistance increases damage taken. A stage-three Dragon can have 18–22 max health, and a particularly healthy individual can still have a weak bite.
+
+Each of these nine attributes has its own inherited score from 0 to 100, with 50 at the baseline. Eggs store both parents’ scores. Hatchlings follow the temperament rule for each score, drawing a whole number from the parents’ range extended by 10% of their difference at each end. As a dragon grows, its scores apply to the new stage's baselines. The Dragon Field Guide shows the individual's actual stats.
 
 Spawn eggs produce stage 5 adults. With cheats enabled, use `/summon dragonous:dragon ~ ~ ~ {GrowthStage:3}` to meet a stage 3 Dragon.
 

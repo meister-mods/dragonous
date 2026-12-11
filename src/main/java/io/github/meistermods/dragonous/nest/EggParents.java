@@ -2,6 +2,7 @@ package io.github.meistermods.dragonous.nest;
 
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
+import io.github.meistermods.dragonous.entity.DragonCombatTraits;
 import io.github.meistermods.dragonous.entity.DragonPersonality;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -9,9 +10,17 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 
 record EggParents(Parent mother, Parent father) {
-  record Parent(UUID id, DragonAppearance appearance, DragonPersonality temperament) {
+  record Parent(
+      UUID id,
+      DragonAppearance appearance,
+      DragonPersonality temperament,
+      DragonCombatTraits combat) {
     Parent(DragonAnimal dragon) {
-      this(dragon.getUUID(), dragon.getAppearance(), dragon.getPersonality());
+      this(
+          dragon.getUUID(),
+          dragon.getAppearance(),
+          dragon.getPersonality(),
+          dragon.getCombatTraits());
     }
 
     CompoundTag save() {
@@ -19,15 +28,17 @@ record EggParents(Parent mother, Parent father) {
       tag.putUUID("Id", id);
       appearance.writeTo(tag);
       temperament.writeTo(tag);
+      combat.writeTo(tag);
       return tag;
     }
 
     @Nullable
     static Parent read(CompoundTag tag) {
       var temperament = DragonPersonality.read(tag);
-      return tag.hasUUID("Id") && temperament != null
-          ? new Parent(tag.getUUID("Id"), DragonAppearance.fromTag(tag), temperament)
-          : null;
+      if (!tag.hasUUID("Id") || temperament == null) return null;
+      var id = tag.getUUID("Id");
+      return new Parent(
+          id, DragonAppearance.fromTag(tag), temperament, DragonCombatTraits.read(tag, id));
     }
   }
 
@@ -47,6 +58,7 @@ record EggParents(Parent mother, Parent father) {
             random.nextBoolean() ? a.markings() : b.markings(),
             random.nextBoolean() ? a.pattern() : b.pattern()));
     child.setPersonality(DragonPersonality.inherit(mother.temperament, father.temperament, random));
+    child.setCombatTraits(DragonCombatTraits.inherit(mother.combat, father.combat, random));
   }
 
   CompoundTag save() {

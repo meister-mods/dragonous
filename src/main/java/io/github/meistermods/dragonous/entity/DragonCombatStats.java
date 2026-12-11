@@ -1,6 +1,7 @@
 package io.github.meistermods.dragonous.entity;
 
 import io.github.meistermods.dragonous.Dragonous;
+import io.github.meistermods.dragonous.entity.DragonCombatTraits.Trait;
 import java.util.UUID;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -107,34 +108,54 @@ public final class DragonCombatStats {
 
   static void applyStage(DragonAnimal dragon) {
     var growth = STAGES[dragon.getGrowthStage() - 1];
+    var traits = dragon.getCombatTraits();
     float oldMax = dragon.getMaxHealth();
     float oldHealth = dragon.getHealth();
     modify(
         dragon,
         Attributes.MAX_HEALTH,
-        growth.healthFactor - 1,
+        growth.healthFactor * (1 + traits.adjustment(Trait.HEALTH, 0.10)) - 1,
         AttributeModifier.Operation.MULTIPLY_BASE);
     modify(
         dragon,
         Attributes.ATTACK_DAMAGE,
-        growth.damageFactor - 1,
+        growth.damageFactor * (1 + traits.adjustment(Trait.MELEE, 0.10)) - 1,
         AttributeModifier.Operation.MULTIPLY_BASE);
     modify(
         dragon,
         MAGIC_DAMAGE.get(),
-        growth.damageFactor - 1,
+        growth.damageFactor * (1 + traits.adjustment(Trait.MAGIC, 0.10)) - 1,
         AttributeModifier.Operation.MULTIPLY_BASE);
-    modify(dragon, Attributes.ARMOR, growth.armor, AttributeModifier.Operation.ADDITION);
+    modify(
+        dragon,
+        Attributes.ARMOR,
+        growth.armor + traits.adjustment(Trait.ARMOR, 1),
+        AttributeModifier.Operation.ADDITION);
     modify(
         dragon,
         Attributes.KNOCKBACK_RESISTANCE,
-        growth.knockback,
+        growth.knockback + traits.adjustment(Trait.KNOCKBACK, 0.02),
         AttributeModifier.Operation.ADDITION);
     modify(
-        dragon, PHYSICAL_RESISTANCE.get(), growth.resistance, AttributeModifier.Operation.ADDITION);
-    modify(dragon, MAGIC_RESISTANCE.get(), growth.resistance, AttributeModifier.Operation.ADDITION);
-    modify(dragon, FIRE_RESISTANCE.get(), growth.resistance, AttributeModifier.Operation.ADDITION);
-    modify(dragon, FROST_RESISTANCE.get(), growth.resistance, AttributeModifier.Operation.ADDITION);
+        dragon,
+        PHYSICAL_RESISTANCE.get(),
+        growth.resistance + traits.adjustment(Trait.PHYSICAL_RESISTANCE, 0.02),
+        AttributeModifier.Operation.ADDITION);
+    modify(
+        dragon,
+        MAGIC_RESISTANCE.get(),
+        growth.resistance + traits.adjustment(Trait.MAGIC_RESISTANCE, 0.02),
+        AttributeModifier.Operation.ADDITION);
+    modify(
+        dragon,
+        FIRE_RESISTANCE.get(),
+        growth.resistance + traits.adjustment(Trait.FIRE_RESISTANCE, 0.02),
+        AttributeModifier.Operation.ADDITION);
+    modify(
+        dragon,
+        FROST_RESISTANCE.get(),
+        growth.resistance + traits.adjustment(Trait.FROST_RESISTANCE, 0.02),
+        AttributeModifier.Operation.ADDITION);
     if (oldMax != dragon.getMaxHealth())
       dragon.setHealth(oldHealth / oldMax * dragon.getMaxHealth());
   }

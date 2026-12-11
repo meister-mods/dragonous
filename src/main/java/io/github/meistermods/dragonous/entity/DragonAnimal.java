@@ -76,6 +76,7 @@ public class DragonAnimal extends Animal {
   final DragonBonds bonds = new DragonBonds(this);
   @Nullable final DragonCompanionGoal companion;
   @Nullable private DragonPersonality personality;
+  @Nullable private DragonCombatTraits combatTraits;
   private final DragonFamilyMemory family = new DragonFamilyMemory();
   private DragonAppearance appearance = DragonAppearance.DEFAULT;
   private final DragonSpecies species;
@@ -117,6 +118,16 @@ public class DragonAnimal extends Animal {
 
   public DragonFamilyMemory family() {
     return family;
+  }
+
+  public DragonCombatTraits getCombatTraits() {
+    if (combatTraits == null) combatTraits = DragonCombatTraits.founder(getUUID());
+    return combatTraits;
+  }
+
+  public void setCombatTraits(DragonCombatTraits traits) {
+    combatTraits = traits;
+    if (!level().isClientSide) DragonCombatStats.applyStage(this);
   }
 
   public void setFemale(boolean female) {
@@ -594,6 +605,7 @@ public class DragonAnimal extends Animal {
     tag.putInt("GrowthStage", getGrowthStage());
     tag.putBoolean("Female", isFemale());
     if (personality != null) personality.writeTo(tag);
+    getCombatTraits().writeTo(tag);
     family.save(tag);
     diet.save(tag);
     bonds.save(tag);
@@ -607,9 +619,14 @@ public class DragonAnimal extends Animal {
 
   @Override
   public void readAdditionalSaveData(CompoundTag tag) {
-    if (tag.contains("GrowthStage", Tag.TAG_ANY_NUMERIC)) {
-      setGrowthStage(tag.getInt("GrowthStage"));
-    }
+    // Restore both modifiers before vanilla reads Health and clamps it against maximum health.
+    combatTraits = DragonCombatTraits.read(tag, getUUID());
+    int stage =
+        tag.contains("GrowthStage", Tag.TAG_ANY_NUMERIC)
+            ? Mth.clamp(tag.getInt("GrowthStage"), 1, ADULT_STAGE)
+            : getGrowthStage();
+    if (stage != getGrowthStage()) setGrowthStage(stage);
+    else if (!level().isClientSide) DragonCombatStats.applyStage(this);
     super.readAdditionalSaveData(tag);
     personality = DragonPersonality.read(tag);
     family.load(tag);

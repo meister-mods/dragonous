@@ -45,7 +45,7 @@ Dragon AI uses each player's current score during pursuit and the post-penalty s
 
 Friendly actions run in the dragon's server-side interaction handler. Its entity NBT stores trust and the next eligible game tick per player UUID under `Bonds`. Wild founders derive their six temperament scores from their UUID. The field guide reads the trust entry for its viewer. Extend the `dragonous:dragon_offerings` item tag to add foods.
 
-An egg stores both parents’ UUIDs, appearance and temperament in `Parents`. The hatchling saves its inherited scores in `Temperament` and its natal nest and parent IDs in `BirthFamily`. Eggs without parent records, including blank Creative eggs, use their shell and band colors.
+An egg stores both parents’ UUIDs, appearance, six temperament scores and nine combat scores in `Parents`. The hatchling saves those scores in `Temperament` and `CombatTraits`, and its natal nest and parent IDs in `BirthFamily`. Both sets of scores use the range calculation in `DragonInheritance`. Older parent records derive missing combat scores from that parent's UUID. Eggs without parent records, including blank Creative eggs, use their shell and band colors.
 
 Sky Dragons and Wyverns store the invited player’s UUID in the optional entity NBT field `CompanionPlayer`. The server resolves that UUID in the dragon’s current dimension. Movement and combat use the player’s current position and combat events. During escort, `Nest` retains the dragon’s home coordinates. For a dragon born from an egg, this is the hatch site.
 

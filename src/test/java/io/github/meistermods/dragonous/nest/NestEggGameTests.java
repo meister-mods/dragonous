@@ -3,6 +3,7 @@ package io.github.meistermods.dragonous.nest;
 import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
+import io.github.meistermods.dragonous.entity.DragonCombatTraits;
 import io.github.meistermods.dragonous.entity.DragonPalette;
 import io.github.meistermods.dragonous.entity.DragonPart;
 import io.github.meistermods.dragonous.entity.DragonPattern;
@@ -11,6 +12,7 @@ import io.github.meistermods.dragonous.entity.DragonSpecies;
 import io.github.meistermods.dragonous.entity.ModAnimals;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
 import io.github.meistermods.dragonous.reputation.DragonReputationGameTests;
+import java.util.BitSet;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,6 +23,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -195,6 +198,36 @@ public final class NestEggGameTests {
     dragon.readAdditionalSaveData(saved);
   }
 
+  private static DragonPersonality temperament(int... scores) {
+    var tag = new CompoundTag();
+    tag.putIntArray("Temperament", scores);
+    return DragonPersonality.read(tag);
+  }
+
+  @GameTest(template = "empty", batch = "nest_eggs")
+  public static void offspringRollEveryWholeScoreWithinTenPercentOfTheParentRange(
+      GameTestHelper test) {
+    var mother = temperament(50, 70, 1, 99, 47, 28);
+    var father = temperament(70, 50, 31, 69, 47, 9);
+    int[] lower = {48, 48, 0, 66, 47, 8};
+    int[] upper = {72, 72, 34, 100, 47, 29};
+    var traits = DragonPersonality.Trait.values();
+    var seen = new BitSet[traits.length];
+    for (var trait : traits) seen[trait.ordinal()] = new BitSet();
+    var random = RandomSource.create(4126L);
+    for (int i = 0; i < 1024; i++) {
+      var child = DragonPersonality.inherit(mother, father, random);
+      for (var trait : traits) seen[trait.ordinal()].set(child.value(trait));
+    }
+    for (var trait : traits) {
+      int index = trait.ordinal();
+      var expected = new BitSet();
+      expected.set(lower[index], upper[index] + 1);
+      test.assertTrue(seen[index].equals(expected), "Expected every score in range for " + trait);
+    }
+    test.succeed();
+  }
+
   @GameTest(template = "territory", batch = "nest_eggs")
   public static void laidEggCarriesBothParentsThroughInventoryAndHatching(GameTestHelper test) {
     var level = test.getLevel();
@@ -214,11 +247,13 @@ public final class NestEggGameTests {
             DragonPalette.AMBER, DragonPalette.TIDE, DragonPalette.JADE, DragonPattern.FERN);
     mother.setAppearance(a);
     father.setAppearance(b);
-    var scores = new CompoundTag();
-    scores.putIntArray("Temperament", new int[] {0, 100, 0, 100, 0, 100});
-    mother.setPersonality(DragonPersonality.read(scores));
-    scores.putIntArray("Temperament", new int[] {100, 0, 100, 0, 100, 0});
-    father.setPersonality(DragonPersonality.read(scores));
+    mother.setPersonality(temperament(50, 70, 50, 70, 50, 70));
+    father.setPersonality(temperament(70, 50, 70, 50, 70, 50));
+    var traits = new CompoundTag();
+    traits.putIntArray("CombatTraits", new int[] {50, 70, 47, 99, 1, 50, 70, 50, 70});
+    mother.setCombatTraits(DragonCombatTraits.read(traits, mother.getUUID()));
+    traits.putIntArray("CombatTraits", new int[] {70, 50, 47, 69, 31, 70, 50, 70, 50});
+    father.setCombatTraits(DragonCombatTraits.read(traits, father.getUUID()));
     for (int tick = 0; tick <= NestHistory.LAY_INTERVAL; tick += 200)
       NestEggs.observeFamily(level, father, tick);
     var player = DragonReputationGameTests.player(level, "HatchKeeper");
@@ -233,7 +268,9 @@ public final class NestEggGameTests {
           laid.parents().mother().appearance().equals(a)
               && laid.parents().father().appearance().equals(b)
               && laid.parents().mother().temperament().equals(mother.getPersonality())
-              && laid.parents().father().temperament().equals(father.getPersonality()),
+              && laid.parents().father().temperament().equals(father.getPersonality())
+              && laid.parents().mother().combat().equals(mother.getCombatTraits())
+              && laid.parents().father().combat().equals(father.getCombatTraits()),
           "Both complete snapshots are frozen at laying");
       var registry = DragonReputation.get(level.getServer());
       registry.adjust(player.getUUID(), 100);
@@ -283,8 +320,17 @@ public final class NestEggGameTests {
           "Pattern inherited");
       for (var trait : DragonPersonality.Trait.values()) {
         int value = child.getPersonality().value(trait);
-        test.assertTrue(value >= 25 && value <= 75, "Both parents contribute to " + trait);
+        test.assertTrue(
+            value >= 48 && value <= 72, "Hatchling inherits the egg's range for " + trait);
       }
+      child.getCombatTraits().writeTo(traits);
+      int[] scores = traits.getIntArray("CombatTraits");
+      int[] lows = {48, 48, 47, 66, 0, 48, 48, 48, 48};
+      int[] highs = {72, 72, 47, 100, 34, 72, 72, 72, 72};
+      for (int i = 0; i < scores.length; i++)
+        test.assertTrue(
+            scores[i] >= lows[i] && scores[i] <= highs[i],
+            "Combat score inherited from the stored parents");
       test.assertTrue(
           NestEggs.isWanted(mother, player) && !NestEggs.isWanted(child, player),
           "Before meeting only the family remembers the theft");

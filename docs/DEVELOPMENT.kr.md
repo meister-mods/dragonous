@@ -45,7 +45,7 @@ DragonReputation.get(server).adjust(player.getUUID(), reward);
 
 우호 행동은 서버의 드래곤 상호작용 경로에서 처리합니다. 드래곤 엔티티의 `Bonds` NBT는 플레이어 UUID별 신뢰와 다음 교감 가능 월드 틱을 저장합니다. 야생에서 생성된 개체의 기본 성격은 UUID에서 결정됩니다. 도감의 신뢰 슬롯은 열람자 UUID로 채웁니다. 먹이 목록은 아이템 태그 `dragonous:dragon_offerings`로 확장할 수 있습니다.
 
-알의 `Parents`에는 두 부모의 UUID·외형·여섯 성향이 저장됩니다. 새끼는 상속한 성향을 `Temperament`에, 친가 둥지와 부모 UUID를 `BirthFamily`에 기록합니다. 부모 기록이 없는 이전 알과 크리에이티브 기본 알은 껍데기와 무늬 색을 사용합니다.
+알의 `Parents`에는 두 부모의 UUID·외형·여섯 성향·아홉 전투 유전 점수가 저장됩니다. 새끼는 상속한 성향을 `Temperament`에, 전투 점수를 `CombatTraits`에, 친가 둥지와 부모 UUID를 `BirthFamily`에 기록합니다. 양쪽 점수는 `DragonInheritance`의 같은 범위 계산을 사용합니다. 이전 부모 기록에 전투 점수가 없으면 해당 부모의 UUID에서 기본값을 복원합니다. 부모 기록이 없는 이전 알과 크리에이티브 기본 알은 껍데기와 무늬 색을 사용합니다.
 
 하늘드래곤과 와이번은 동행을 요청한 플레이어의 UUID를 개체 NBT의 선택 필드 `CompanionPlayer`에 저장합니다. 서버는 드래곤이 있는 차원에서 해당 UUID를 조회해 플레이어의 현재 위치와 전투 기록을 따라갑니다. 동행 중에도 `Nest`에는 개체의 생활 근거지가 남습니다. 알에서 태어난 개체라면 부화 지점입니다.
 

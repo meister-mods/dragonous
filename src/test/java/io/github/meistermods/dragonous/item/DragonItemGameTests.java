@@ -16,6 +16,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -121,8 +122,9 @@ public final class DragonItemGameTests {
           a.species() == DragonSpecies.DRAKE
               && a.stage() == 3
               && a.health() == 24
-              && a.maxHealth() == first.getMaxHealth()
-              && a.value(DragonBookMenu.Stat.ARMOR) == 10
+              && a.maxHealth() == Math.round(first.getMaxHealth() * 10) / 10.0
+              && a.value(DragonBookMenu.Stat.ARMOR)
+                  == Math.round(first.getAttributeValue(Attributes.ARMOR) * 10) / 10.0
               && a.female() == first.isFemale()
               && a.hunger() == first.getHunger(),
           "The book reflects the chosen Drake's current stats");
@@ -131,7 +133,7 @@ public final class DragonItemGameTests {
       b.broadcastChanges();
       test.assertTrue(
           a.health() == 16
-              && b.health() == second.getHealth()
+              && b.health() == Math.round(second.getHealth() * 10) / 10.0
               && b.species() == DragonSpecies.DRAGON
               && b.breath() != null
               && a.breath() == null,

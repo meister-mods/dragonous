@@ -1,11 +1,13 @@
 package io.github.meistermods.dragonous.entity;
 
 import io.github.meistermods.dragonous.Dragonous;
+import java.util.Arrays;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -20,6 +22,7 @@ public final class DragonCombatStatsGameTests {
   public static void fiveStagesAcrossFourSpecies(GameTestHelper test) {
     for (var species : DragonSpecies.values()) {
       var dragon = ModAnimals.type(species).create(test.getLevel());
+      useReferenceScores(dragon);
       check(test, dragon.getHealth(), dragon.getMaxHealth(), "new adult starts at full health");
       double lastHealth = 0, lastMelee = 0, lastMagic = 0;
       for (int stage = 1; stage <= 5; stage++) {
@@ -62,6 +65,7 @@ public final class DragonCombatStatsGameTests {
   public static void stageAndInjuriesSurviveReload(GameTestHelper test) {
     var type = ModAnimals.type(DragonSpecies.DRAGON);
     var dragon = type.create(test.getLevel());
+    useReferenceScores(dragon);
     dragon.setGrowthStage(3);
     dragon.getAttribute(Attributes.MAX_HEALTH).setBaseValue(24);
     var charm =
@@ -94,6 +98,7 @@ public final class DragonCombatStatsGameTests {
   @GameTest(template = "empty", batch = "dragon_growth")
   public static void incomingDamageUsesItsResistance(GameTestHelper test) {
     var dragon = ModAnimals.type(DragonSpecies.DRAGON).create(test.getLevel());
+    useReferenceScores(dragon);
     var attacker = ModAnimals.type(DragonSpecies.WYVERN).create(test.getLevel());
     var damage = test.getLevel().damageSources();
     dragon.setGrowthStage(1);
@@ -129,6 +134,81 @@ public final class DragonCombatStatsGameTests {
         ForgeRegistries.ATTRIBUTES.getValue(
             ResourceLocation.fromNamespaceAndPath(Dragonous.MOD_ID, name));
     dragon.getAttribute(attribute).setBaseValue(value);
+  }
+
+  private static void useReferenceScores(DragonAnimal dragon) {
+    int[] scores = new int[DragonCombatTraits.Trait.values().length];
+    Arrays.fill(scores, 50);
+    var tag = new CompoundTag();
+    tag.putIntArray("CombatTraits", scores);
+    dragon.setCombatTraits(DragonCombatTraits.read(tag, dragon.getUUID()));
+  }
+
+  @GameTest(template = "empty", batch = "dragon_growth")
+  public static void combatVariationClustersAtBaselineAndPersistsWithGrowth(GameTestHelper test) {
+    var random = RandomSource.create(9221);
+    int middle = 0, low = 0, high = 0;
+    for (int i = 0; i < 2048; i++) {
+      var scores = DragonCombatTraits.founder(new UUID(random.nextLong(), random.nextLong()));
+      double health = scores.adjustment(DragonCombatTraits.Trait.HEALTH, 1);
+      test.assertTrue(Math.abs(health) <= 1, "Founder respects the score limits");
+      if (Math.abs(health) <= .5) middle++;
+      else if (health < 0) low++;
+      else high++;
+    }
+    test.assertTrue(
+        middle > 2 * (low + high) && low > 100 && high > 100,
+        "Wild health clusters around the baseline with two tails");
+
+    var type = ModAnimals.type(DragonSpecies.DRAKE);
+    var dragon = type.create(test.getLevel());
+    var tag = new CompoundTag();
+    tag.putIntArray("CombatTraits", new int[] {100, 0, 75, 0, 100, 100, 0, 75, 25});
+    dragon.setCombatTraits(DragonCombatTraits.read(tag, dragon.getUUID()));
+    dragon.setGrowthStage(3);
+    check(test, dragon.getMaxHealth(), 39.6, "Strong health at stage 3");
+    check(
+        test,
+        dragon.getAttributeValue(Attributes.ATTACK_DAMAGE),
+        3.6,
+        "Weak melee despite strong health");
+    check(test, dragon.getMagicDamage(), 3.15, "Independent magic");
+    check(test, dragon.getAttributeValue(Attributes.ARMOR), 9, "Individual armor");
+    check(
+        test,
+        dragon.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE),
+        .32,
+        "Individual knockback resistance");
+    check(
+        test,
+        dragon.getAttributeValue(DragonCombatStats.PHYSICAL_RESISTANCE.get()),
+        .17,
+        "Physical resistance");
+    check(
+        test,
+        dragon.getAttributeValue(DragonCombatStats.MAGIC_RESISTANCE.get()),
+        .13,
+        "Magic resistance");
+    check(
+        test,
+        dragon.getAttributeValue(DragonCombatStats.FIRE_RESISTANCE.get()),
+        .16,
+        "Fire resistance");
+    check(
+        test,
+        dragon.getAttributeValue(DragonCombatStats.FROST_RESISTANCE.get()),
+        .14,
+        "Frost resistance");
+    dragon.setHealth(dragon.getMaxHealth() / 2);
+    dragon.setGrowthStage(5);
+    var loaded = type.create(test.getLevel());
+    loaded.load(dragon.saveWithoutId(new CompoundTag()));
+    check(test, loaded.getMaxHealth(), 69.3, "Growth retains the health advantage after reload");
+    check(test, loaded.getHealth(), 34.65, "Reload preserves the actual wound");
+    test.assertTrue(
+        loaded.getCombatTraits().equals(dragon.getCombatTraits()),
+        "Inherited scores survive reload");
+    test.succeed();
   }
 
   private static float takeHit(DragonAnimal dragon, DamageSource source, float amount) {
