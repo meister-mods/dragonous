@@ -53,6 +53,8 @@ import net.minecraft.world.phys.Vec3;
 
 public class DragonAnimal extends Animal {
   public static final int ADULT_STAGE = 5;
+  private static final int[] GROWTH_INTERVAL_TICKS = {24000, 3 * 24000, 5 * 24000, 7 * 24000};
+  private int stageTicks;
   public static final int MAX_HUNGER = 20;
   private static final int ROAM_RADIUS = 24;
   static final int TERRITORY_RADIUS = 40;
@@ -352,6 +354,10 @@ public class DragonAnimal extends Animal {
     if (level() instanceof ServerLevel server && isAlive()) {
       // Old saves and commands with explicit NBT can skip finalizeSpawn.
       initializeHabitat(server);
+      int stage = getGrowthStage();
+      if (stage < ADULT_STAGE && ++stageTicks >= GROWTH_INTERVAL_TICKS[stage - 1]) {
+        setGrowthStage(stage + 1);
+      }
       diet.tick(server);
       var leader = companion == null || isNoAi() ? null : companion.update(server);
       var home = leader == null ? getNest() : leader.blockPosition();
@@ -567,6 +573,7 @@ public class DragonAnimal extends Animal {
   public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
     super.onSyncedDataUpdated(key);
     if (GROWTH_STAGE.equals(key)) {
+      stageTicks = 0;
       refreshDimensions();
       if (species != null && !level().isClientSide) DragonCombatStats.applyStage(this);
     } else if (APPEARANCE.equals(key)) {
@@ -603,6 +610,7 @@ public class DragonAnimal extends Animal {
   public void addAdditionalSaveData(CompoundTag tag) {
     super.addAdditionalSaveData(tag);
     tag.putInt("GrowthStage", getGrowthStage());
+    if (getGrowthStage() < ADULT_STAGE) tag.putInt("StageTicks", stageTicks);
     tag.putBoolean("Female", isFemale());
     if (personality != null) personality.writeTo(tag);
     getCombatTraits().writeTo(tag);
@@ -627,6 +635,10 @@ public class DragonAnimal extends Animal {
             : getGrowthStage();
     if (stage != getGrowthStage()) setGrowthStage(stage);
     else if (!level().isClientSide) DragonCombatStats.applyStage(this);
+    stageTicks =
+        stage == ADULT_STAGE
+            ? 0
+            : Mth.clamp(tag.getInt("StageTicks"), 0, GROWTH_INTERVAL_TICKS[stage - 1] - 1);
     super.readAdditionalSaveData(tag);
     personality = DragonPersonality.read(tag);
     family.load(tag);

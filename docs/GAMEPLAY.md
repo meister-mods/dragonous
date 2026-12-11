@@ -91,9 +91,11 @@ All four species drop one **Dragon Hide**, one **Dragon Horn** and one **Dragon 
 
 ## Nest eggs and the Dragon Field Guide
 
-Wild nests start with **one to three eggs**. Their shape and size depend on the species, and their shells take their colors from the family. A mature male and female of the same species sharing an empty nest can lay another clutch after about two loaded Minecraft days.
+Wild nests start with **one to three eggs**. Their shape and size depend on the species, and their shells take their colors from the family. A mature male and female of the same species sharing an empty nest can lay another clutch after about two loaded Minecraft days. New clutches bring the total to at most eight, counting same-nest dragons of that species within 24 blocks of the center and the eggs being laid.
 
-Stand and use a clutch with an empty hand to pick up one egg. Set it on a surface, then **crouch and use it with both hands empty** to hatch **one stage-one dragon** of the same species. Leave clear, dry space above the egg. The hatchling makes the hatch site its own nest.
+A placed egg hatches naturally after **one Minecraft day (about 20 minutes)** of simulation at its location. Each egg has its own timer. Picking it up pauses incubation, and placing it again resumes it. A mature egg waits for clear, dry space above it before hatching. The **stage-one hatchling** makes that spot its nest. Stand and use a clutch with an empty hand to pick up one egg, or **crouch and use it with both hands empty** to hatch one immediately.
+
+Young dragons of all four species grow naturally while their chunk is ticking. **Stage 1 to 2 takes one day, 2 to 3 takes three, 3 to 4 takes five, and 4 to 5 takes seven.** Counting from hatching, the milestones fall on days 1, 4, 9 and 16. Eggs and young dragons resume their saved progress after a chunk unload or server restart.
 
 The hatchling can inherit its base color from one parent and its back color from the other. Its marking color and pattern are also inherited independently. For each of the six temperament traits, the parents’ scores set a range. Extend it at each end by 10% of the difference, then draw uniformly from the whole numbers in that range between 0 and 100. Parents with courage scores of 50 and 70 can hatch a dragon with any courage score from 48 to 72. If both score 60, the hatchling also scores 60.
 

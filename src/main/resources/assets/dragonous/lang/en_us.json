@@ -22,7 +22,7 @@
   "item.dragonous.nest_egg": "Dragon Nest Egg",
   "item.dragonous.dragon_book": "Dragon Field Guide",
   "item.dragonous.dragon_book.jei": "Use this book on a dragon to inspect its health, hunger, growth, combat abilities, temperament and trust in you. Available in Creative mode.",
-  "item.dragonous.nest_egg.jei": "Use an empty hand to pick up an egg. Crouch and use a placed clutch with both hands empty to hatch one dragon there. Its family remembers stolen eggs.",
+  "item.dragonous.nest_egg.jei": "A placed egg hatches after about one Minecraft day with clear, dry space above it. Use an empty hand to pick one up, or crouch and use with both hands empty to hatch one immediately. Its family remembers stolen eggs.",
   "egg.dragonous.hatch_blocked": "Leave clear, dry space above the egg for the hatchling.",
   "book.dragonous.female": "Female",
   "book.dragonous.male": "Male",

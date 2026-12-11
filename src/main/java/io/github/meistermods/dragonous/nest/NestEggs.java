@@ -36,6 +36,7 @@ import net.minecraftforge.registries.RegistryObject;
 
 @Mod.EventBusSubscriber(modid = Dragonous.MOD_ID)
 public final class NestEggs {
+  private static final int LOCAL_FAMILY_LIMIT = 8;
   private static final DeferredRegister<Block> BLOCKS =
       DeferredRegister.create(ForgeRegistries.BLOCKS, Dragonous.MOD_ID);
   private static final DeferredRegister<BlockEntityType<?>> ENTITIES =
@@ -60,7 +61,12 @@ public final class NestEggs {
       RandomSource random) {
     if (!level.getBlockState(center).canBeReplaced()) return false;
     return lay(
-        level, GlobalPos.of(level.getLevel().dimension(), center.immutable()), first, mate, random);
+        level,
+        GlobalPos.of(level.getLevel().dimension(), center.immutable()),
+        first,
+        mate,
+        3,
+        random);
   }
 
   private static boolean lay(
@@ -68,8 +74,9 @@ public final class NestEggs {
       GlobalPos home,
       DragonAnimal first,
       DragonAnimal mate,
+      int maxEggs,
       RandomSource random) {
-    int count = 1 + random.nextInt(3);
+    int count = 1 + random.nextInt(maxEggs);
     var parents = EggParents.of(first, mate);
     var coat = parents.mother().appearance();
     var eggs = new ArrayList<NestEgg>(count);
@@ -253,17 +260,27 @@ public final class NestEggs {
       history.resetPair(home);
       return;
     }
-    var mates =
+    var residents =
         level.getEntitiesOfClass(
             DragonAnimal.class,
             new AABB(center).inflate(24),
-            mate ->
-                mate.isAlive()
-                    && mate.getSpecies() == dragon.getSpecies()
-                    && mate.getNest().equals(center)
-                    && mate.getGrowthStage() == DragonAnimal.ADULT_STAGE
-                    && mate.isFemale() != dragon.isFemale()
-                    && center.closerToCenterThan(mate.position(), 24));
+            resident ->
+                resident.isAlive()
+                    && resident.getSpecies() == dragon.getSpecies()
+                    && resident.getNest().equals(center)
+                    && center.closerToCenterThan(resident.position(), 24));
+    int vacancies = LOCAL_FAMILY_LIMIT - residents.size();
+    if (vacancies <= 0) {
+      history.resetPair(home);
+      return;
+    }
+    var mates =
+        residents.stream()
+            .filter(
+                mate ->
+                    mate.getGrowthStage() == DragonAnimal.ADULT_STAGE
+                        && mate.isFemale() != dragon.isFemale())
+            .toList();
     if (mates.isEmpty()) {
       history.resetPair(home);
       return;
@@ -274,6 +291,7 @@ public final class NestEggs {
             home,
             dragon,
             mates.get(dragon.getRandom().nextInt(mates.size())),
+            Math.min(vacancies, 3),
             dragon.getRandom())) history.resetPair(home);
   }
 

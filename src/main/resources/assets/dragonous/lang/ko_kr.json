@@ -22,7 +22,7 @@
   "item.dragonous.nest_egg": "드래곤 둥지 알",
   "item.dragonous.dragon_book": "드래곤 북",
   "item.dragonous.dragon_book.jei": "드래곤에게 사용하면 현재 체력과 허기, 성장 단계, 전투 능력, 성격과 나에 대한 신뢰를 확인할 수 있습니다. 크리에이티브 모드에서 얻을 수 있습니다.",
-  "item.dragonous.nest_egg.jei": "빈손으로 우클릭하면 알을 집고, 양손을 비우고 웅크려 우클릭하면 그 자리에서 한 마리가 부화합니다. 가족은 가져간 알을 기억합니다.",
+  "item.dragonous.nest_egg.jei": "설치한 알은 약 하루 뒤 위쪽에 마른 공간이 있으면 자연 부화합니다. 빈손으로 우클릭하면 집고, 양손을 비우고 웅크려 우클릭하면 즉시 한 마리가 부화합니다. 가족은 가져간 알을 기억합니다.",
   "egg.dragonous.hatch_blocked": "새끼가 나올 수 있도록 알 위에 마른 공간을 비워 주세요.",
   "book.dragonous.female": "암컷",
   "book.dragonous.male": "수컷",

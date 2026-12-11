@@ -96,6 +96,50 @@ public final class DragonCombatStatsGameTests {
   }
 
   @GameTest(template = "empty", batch = "dragon_growth")
+  public static void youngDragonsMatureAfterOneThreeFiveAndSevenDays(GameTestHelper test) {
+    int[] intervals = {24000, 72000, 120000, 168000};
+    for (var species : DragonSpecies.values()) {
+      var type = ModAnimals.type(species);
+      var dragon = type.create(test.getLevel());
+      dragon.setNoAi(true);
+      dragon.setGrowthStage(1);
+      dragon.setHealth(dragon.getMaxHealth() / 2);
+      var traits = dragon.getCombatTraits();
+      for (int stage = 1; stage <= intervals.length; stage++) {
+        var data = dragon.saveWithoutId(new CompoundTag());
+        data.putInt("StageTicks", intervals[stage - 1] - 2);
+        dragon.load(data);
+        dragon.aiStep();
+        test.assertTrue(
+            dragon.getGrowthStage() == stage, "Must wait the full interval at stage " + stage);
+        data = dragon.saveWithoutId(new CompoundTag());
+        test.assertTrue(
+            data.getInt("StageTicks") == intervals[stage - 1] - 1, "Partial interval saved");
+        dragon = type.create(test.getLevel());
+        dragon.load(data);
+        float previousMax = dragon.getMaxHealth();
+        dragon.aiStep();
+        test.assertTrue(
+            dragon.getGrowthStage() == stage + 1
+                && dragon.getMaxHealth() > previousMax
+                && dragon.getCombatTraits().equals(traits),
+            "Natural growth applies the next stage and retains inherited traits");
+        check(
+            test, dragon.getHealth() / dragon.getMaxHealth(), 0.5, "Natural growth retains wounds");
+        test.assertTrue(
+            dragon.saveWithoutId(new CompoundTag()).getInt("StageTicks") == 0,
+            "New interval starts at zero");
+      }
+      dragon.aiStep();
+      test.assertTrue(
+          dragon.getGrowthStage() == 5
+              && !dragon.saveWithoutId(new CompoundTag()).contains("StageTicks"),
+          "Adult stops accumulating growth time");
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "empty", batch = "dragon_growth")
   public static void incomingDamageUsesItsResistance(GameTestHelper test) {
     var dragon = ModAnimals.type(DragonSpecies.DRAGON).create(test.getLevel());
     useReferenceScores(dragon);

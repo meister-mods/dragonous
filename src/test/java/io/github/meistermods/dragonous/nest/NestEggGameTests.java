@@ -122,15 +122,18 @@ public final class NestEggGameTests {
     other.discard();
     test.startSequence()
         .thenWaitUntil(
-            () ->
-                test.assertTrue(
-                    egg.equals(NestEgg.fromItem(guardian.getMainHandItem())),
-                    "Guardian physically picked up the original egg"))
+            () -> {
+              var carried = NestEgg.fromItem(guardian.getMainHandItem());
+              test.assertTrue(
+                  carried != null && egg.id().equals(carried.id()),
+                  "Guardian physically picked up the original egg");
+            })
         .thenWaitUntil(
             () ->
                 test.assertTrue(
                     level.getBlockEntity(center) instanceof NestClutch clutch
-                        && clutch.eggs.contains(egg),
+                        && clutch.eggs.stream()
+                            .anyMatch(returned -> returned.id().equals(egg.id())),
                     "Guardian carried the egg back to its exact center"))
         .thenExecute(
             () -> {
@@ -196,6 +199,85 @@ public final class NestEggGameTests {
     dragon.addAdditionalSaveData(saved);
     saved.putBoolean("Female", female);
     dragon.readAdditionalSaveData(saved);
+  }
+
+  @GameTest(template = "territory", batch = "nest_eggs", timeoutTicks = 150)
+  public static void placedEggsIncubateSeparatelyAndHatchWithoutAPlayer(GameTestHelper test) {
+    var level = test.getLevel();
+    var pos = test.absolutePos(new BlockPos(8, 2, 4));
+    var home = GlobalPos.of(level.dimension(), pos.west(32));
+    var egg =
+        NestEgg.create(home, DragonSpecies.DRAKE, DragonAppearance.DEFAULT, level.random, true);
+    var data = egg.save();
+    data.putInt("IncubationSeconds", NestEgg.HATCH_SECONDS - 1);
+    var older = NestEgg.fromItem(ItemStack.of(NestEgg.read(data).item().save(new CompoundTag())));
+    var younger = NestEgg.create(home, egg.species(), DragonAppearance.DEFAULT, level.random, true);
+    var thief = UUID.randomUUID();
+    var history = NestHistory.get(level.getServer());
+    history.take(older, thief);
+    NestEggs.place(level, pos, older);
+    history.displaced(older, GlobalPos.of(level.dimension(), pos));
+    NestEggs.place(level, pos, younger);
+    level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
+    var clutch = (NestClutch) level.getBlockEntity(pos);
+    test.startSequence()
+        .thenWaitUntil(
+            () ->
+                test.assertTrue(
+                    clutch.eggs.get(0).incubationSeconds() == NestEgg.HATCH_SECONDS,
+                    "Loaded block ticker incubates the eggs"))
+        .thenExecute(
+            () -> {
+              test.assertTrue(
+                  clutch.eggs.size() == 2 && clutch.eggs.get(1).incubationSeconds() == 1,
+                  "Blocked egg keeps its progress independently of the fresh egg");
+              clutch.load(clutch.saveWithoutMetadata());
+              level.removeBlock(pos.above(), false);
+            })
+        .thenWaitUntil(
+            () -> test.assertTrue(clutch.eggs.size() == 1, "Mature egg hatches as space clears"))
+        .thenExecute(
+            () -> {
+              var babies = level.getEntitiesOfClass(DragonAnimal.class, new AABB(pos).inflate(3));
+              test.assertTrue(
+                  babies.size() == 1
+                      && babies.get(0).getGrowthStage() == 1
+                      && babies.get(0).getSpecies() == egg.species()
+                      && babies.get(0).getNest().equals(pos),
+                  "One stage-one Drake is born at the new home");
+              test.assertTrue(clutch.eggs.get(0).id().equals(younger.id()), "Younger egg remains");
+              history.died(thief);
+              test.assertTrue(
+                  !history.missing(older) && history.wanted(home, thief),
+                  "Natural hatching retains the theft grudge");
+              babies.get(0).discard();
+            })
+        .thenSucceed();
+  }
+
+  @GameTest(template = "territory", batch = "nest_eggs")
+  public static void crowdedNestWaitsBeforeLayingAndFillsOnlyItsVacancies(GameTestHelper test) {
+    var level = test.getLevel();
+    var center = test.absolutePos(new BlockPos(8, 2, 4));
+    var family = new DragonAnimal[8];
+    for (int i = 0; i < family.length; i++) {
+      var dragon = test.spawn(ModAnimals.type(DragonSpecies.DRAKE), 5 + i, 2, 4);
+      dragon.setNest(center);
+      dragon.setFemale(i == 0);
+      dragon.setGrowthStage(i < 2 ? DragonAnimal.ADULT_STAGE : 1);
+      family[i] = dragon;
+    }
+    for (int tick = 0; tick <= NestHistory.LAY_INTERVAL; tick += 200)
+      NestEggs.observeFamily(level, family[0], tick);
+    test.assertTrue(level.getBlockEntity(center) == null, "A full nest waits");
+    family[7].discard();
+    for (int tick = 0; tick <= NestHistory.LAY_INTERVAL; tick += 200)
+      NestEggs.observeFamily(level, family[0], NestHistory.LAY_INTERVAL + 200 + tick);
+    test.assertTrue(
+        level.getBlockEntity(center) instanceof NestClutch c && c.eggs.size() == 1,
+        "One vacancy allows one new egg");
+    for (var dragon : family) dragon.discard();
+    test.succeed();
   }
 
   private static DragonPersonality temperament(int... scores) {
