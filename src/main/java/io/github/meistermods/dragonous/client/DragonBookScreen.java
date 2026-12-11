@@ -2,10 +2,12 @@ package io.github.meistermods.dragonous.client;
 
 import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
+import io.github.meistermods.dragonous.entity.DragonPersonality.Trait;
 import io.github.meistermods.dragonous.item.DragonBookMenu;
 import io.github.meistermods.dragonous.item.ModItems;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -24,6 +26,7 @@ public final class DragonBookScreen extends AbstractContainerScreen<DragonBookMe
   private static final int GREEN = 0xFF294C47;
   private static final int PAPER = 0xFFF1E4C4;
   private static final int RULE = 0xFFC4AF84;
+  private boolean showBonds;
 
   public DragonBookScreen(DragonBookMenu menu, Inventory inventory, Component title) {
     super(menu, inventory, title);
@@ -34,6 +37,20 @@ public final class DragonBookScreen extends AbstractContainerScreen<DragonBookMe
   @SubscribeEvent
   public static void register(FMLClientSetupEvent event) {
     event.enqueueWork(() -> MenuScreens.register(DragonBookMenu.TYPE.get(), DragonBookScreen::new));
+  }
+
+  @Override
+  protected void init() {
+    super.init();
+    addRenderableWidget(
+        Button.builder(
+                text(showBonds ? "combat" : "bonds"),
+                button -> {
+                  showBonds = !showBonds;
+                  button.setMessage(text(showBonds ? "combat" : "bonds"));
+                })
+            .bounds(leftPos + 220, topPos + 7, 62, 18)
+            .build());
   }
 
   @Override
@@ -76,18 +93,30 @@ public final class DragonBookScreen extends AbstractContainerScreen<DragonBookMe
     meter(g, "health", 98, menu.health(), menu.maxHealth(), 0xFF9C443F);
     meter(g, "hunger", 125, menu.hunger(), DragonAnimal.MAX_HUNGER, 0xFF94702E);
 
-    g.drawString(font, text("combat"), 157, 14, GREEN, false);
+    g.drawString(font, text(showBonds ? "bonds" : "combat"), 157, 14, GREEN, false);
     g.hLine(157, 280, 30, RULE);
     int y = 39;
+    if (showBonds) {
+      for (var trait : Trait.values()) {
+        row(g, Component.translatable(trait.key()), Integer.toString(menu.trait(trait)), y);
+        y += 14;
+      }
+      row(g, text("trust"), Integer.toString(menu.trust()), y);
+      row(g, text("fame"), Integer.toString(menu.fame()), y + 14);
+      return;
+    }
     for (var stat : DragonBookMenu.Stat.values()) {
       String value = number(menu.value(stat)) + (stat.percent ? "%" : "");
-      int valueX = 281 - font.width(value);
-      var label = Component.translatable(stat.label());
-      g.drawString(
-          font, font.plainSubstrByWidth(label.getString(), valueX - 159), 157, y, INK, false);
-      g.drawString(font, value, valueX, y, GREEN, false);
+      row(g, Component.translatable(stat.label()), value, y);
       y += 14;
     }
+  }
+
+  private void row(GuiGraphics g, Component label, String value, int y) {
+    int valueX = 281 - font.width(value);
+    g.drawString(
+        font, font.plainSubstrByWidth(label.getString(), valueX - 159), 157, y, INK, false);
+    g.drawString(font, value, valueX, y, GREEN, false);
   }
 
   private void meter(GuiGraphics g, String key, int y, double value, double max, int fill) {

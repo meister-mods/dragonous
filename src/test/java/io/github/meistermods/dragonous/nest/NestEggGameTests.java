@@ -14,8 +14,11 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
@@ -182,5 +185,47 @@ public final class NestEggGameTests {
     dragon.addAdditionalSaveData(saved);
     saved.putBoolean("Female", female);
     dragon.readAdditionalSaveData(saved);
+  }
+
+  @GameTest(template = "territory", batch = "nest_eggs")
+  public static void stolenEggOverridesAnExistingRidingBond(GameTestHelper test) {
+    var level = test.getLevel();
+    var dragon = test.spawn(ModAnimals.type(DragonSpecies.DRAKE), 6, 2, 4);
+    var player = DragonReputationGameTests.player(level, "BondedThief");
+    try {
+      dragon.setNest(dragon.blockPosition());
+      var save = new CompoundTag();
+      dragon.addAdditionalSaveData(save);
+      var entries = new ListTag();
+      var memory = new CompoundTag();
+      memory.putUUID("Player", player.getUUID());
+      memory.putInt("Trust", 100);
+      entries.add(memory);
+      save.put("Bonds", entries);
+      save.putInt("Hunger", 10);
+      dragon.readAdditionalSaveData(save);
+      DragonReputation.get(player.server).adjust(player.getUUID(), 100);
+      player.setPos(dragon.getX() + 1, dragon.getY(), dragon.getZ());
+      player.interactOn(dragon, InteractionHand.MAIN_HAND);
+      test.assertTrue(player.getVehicle() == dragon, "Established bond permits riding");
+      var home = GlobalPos.of(level.dimension(), dragon.getNest());
+      var egg =
+          NestEgg.create(home, dragon.getSpecies(), dragon.getAppearance(), level.random, true);
+      NestEggs.take(player, egg);
+      dragon.aiStep();
+      test.assertFalse(player.isPassenger(), "The affected family rejects its rider");
+      var food = new ItemStack(Items.BEEF);
+      player.setItemInHand(InteractionHand.MAIN_HAND, food);
+      player.interactOn(dragon, InteractionHand.MAIN_HAND);
+      test.assertTrue(
+          food.getCount() == 1
+              && dragon.getHunger() == 10
+              && DragonReputation.get(player.server).score(player.getUUID()) == 60,
+          "A peace offering cannot bypass an egg grudge");
+    } finally {
+      dragon.discard();
+      level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
   }
 }

@@ -5,6 +5,7 @@ import io.github.meistermods.dragonous.nest.RecoverNestEggGoal;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -16,6 +17,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -27,7 +30,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
@@ -53,7 +58,7 @@ public class DragonAnimal extends Animal {
   private static final int DETECTION_RANGE = 16;
   private static final int GAZE_TICKS = 40;
   private static final int PURSUE_OUTSIDE_NEST = -50;
-  private static final int ATTACK_ON_SIGHT = -30;
+  static final int ATTACK_ON_SIGHT = -30;
   private static final int TOLERATE_GAZE = 30;
   static final int TOLERATE_ATTACK = 50;
   private static final int ATTACK_REPUTATION = -2;
@@ -67,6 +72,8 @@ public class DragonAnimal extends Animal {
   private static final EntityDataAccessor<Boolean> FEMALE =
       SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.BOOLEAN);
   private final DragonHunger diet = new DragonHunger(this);
+  private final DragonBonds bonds = new DragonBonds(this);
+  @Nullable private DragonPersonality personality;
   private DragonAppearance appearance = DragonAppearance.DEFAULT;
   private final DragonSpecies species;
   @Nullable private BlockPos nest;
@@ -87,6 +94,75 @@ public class DragonAnimal extends Animal {
 
   public DragonSpecies getSpecies() {
     return species;
+  }
+
+  public DragonPersonality getPersonality() {
+    if (personality == null) personality = new DragonPersonality(getUUID());
+    return personality;
+  }
+
+  public int trust(UUID player) {
+    return bonds.trust(player);
+  }
+
+  boolean hungryForHunt() {
+    return diet.isHungry();
+  }
+
+  @Override
+  public InteractionResult mobInteract(Player player, InteractionHand hand) {
+    var result = bonds.interact(player, hand);
+    return result == InteractionResult.PASS ? super.mobInteract(player, hand) : result;
+  }
+
+  @Nullable
+  @Override
+  public LivingEntity getControllingPassenger() {
+    return getFirstPassenger() instanceof Player rider ? rider : super.getControllingPassenger();
+  }
+
+  @Override
+  protected void updateControlFlags() {
+    super.updateControlFlags();
+    if (getControllingPassenger() instanceof Player) {
+      goalSelector.disableControlFlag(Goal.Flag.MOVE);
+      goalSelector.disableControlFlag(Goal.Flag.LOOK);
+      goalSelector.disableControlFlag(Goal.Flag.JUMP);
+    }
+  }
+
+  @Override
+  public float maxUpStep() {
+    return getControllingPassenger() instanceof Player
+        ? Math.max(1, super.maxUpStep())
+        : super.maxUpStep();
+  }
+
+  boolean flyingWithRider() {
+    return species == DragonSpecies.SKY_DRAGON;
+  }
+
+  @Override
+  protected Vec3 getRiddenInput(Player rider, Vec3 input) {
+    return new Vec3(rider.xxa * 0.5, 0, rider.zza < 0 ? rider.zza * 0.35 : rider.zza);
+  }
+
+  @Override
+  protected float getRiddenSpeed(Player rider) {
+    return (float) getAttributeValue(Attributes.MOVEMENT_SPEED);
+  }
+
+  @Override
+  protected void tickRidden(Player rider, Vec3 input) {
+    super.tickRidden(rider, input);
+    setRot(rider.getYRot(), rider.getXRot() * 0.35F);
+    yRotO = yHeadRot = yBodyRot = getYRot();
+    if (flyingWithRider() && isControlledByLocalInstance()) {
+      double climb = -Mth.sin(rider.getXRot() * Mth.DEG_TO_RAD) * input.z * 0.38;
+      var motion = getDeltaMovement();
+      setDeltaMovement(motion.x, climb, motion.z);
+      fallDistance = 0;
+    }
   }
 
   public float flightBlend(float partialTick) {
@@ -243,8 +319,12 @@ public class DragonAnimal extends Animal {
       }
       if (!isNoAi()) {
         NestEggs.tickFamily(server, this);
-        updateDefense(server);
       }
+      if (getFirstPassenger() instanceof ServerPlayer rider
+          && (!bonds.bonded(rider) || bonds.rejects(rider) || getTarget() != null)) {
+        rider.stopRiding();
+      }
+      if (!isNoAi() && !(getControllingPassenger() instanceof Player)) updateDefense(server);
     }
     super.aiStep();
   }
@@ -352,7 +432,10 @@ public class DragonAnimal extends Animal {
   }
 
   private boolean provokesDefense(Player player, int score) {
-    if (score > ATTACK_ON_SIGHT && score < TOLERATE_GAZE && isWatching(player)) {
+    if (score > ATTACK_ON_SIGHT
+        && score < TOLERATE_GAZE
+        && trust(player.getUUID()) < 50
+        && isWatching(player)) {
       return gazeTicks.merge(player, 1, Integer::sum) >= GAZE_TICKS;
     }
     gazeTicks.remove(player);
@@ -407,6 +490,7 @@ public class DragonAnimal extends Animal {
       setDeltaMovement(momentum.lerp(getDeltaMovement(), 0.15));
     }
     if (hurt && source.getEntity() instanceof ServerPlayer attacker) {
+      if (reputationChange != 0) bonds.harmedBy(attacker);
       int score =
           DragonReputation.get(attacker.server).adjust(attacker.getUUID(), reputationChange);
       if (score < TOLERATE_ATTACK
@@ -465,6 +549,7 @@ public class DragonAnimal extends Animal {
     tag.putInt("GrowthStage", getGrowthStage());
     tag.putBoolean("Female", isFemale());
     diet.save(tag);
+    bonds.save(tag);
     appearance.writeTo(tag);
     if (nest != null) {
       tag.putLong("Nest", nest.asLong());
@@ -478,6 +563,8 @@ public class DragonAnimal extends Animal {
       setGrowthStage(tag.getInt("GrowthStage"));
     }
     super.readAdditionalSaveData(tag);
+    personality = null;
+    bonds.load(tag);
     if (tag.contains("Female", Tag.TAG_BYTE)) entityData.set(FEMALE, tag.getBoolean("Female"));
     diet.load(tag);
     if (tag.contains("Palettes", Tag.TAG_COMPOUND) || tag.contains("Pattern", Tag.TAG_STRING)) {

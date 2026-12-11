@@ -1,0 +1,38 @@
+package io.github.meistermods.dragonous.entity;
+
+import java.util.Locale;
+import java.util.UUID;
+import net.minecraft.util.RandomSource;
+
+/** A dragon keeps its temperament across unloads, dimension changes and server restarts. */
+public final class DragonPersonality {
+  public enum Trait {
+    AGGRESSION,
+    COURAGE,
+    CURIOSITY,
+    SOCIABILITY,
+    GREED,
+    LOYALTY;
+
+    public String key() {
+      return "personality.dragonous." + name().toLowerCase(Locale.ROOT);
+    }
+  }
+
+  private final int[] values = new int[Trait.values().length];
+
+  DragonPersonality(UUID id) {
+    var random =
+        RandomSource.create(
+            id.getMostSignificantBits() ^ Long.rotateLeft(id.getLeastSignificantBits(), 17));
+    for (var trait : Trait.values()) values[trait.ordinal()] = random.nextInt(101);
+  }
+
+  public int value(Trait trait) {
+    return values[trait.ordinal()];
+  }
+
+  public int ridingTrust() {
+    return 85 - value(Trait.COURAGE) / 10;
+  }
+}

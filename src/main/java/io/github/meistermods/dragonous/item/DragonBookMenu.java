@@ -4,7 +4,9 @@ import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonBreath;
 import io.github.meistermods.dragonous.entity.DragonCombatStats;
+import io.github.meistermods.dragonous.entity.DragonPersonality.Trait;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
+import io.github.meistermods.dragonous.reputation.DragonReputation;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerLevel;
@@ -64,8 +66,12 @@ public final class DragonBookMenu extends AbstractContainerMenu {
       MAX_HEALTH = 4,
       HUNGER = 5,
       BREATH = 6,
-      FIRST_STAT = 7;
-  private final SimpleContainerData data = new SimpleContainerData(FIRST_STAT + STATS.length);
+      FIRST_STAT = 7,
+      TRUST = FIRST_STAT + STATS.length,
+      FAME = TRUST + 1,
+      FIRST_TRAIT = FAME + 1;
+  private final SimpleContainerData data =
+      new SimpleContainerData(FIRST_TRAIT + Trait.values().length);
   @Nullable private final DragonAnimal dragon;
   private final Player viewer;
 
@@ -78,6 +84,8 @@ public final class DragonBookMenu extends AbstractContainerMenu {
     this.dragon = dragon;
     viewer = inventory.player;
     if (dragon != null) {
+      for (var trait : Trait.values())
+        data.set(FIRST_TRAIT + trait.ordinal(), dragon.getPersonality().value(trait));
       data.set(SPECIES, dragon.getSpecies().ordinal());
       data.set(SEX, dragon.isFemale() ? 1 : 0);
       if (dragon.getSpecies() == DragonSpecies.DRAGON
@@ -95,6 +103,10 @@ public final class DragonBookMenu extends AbstractContainerMenu {
     data.set(HEALTH, Math.round(dragon.getHealth() * 10));
     data.set(MAX_HEALTH, Math.round(dragon.getMaxHealth() * 10));
     data.set(HUNGER, dragon.getHunger());
+    data.set(TRUST, dragon.trust(viewer.getUUID()));
+    data.set(
+        FAME,
+        DragonReputation.get(((ServerLevel) dragon.level()).getServer()).score(viewer.getUUID()));
     for (var stat : STATS) {
       double value = dragon.getAttributeValue(stat.attribute.get());
       data.set(FIRST_STAT + stat.ordinal(), (int) Math.round(value * (stat.percent ? 1000 : 10)));
@@ -139,6 +151,18 @@ public final class DragonBookMenu extends AbstractContainerMenu {
 
   public double value(Stat stat) {
     return data.get(FIRST_STAT + stat.ordinal()) / 10.0;
+  }
+
+  public int trust() {
+    return data.get(TRUST);
+  }
+
+  public int fame() {
+    return data.get(FAME);
+  }
+
+  public int trait(Trait trait) {
+    return data.get(FIRST_TRAIT + trait.ordinal());
   }
 
   @Override

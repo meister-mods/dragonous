@@ -1,6 +1,8 @@
 package io.github.meistermods.dragonous.item;
 
 import io.github.meistermods.dragonous.world.DragonNests;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -17,8 +19,12 @@ import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 
 final class WildsCharm extends Item {
   private static final String RETURN_POS = "OverworldReturn";
@@ -45,12 +51,17 @@ final class WildsCharm extends Item {
     if (!outbound && charm.hasTag() && charm.getTag().contains(RETURN_POS, Tag.TAG_LONG)) {
       anchor = BlockPos.of(charm.getTag().getLong(RETURN_POS));
     }
+    var platform = new ArrayList<BlockPos>(9);
     Vec3 landing = findLanding(destination, anchor, !outbound);
+    if (landing == null) landing = buildLandingPlatform(destination, anchor, platform);
     if (landing == null) return fail(player, charm, "no_safe_landing");
     player.teleportTo(
         destination, landing.x, landing.y, landing.z, Set.of(), player.getYRot(), player.getXRot());
     // A server's dimension-travel event can cancel the transfer.
-    if (player.level() != destination) return fail(player, charm, "unavailable");
+    if (player.level() != destination) {
+      removePlatform(destination, platform);
+      return fail(player, charm, "unavailable");
+    }
     if (outbound) {
       charm.getOrCreateTag().putLong(RETURN_POS, departure.asLong());
     } else {
@@ -83,11 +94,61 @@ final class WildsCharm extends Item {
     for (var column :
         BlockPos.spiralAround(anchor, SURFACE_SEARCH_RADIUS, Direction.EAST, Direction.SOUTH)) {
       if (!level.getWorldBorder().isWithinBounds(column)) continue;
-      var surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
-      Vec3 safe = safeLanding(level, surface);
+      int y = surfaceHeight(level, column, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES);
+      Vec3 safe = safeLanding(level, column.atY(y));
       if (safe != null) return safe;
+      int canopy = surfaceHeight(level, column, Heightmap.Types.MOTION_BLOCKING);
+      if (canopy != y) {
+        safe = safeLanding(level, column.atY(canopy));
+        if (safe != null) return safe;
+      }
     }
     return null;
+  }
+
+  private static int surfaceHeight(ServerLevel level, BlockPos column, Heightmap.Types type) {
+    // Level.getHeight returns minimum build height for a destination chunk that is not loaded yet.
+    return level.getChunkAt(column).getHeight(type, column.getX() & 15, column.getZ() & 15) + 1;
+  }
+
+  @Nullable
+  private static Vec3 buildLandingPlatform(
+      ServerLevel level, BlockPos anchor, List<BlockPos> placed) {
+    var border = level.getWorldBorder();
+    for (var center :
+        BlockPos.spiralAround(anchor, SURFACE_SEARCH_RADIUS, Direction.EAST, Direction.SOUTH)) {
+      var corner = center.offset(-1, 0, -1);
+      var opposite = center.offset(1, 0, 1);
+      if (corner.getX() < border.getMinX()
+          || corner.getZ() < border.getMinZ()
+          || opposite.getX() + 1 > border.getMaxX()
+          || opposite.getZ() + 1 > border.getMaxZ()) continue;
+      int y = level.getMinBuildHeight();
+      for (var column : BlockPos.betweenClosed(corner, opposite)) {
+        y = Math.max(y, surfaceHeight(level, column, Heightmap.Types.WORLD_SURFACE));
+      }
+      if (y == level.getMinBuildHeight()) y = level.getSeaLevel();
+      if (y + 3 > level.getMaxBuildHeight()) continue;
+      Vec3 landing = Vec3.atBottomCenterOf(center.atY(y + 1));
+      var footprint = new AABB(corner.atY(y), opposite.atY(y).offset(1, 1, 1));
+      if (!canStandAt(level, landing) || !level.isUnobstructed(null, Shapes.create(footprint)))
+        continue;
+      for (var pos : BlockPos.betweenClosed(corner.atY(y), opposite.atY(y))) {
+        if (!level.isEmptyBlock(pos)
+            || !level.setBlock(pos, Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL)) break;
+        placed.add(pos.immutable());
+      }
+      if (placed.size() == 9) return landing;
+      removePlatform(level, placed);
+    }
+    return null;
+  }
+
+  private static void removePlatform(ServerLevel level, List<BlockPos> placed) {
+    for (var pos : placed) {
+      if (level.getBlockState(pos).is(Blocks.DIRT)) level.removeBlock(pos, false);
+    }
+    placed.clear();
   }
 
   @Nullable
@@ -95,16 +156,19 @@ final class WildsCharm extends Item {
     var border = level.getWorldBorder();
     if (!level.isInWorldBounds(feet) || !border.isWithinBounds(feet)) return null;
     Vec3 pos = DismountHelper.findSafeDismountLocation(EntityType.PLAYER, level, feet, true);
-    if (pos == null) return null;
+    return pos != null && canStandAt(level, pos) ? pos : null;
+  }
+
+  private static boolean canStandAt(ServerLevel level, Vec3 pos) {
+    var border = level.getWorldBorder();
     var body = EntityType.PLAYER.getDimensions().makeBoundingBox(pos);
-    if (body.minX < border.getMinX()
-        || body.maxX > border.getMaxX()
-        || body.minZ < border.getMinZ()
-        || body.maxZ > border.getMaxZ()
-        || body.minY < level.getMinBuildHeight()
-        || body.maxY > level.getMaxBuildHeight()
-        || level.containsAnyLiquid(body)
-        || !level.noCollision(null, body)) return null;
-    return pos;
+    return body.minX >= border.getMinX()
+        && body.maxX <= border.getMaxX()
+        && body.minZ >= border.getMinZ()
+        && body.maxZ <= border.getMaxZ()
+        && body.minY >= level.getMinBuildHeight()
+        && body.maxY <= level.getMaxBuildHeight()
+        && !level.containsAnyLiquid(body)
+        && level.noCollision(null, body);
   }
 }

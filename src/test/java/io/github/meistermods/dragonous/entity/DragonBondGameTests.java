@@ -1,0 +1,201 @@
+package io.github.meistermods.dragonous.entity;
+
+import io.github.meistermods.dragonous.Dragonous;
+import io.github.meistermods.dragonous.item.DragonBookMenu;
+import io.github.meistermods.dragonous.item.ModItems;
+import io.github.meistermods.dragonous.reputation.DragonReputation;
+import io.github.meistermods.dragonous.reputation.DragonReputationGameTests;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(Dragonous.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class DragonBondGameTests {
+  @GameTest(template = "territory")
+  public static void careRewardsOnlyRealNeedsAndTheRightPlayer(GameTestHelper test) {
+    var level = test.getLevel();
+    var dragon = test.spawn(ModAnimals.type(DragonSpecies.DRAKE), 5, 2, 4);
+    var other = test.spawn(ModAnimals.type(DragonSpecies.DRAKE), 10, 2, 4);
+    var a = DragonReputationGameTests.player(level, "Feeder");
+    var b = DragonReputationGameTests.player(level, "Healer");
+    var rep = DragonReputation.get(level.getServer());
+    var food = new ItemStack(Items.BEEF, 3);
+    var healing = PotionUtils.setPotion(new ItemStack(Items.POTION), Potions.HEALING);
+    try {
+      use(a, dragon, food);
+      use(b, dragon, healing);
+      test.assertTrue(
+          food.getCount() == 3
+              && b.getMainHandItem() == healing
+              && rep.score(a.getUUID()) == 0
+              && rep.score(b.getUUID()) == 0,
+          "No item or reward is spent on a full, healthy dragon");
+      dragon.setHunger(8);
+      use(a, dragon, food);
+      use(a, dragon, food);
+      test.assertTrue(
+          food.getCount() == 2
+              && dragon.getHunger() == 12
+              && rep.score(a.getUUID()) == 2
+              && dragon.trust(a.getUUID())
+                  == 5 + dragon.getPersonality().value(DragonPersonality.Trait.GREED) / 20,
+          "A second click cannot repeat the meal reward");
+      dragon.setHealth(dragon.getMaxHealth() - 6);
+      use(b, dragon, healing);
+      test.assertTrue(
+          dragon.getHealth() == dragon.getMaxHealth() - 2
+              && b.getMainHandItem().is(Items.GLASS_BOTTLE)
+              && dragon.trust(b.getUUID()) == 10
+              && rep.score(b.getUUID()) == 2,
+          "Another player can treat the wound during the feeder's cooldown");
+      test.assertTrue(
+          other.trust(a.getUUID()) == 0 && other.trust(b.getUUID()) == 0,
+          "Nestmates do not inherit personal trust");
+      use(a, dragon, new ItemStack(ModItems.DRAGON_BOOK.get()));
+      use(b, dragon, new ItemStack(ModItems.DRAGON_BOOK.get()));
+      var first = (DragonBookMenu) a.containerMenu;
+      var second = (DragonBookMenu) b.containerMenu;
+      test.assertTrue(
+          first.trust() == dragon.trust(a.getUUID())
+              && second.trust() == 10
+              && first.fame() == 2
+              && first.trait(DragonPersonality.Trait.COURAGE)
+                  == dragon.getPersonality().value(DragonPersonality.Trait.COURAGE),
+          "The field guide shows this reader's relationship and the inspected dragon's traits");
+    } finally {
+      dragon.discard();
+      other.discard();
+      level.removePlayerImmediately(a, Entity.RemovalReason.DISCARDED);
+      level.removePlayerImmediately(b, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "territory")
+  public static void trustUnlocksOneAdultAndCanBeLost(GameTestHelper test) {
+    var level = test.getLevel();
+    var stranger = DragonReputationGameTests.player(level, "Visitor");
+    DragonReputation.get(level.getServer()).adjust(stranger.getUUID(), 100);
+    try {
+      for (var species : DragonSpecies.values()) {
+        var rider = DragonReputationGameTests.player(level, "Rider" + species.ordinal());
+        var dragon = test.spawn(ModAnimals.type(species), 7, 2, 4);
+        try {
+          int threshold = dragon.getPersonality().ridingTrust();
+          setTrust(dragon, rider, threshold - 1);
+          use(rider, dragon, ItemStack.EMPTY);
+          test.assertFalse(rider.isPassenger(), "Below the personal threshold");
+          rider.setShiftKeyDown(true);
+          use(rider, dragon, ItemStack.EMPTY);
+          rider.setShiftKeyDown(false);
+          test.assertTrue(
+              dragon.trust(rider.getUUID()) >= threshold, "A real greeting crosses the threshold");
+          dragon.setGrowthStage(4);
+          use(rider, dragon, ItemStack.EMPTY);
+          test.assertFalse(rider.isPassenger(), "Juveniles refuse");
+          dragon.setGrowthStage(5);
+          dragon.setHunger(4);
+          use(rider, dragon, ItemStack.EMPTY);
+          test.assertFalse(rider.isPassenger(), "Hungry adults refuse");
+          dragon.setHunger(20);
+          use(stranger, dragon, ItemStack.EMPTY);
+          test.assertFalse(
+              stranger.isPassenger(), "High global fame does not unlock another player's mount");
+          use(rider, dragon, ItemStack.EMPTY);
+          test.assertTrue(
+              dragon.getControllingPassenger() == rider,
+              "Bonded adult accepted rider for " + species);
+          dragon.hurt(rider.damageSources().playerAttack(rider), 3);
+          dragon.aiStep();
+          test.assertTrue(
+              !rider.isPassenger() && dragon.trust(rider.getUUID()) < threshold,
+              "Harming the dragon costs trust and ends the ride");
+        } finally {
+          dragon.discard();
+          level.removePlayerImmediately(rider, Entity.RemovalReason.DISCARDED);
+        }
+      }
+    } finally {
+      level.removePlayerImmediately(stranger, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "territory", batch = "dragon_personal_trust", timeoutTicks = 140)
+  public static void trustedObserverCanApproachUntilGloballyHostile(GameTestHelper test) {
+    var level = test.getLevel();
+    var dragon = test.spawn(ModAnimals.type(DragonSpecies.DRAKE), 10, 2, 4);
+    dragon.setNest(dragon.blockPosition());
+    dragon.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+    var observer = DragonReputationGameTests.player(level, "OldFriend");
+    observer.setPos(dragon.getX() - 4, dragon.getY(), dragon.getZ());
+    setTrust(dragon, observer, 50);
+    test.onEachTick(
+        () ->
+            observer.lookAt(EntityAnchorArgument.Anchor.EYES, dragon.getBoundingBox().getCenter()));
+    var rep = DragonReputation.get(observer.server);
+    test.startSequence()
+        .thenIdle(45)
+        .thenExecute(
+            () -> {
+              test.assertTrue(
+                  dragon.getTarget() == null,
+                  "Personal trust prevents gaze aggression at neutral fame");
+              dragon.setHunger(6);
+            })
+        .thenIdle(16)
+        .thenExecute(
+            () -> {
+              test.assertTrue(
+                  dragon.getTarget() == null, "Hungry dragon excludes its trusted observer");
+              rep.adjust(observer.getUUID(), -30);
+            })
+        .thenWaitUntil(
+            () ->
+                test.assertTrue(
+                    dragon.getTarget() == observer, "Global hostility overrides personal trust"))
+        .thenExecute(
+            () -> {
+              use(observer, dragon, new ItemStack(Items.COD));
+              test.assertTrue(
+                  rep.score(observer.getUUID()) == -28 && dragon.getHunger() == 10,
+                  "A hungry dragon accepts a peace offering");
+              dragon.discard();
+              level.removePlayerImmediately(observer, Entity.RemovalReason.DISCARDED);
+            })
+        .thenSucceed();
+  }
+
+  private static void use(ServerPlayer player, DragonAnimal dragon, ItemStack item) {
+    player.setPos(dragon.getX() + 1, dragon.getY(), dragon.getZ());
+    player.setItemInHand(InteractionHand.MAIN_HAND, item);
+    player.interactOn(dragon, InteractionHand.MAIN_HAND);
+  }
+
+  private static void setTrust(DragonAnimal dragon, ServerPlayer player, int value) {
+    var tag = new CompoundTag();
+    dragon.addAdditionalSaveData(tag);
+    var entry = new CompoundTag();
+    entry.putUUID("Player", player.getUUID());
+    entry.putInt("Trust", value);
+    var entries = new ListTag();
+    entries.add(entry);
+    tag.put("Bonds", entries);
+    dragon.readAdditionalSaveData(tag);
+  }
+
+  private DragonBondGameTests() {}
+}

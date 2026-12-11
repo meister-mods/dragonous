@@ -16,6 +16,7 @@ import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.BlockPathTypes;
@@ -59,6 +60,11 @@ final class WingedDragon extends DragonAnimal {
     return entityData.get(IN_FLIGHT);
   }
 
+  @Override
+  boolean flyingWithRider() {
+    return inFlight();
+  }
+
   private void changeFlight(boolean flying) {
     if (inFlight() == flying) return;
     navigation.stop();
@@ -87,7 +93,12 @@ final class WingedDragon extends DragonAnimal {
       } else if (onGround()) {
         if (groundedTicks > 0) groundedTicks--;
         var target = getTarget();
-        if (target != null && target.getY() > getY() + 2.5 && target.isAlive() && canLaunch()) {
+        if (getControllingPassenger() instanceof Player rider) {
+          if (rider.zza > 0 && rider.getXRot() < -20 && canLaunch()) launch();
+        } else if (target != null
+            && target.getY() > getY() + 2.5
+            && target.isAlive()
+            && canLaunch()) {
           launch();
           navigation.moveTo(target, 1.2);
         }
@@ -188,12 +199,14 @@ final class WingedDragon extends DragonAnimal {
 
     @Override
     public boolean canUse() {
-      return getTarget() == null && (inFlight() || (groundedTicks == 0 && canLaunch()));
+      return !isVehicle()
+          && getTarget() == null
+          && (inFlight() || (groundedTicks == 0 && canLaunch()));
     }
 
     @Override
     public boolean canContinueToUse() {
-      return getTarget() == null && inFlight();
+      return !isVehicle() && getTarget() == null && inFlight();
     }
 
     @Override

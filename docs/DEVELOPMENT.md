@@ -41,6 +41,10 @@ Import `io.github.meistermods.dragonous.reputation.DragonReputation`. The server
 
 Dragon AI uses each player's current score during pursuit and the post-penalty score when deciding whether to retaliate. The thresholds are in the [gameplay guide](GAMEPLAY.md).
 
+## Personal trust and temperament
+
+Friendly actions run in the dragon's server-side interaction handler. Its entity NBT stores trust and the next eligible game tick per player UUID under `Bonds`. Six temperament scores are reproducible from the dragon UUID. The field guide reads the trust entry for its viewer. Extend the `dragonous:dragon_offerings` item tag to add foods.
+
 ## Dragon combat
 
 Combat baselines and stage multipliers live in `DragonCombatStats`. Pass a stage from 1 to 5 to `DragonAnimal.setGrowthStage` on the server to preserve a living dragon's health percentage when changing its stage. The registered attributes synchronize to tracking clients. `dragonous:magic_damage` controls the direct damage of every breath, and the `dragonous:is_magic` damage type tag classifies incoming magic. [Combat reference](DRAGON_COMBAT.md)

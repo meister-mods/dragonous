@@ -157,6 +157,11 @@ public final class NestEggs {
     level.addFreshEntity(item);
   }
 
+  public static boolean isWanted(DragonAnimal dragon, ServerPlayer player) {
+    return NestHistory.get(player.server)
+        .wanted(GlobalPos.of(dragon.level().dimension(), dragon.getNest()), player.getUUID());
+  }
+
   @Nullable
   public static Player findThief(ServerLevel level, DragonAnimal dragon) {
     var history = NestHistory.get(level.getServer());

@@ -100,8 +100,10 @@ final class DragonHunger {
         || dragon.isAlliedTo(candidate)
         || !dragon.getNest().closerToCenterThan(candidate.position(), CHASE_RADIUS)) return false;
     if (candidate instanceof Player player) {
+      int fame = reputation.score(player.getUUID());
       return dragon.canDefendAgainst(player)
-          && reputation.score(player.getUUID()) < DragonAnimal.TOLERATE_ATTACK;
+          && fame < DragonAnimal.TOLERATE_ATTACK
+          && (fame <= DragonAnimal.ATTACK_ON_SIGHT || dragon.trust(player.getUUID()) < 50);
     }
     if (!(candidate instanceof Mob) || !dragon.canAttack(candidate)) return false;
     return !(candidate instanceof DragonAnimal other)

@@ -6,6 +6,8 @@
 
 Craft a **Wilds Charm** with a compass, an ender pearl and an amethyst shard in any arrangement. Use it in the Overworld to enter the Dragon Wilds, then use the same charm in the Wilds to return to your departure point.
 
+The charm checks for safe footing within 16 blocks of the destination. If it finds none, as in open ocean, it places **nine dirt blocks in a 3×3 platform** above the surface and lands you in the center. The platform stays in the world for other players to use.
+
 If you have Just Enough Items (JEI) installed, search for `@dragonous` in your inventory. Hover over the charm and press **R** (default) to see its recipe. The **Information** tab explains how to use the charm, spawn eggs, nest eggs and Dragon Field Guide.
 
 The Dragon Wilds (`dragonous:dragon_wilds`) use Overworld terrain and biomes. When new land generates, groups of two to four dragons of the same species can settle on dry ground. Each group remembers a spot as the center of its territory. The adults share a base color and a back color, with individual differences in the markings. Stripes and spots follow the flanks and upper legs. The wings draw from the same colors. Horns and claws keep their ivory color all the way to the edge of the skin.
@@ -22,7 +24,7 @@ Dragons grow tougher and hit harder at higher growth stages. Each species fights
 
 ## Dragon affinity
 
-The table describes ordinary defensive behavior. Hungry dragons can also hunt players, and a family remembers the players who took its eggs.
+The table describes defensive behavior below 50 personal trust. Hungry dragons can also hunt players, and a family remembers the players who took its eggs.
 
 Use `/dragonous reputation` to check your own affinity. Any player can run this command, and only you see your result.
 
@@ -38,7 +40,23 @@ Each player starts at **0 affinity** in a world. The score ranges from **−100 
 
 Reaching +50 ends a chase unless the family still holds you responsible for an egg. Recovering from −50 to −49 restores the usual nest boundary for a defensive chase.
 
-Wounding a surviving dragon costs **2 points**. The killing blow costs **10 points total** for the player who dealt it. The dragon uses your score after the hit. At +52, a wound leaves you at +50 and the dragon stays calm. Another wound drops you to +48, where it can fight back. Future missions and friendly interactions can award affinity.
+Wounding a surviving dragon costs **2 points**. The killing blow costs **10 points total** for the player who dealt it. The dragon uses your score after the hit. At +52, a wound leaves you at +50 and the dragon stays calm. Another wound drops you to +48, where it can fight back. Successful greetings, meals and treatment earn affinity.
+
+## Befriending a dragon
+
+Affinity is shared across dragons. **Trust (0–100)** belongs to one dragon and one player. Use a dragon with both hands empty to see your trust, its riding threshold and your global affinity. The Creative Dragon Field Guide has a **Bonds** page with its six personality traits.
+
+| Action | How it works | Global affinity | Personal trust |
+| --- | --- | --- | --- |
+| Greet | Crouch and use the dragon with both hands empty. | +1 | +2–6 with curiosity |
+| Offer food | Give a dragon with room to eat raw or cooked beef, pork, mutton, chicken, rabbit, cod or salmon. Restores 4 hunger. | +2 | +5–10 with greed |
+| Treat a wound | Use a drinkable Potion of Healing on an injured dragon. Healing I restores 4 health and Healing II restores 8. You get the empty bottle back. | +2 | +10 |
+
+Sociability determines a **15–30 second** interval between successful interactions for the same pair. A full or healthy dragon leaves an unneeded item in your hand. Harming it costs more trust with higher aggression and less with higher loyalty, and it takes a minute before it will accept care from you again. Hungry dragons can take food even from a player with a bad reputation. A family with an outstanding egg theft refuses the thief's offerings until the grudge clears.
+
+At **50 trust**, a dragon tolerates your gaze and excludes you from its prey while your affinity is above −30. A **stage-five adult** allows one rider once trust reaches **75–85**, depending on courage. Use it with both hands empty while standing. Wait until it is calm, above 6 hunger, free of its lead and finished carrying any egg. Multiple players can earn a bond with the same dragon independently.
+
+Use your movement keys to steer and your sneak key to dismount. Drakes walk on land. In open space, look up and move forward to take off on a Dragon or Wyvern. When flying, move forward and look up to climb or down to descend. Sky Dragons use the same flight controls. After dismounting, the dragon resumes its life around its nest.
 
 ## Hunger and movement
 
