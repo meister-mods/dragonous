@@ -6,6 +6,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -14,6 +16,24 @@ public final class NestClutch extends BlockEntity {
 
   public NestClutch(BlockPos pos, BlockState state) {
     super(NestEggs.CLUTCH.get(), pos, state);
+  }
+
+  static void tick(Level level, BlockPos pos, BlockState state, NestClutch clutch) {
+    // Spread incubation across the second. A chunk accrues time only while it is ticking.
+    if (Math.floorMod(level.getGameTime() + pos.asLong(), 20) != 0) return;
+    NestEgg ready = null;
+    boolean advanced = false;
+    for (int i = 0; i < clutch.eggs.size(); i++) {
+      var egg = clutch.eggs.get(i);
+      if (egg.incubationSeconds() < NestEgg.HATCH_SECONDS) {
+        egg = egg.incubate();
+        clutch.eggs.set(i, egg);
+        advanced = true;
+      }
+      if (ready == null && egg.incubationSeconds() == NestEgg.HATCH_SECONDS) ready = egg;
+    }
+    if (advanced) clutch.setChanged();
+    if (ready != null) NestEggs.hatch((ServerLevel) level, pos, clutch, ready);
   }
 
   @Override

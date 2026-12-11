@@ -47,7 +47,11 @@ Friendly actions run in the dragon's server-side interaction handler. Its entity
 
 An egg stores both parents’ UUIDs, appearance, six temperament scores and nine combat scores in `Parents`. The hatchling saves those scores in `Temperament` and `CombatTraits`, and its natal nest and parent IDs in `BirthFamily`. Both sets of scores use the range calculation in `DragonInheritance`. Older parent records derive missing combat scores from that parent's UUID. Eggs without parent records, including blank Creative eggs, use their shell and band colors.
 
-Sky Dragons and Wyverns store the invited player’s UUID in the optional entity NBT field `CompanionPlayer`. The server resolves that UUID in the dragon’s current dimension. Movement and combat use the player’s current position and combat events. During escort, `Nest` retains the dragon’s home coordinates. For a dragon born from an egg, this is the hatch site.
+The server-side clutch block entity updates each placed egg’s `IncubationSeconds` and calls the shared hatch routine at 1,200 seconds. The item and block store the same egg data. Young dragons persist their growth progress in `StageTicks`. The four thresholds are 24,000, 72,000, 120,000 and 168,000. A ticking juvenile earns one unit per tick at 7 or more food, or one every other tick at 1–6. Assisted breeding uses the same nest, parent snapshots and capacity checks as natural laying and sets the vanilla breeding cooldown of both parents to 48,000 ticks on success.
+
+All four species store the issuing player’s UUID in `CompanionPlayer` and the order in `CompanionOrder`. Wait stores its post in `CompanionPost`. Wait and Return store their dimension in `CompanionDimension`. Older escort saves load as Guard. The horn selection lives in the item stack’s `Order` field. On relocation the server retains known theft cases in the dragon’s memory before changing `Nest`.
+
+Survival equipment uses crafting-table recipes with vanilla recipe-book unlocks and automatic JEI lookup. The `dragonous:dragon_hides` item tag groups the three hides. Forge sorts the dragonbone tool tier after iron and before diamond.
 
 ## Dragon combat
 
@@ -56,5 +60,7 @@ Combat baselines and stage multipliers live in `DragonCombatStats`. Pass a stage
 ## Hamlet residents
 
 `HamletResident` extends the vanilla `Villager`. For resident-specific rewards, use a native reputation event on the server, such as `level.onReputationEvent(ReputationEventType.TRADE, player, resident)`. The resident's own gossip storage handles weights, decay and persistence. The reputation menu sends the viewing player's total and five contributions through vanilla menu data slots.
+
+`HamletOccupation` maps house markers to trades, skins and commissions. The server stores a player’s active occupation, bounty credit and per-occupation deadlines in Forge’s player-persisted NBT under `dragonous:commissions`. The ledger uses vanilla menu buttons for mutations and syncs only the viewer’s progress.
 
 `ResidentRelations` handles firsthand witnesses across cultures. `VillagerGossipMixin` limits verbal exchange and delegates foreign murder witnesses to the same line-of-sight check used for wounds. When updating Forge or Minecraft, run the two-direction gossip and witness GameTests with the new mappings.

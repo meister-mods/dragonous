@@ -3,6 +3,7 @@ package io.github.meistermods.dragonous.world.hamlet;
 import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.HamletResident;
 import io.github.meistermods.dragonous.entity.ModResidents;
+import io.github.meistermods.dragonous.village.HamletOccupation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -101,36 +103,63 @@ final class HamletPiece extends TemplateStructurePiece {
         int graded = Mth.clamp(ground, surface - edge / 2, surface + edge / 2);
         if (graded == surface) continue;
         var top = level.getBlockState(cursor.set(x, surface, z));
-        if (graded > surface) {
-          for (int y = surface; y < graded; y++)
-            level.setBlock(cursor.set(x, y, z), Blocks.DIRT.defaultBlockState(), 2);
-        } else {
-          for (int y = surface; y > graded; y--)
-            level.setBlock(cursor.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);
-        }
-        level.setBlock(cursor.set(x, graded, z), top, 2);
+        gradeColumn(level, cursor, graded, top);
       }
     }
     // Continue the lane down the graded surface at both ends, including in a rotated settlement.
-    for (int step = 0; step < 7; step++) {
-      for (int side = -1; side <= 1; side++) {
-        layApproach(level, chunkBounds, 25 + side, step);
-        layApproach(level, chunkBounds, 23 + side, RADIUS * 2 - step);
-      }
-    }
+    layApproach(level, chunkBounds, generator, 25, 0, 1);
+    layApproach(level, chunkBounds, generator, 23, RADIUS * 2, -1);
     super.postProcess(level, structures, generator, random, chunkBounds, chunk, pivot);
   }
 
-  private void layApproach(WorldGenLevel level, BoundingBox chunkBounds, int x, int z) {
-    BlockPos column =
-        StructureTemplate.calculateRelativePosition(placeSettings(), new BlockPos(x, FOUNDATION, z))
-            .offset(templatePosition());
-    if (!chunkBounds.isInside(column)) return;
-    BlockPos surface = level.getHeightmapPos(Heightmap.Types.OCEAN_FLOOR_WG, column).below();
-    if (Math.abs(surface.getY() - column.getY()) <= 8
-        && level.getFluidState(surface.above()).isEmpty()) {
-      level.setBlock(surface, Blocks.DIRT_PATH.defaultBlockState(), 2);
+  private void layApproach(
+      WorldGenLevel level,
+      BoundingBox chunkBounds,
+      ChunkGenerator generator,
+      int x,
+      int z,
+      int inward) {
+    int length = 7;
+    BlockPos end = lanePosition(x, z);
+    if (!BoundingBox.fromCorners(
+            lanePosition(x - 1, z), lanePosition(x + 1, z + inward * (length - 1)))
+        .intersects(chunkBounds)) return;
+    // Sample unmodified terrain so both halves of a lane crossing a chunk edge use the same slope.
+    int outside =
+        generator.getFirstOccupiedHeight(
+            end.getX(),
+            end.getZ(),
+            Heightmap.Types.OCEAN_FLOOR_WG,
+            level,
+            level.getLevel().getChunkSource().randomState());
+    int rise = Mth.clamp(outside - end.getY(), -length, length);
+    for (int step = 0; step < length; step++) {
+      int y = end.getY() + Math.round(rise * (length - step) / (float) length);
+      for (int side = -1; side <= 1; side++) {
+        BlockPos column = lanePosition(x + side, z + inward * step);
+        if (!chunkBounds.isInside(column)) continue;
+        BlockPos surface = level.getHeightmapPos(Heightmap.Types.OCEAN_FLOOR_WG, column).below();
+        if (Math.abs(surface.getY() - y) > 8 || !level.getFluidState(surface.above()).isEmpty())
+          continue;
+        gradeColumn(level, surface.mutable(), y, Blocks.DIRT_PATH.defaultBlockState());
+      }
     }
+  }
+
+  private static void gradeColumn(
+      WorldGenLevel level, BlockPos.MutableBlockPos surface, int targetY, BlockState top) {
+    int height = surface.getY();
+    for (int y = height; y < targetY; y++)
+      level.setBlock(surface.setY(y), Blocks.DIRT.defaultBlockState(), 2);
+    for (int y = height; y > targetY; y--)
+      level.setBlock(surface.setY(y), Blocks.AIR.defaultBlockState(), 2);
+    level.setBlock(surface.setY(targetY), top, 2);
+  }
+
+  private BlockPos lanePosition(int x, int z) {
+    return StructureTemplate.calculateRelativePosition(
+            placeSettings(), new BlockPos(x, FOUNDATION, z))
+        .offset(templatePosition());
   }
 
   @Override
@@ -140,14 +169,15 @@ final class HamletPiece extends TemplateStructurePiece {
       ServerLevelAccessor level,
       RandomSource random,
       BoundingBox bounds) {
-    if (!bounds.isInside(pos) || !(role.equals("resident") || role.equals("hunter"))) return;
+    var occupation = HamletOccupation.byId(role);
+    if (!bounds.isInside(pos) || (occupation == null && !role.equals("resident"))) return;
     level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
     HamletResident resident = ModResidents.RESIDENT.get().create(level.getLevel());
     if (resident == null) return;
     resident.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360, 0);
     ForgeEventFactory.onFinalizeSpawn(
         resident, level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null, null);
-    resident.setHunter(role.equals("hunter"));
+    if (occupation != null) resident.setOccupation(occupation);
     resident.setHome(pos);
     resident.setPersistenceRequired();
     level.addFreshEntity(resident);

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " V",
+    "GB",
+    " S"
+  ],
+  "key": {
+    "V": {
+      "item": "dragonous:dragon_horn"
+    },
+    "G": {
+      "item": "dragonous:wyvern_venom_gland"
+    },
+    "B": {
+      "item": "dragonous:dragon_bone"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "item": "dragonous:venom_fang"
+  }
+}

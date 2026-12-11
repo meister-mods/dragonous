@@ -4,5 +4,6 @@
   "package": "io.github.meistermods.dragonous.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": ["VillagerGossipMixin"],
+  "client": ["WildsSkyMixin"],
   "injectors": { "defaultRequire": 1 }
 }

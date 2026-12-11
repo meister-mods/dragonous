@@ -288,7 +288,8 @@ def shade(role, x, y, z, s, t, scale, profile, near, ivory):
     if role == "eye":
         if .16 < s < .39 and .12 < t < .36:
             return BASE + BELLY, BASE + BELLY, 0, None
-        pigment = INK if abs(s-.53) < .075 and .20 < t < .84 else EYE
+        # Cover one column on 4-, 6- and 8-texel eyes, including the sky dragon's 4x4 eyes.
+        pigment = INK if .50 < s < .65 and .20 < t < .84 else EYE
         return BASE + pigment, BASE + pigment, 0, None
 
     upper, belly, strength, width, depth = profile.sample(x, y, z)

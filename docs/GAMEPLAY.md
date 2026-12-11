@@ -10,7 +10,7 @@ The charm checks for safe footing within 16 blocks of the destination. If it fin
 
 If you have Just Enough Items (JEI) installed, search for `@dragonous` in your inventory. Hover over the charm and press **R** (default) to see its recipe. The **Information** tab explains how to use the charm, spawn eggs, nest eggs and Dragon Field Guide. Look up a dropped material there to see which dragons provide it.
 
-The Dragon Wilds (`dragonous:dragon_wilds`) use Overworld terrain and biomes. When new land generates, groups of two to four dragons of the same species can settle on dry ground. Each group remembers a spot as the center of its territory. The adults share a base color and a back color, with individual differences in the markings. Stripes and spots follow the flanks and upper legs. The wings draw from the same colors. Horns and claws keep their ivory color all the way to the edge of the skin.
+The Dragon Wilds (`dragonous:dragon_wilds`) use Overworld terrain and biomes. The sky has a soft pink tint on clear days that fades with rain and nightfall. When new land generates, groups of two to four dragons of the same species can settle on dry ground. Each group remembers a spot as the center of its territory. The adults share a base color and a back color, with individual differences in the markings. Stripes and spots follow the flanks and upper legs. The wings draw from the same colors. Horns and claws keep their ivory color all the way to the edge of the skin. The eyes have pale ivory irises and dark pupils.
 
 ![A group of Sky Dragons from the same nest on a hillside in the Dragon Wilds](images/dragon-wilds.png)
 
@@ -46,12 +46,12 @@ Wounding a surviving dragon costs **2 points**. The killing blow costs **10 poin
 
 ## Befriending a dragon
 
-Affinity is shared across dragons. **Trust (0–100)** belongs to one dragon and one player. Use a dragon with both hands empty to see your trust, your global affinity and the trust required to ride or travel together. The Creative Dragon Field Guide has a **Bonds** page with its six personality traits.
+Affinity is shared across dragons. **Trust (0–100)** belongs to one dragon and one player. Use a dragon with both hands empty to see your trust, your global affinity and the trust required to ride or travel together. The Dragon Field Guide has a **Bonds** page with its six personality traits.
 
 | Action | How it works | Global affinity | Personal trust |
 | --- | --- | --- | --- |
 | Greet | Crouch and use the dragon with both hands empty. | +1 | +2–6 with curiosity |
-| Offer food | Give a dragon with room to eat raw or cooked beef, pork, mutton, chicken, rabbit, cod or salmon. Restores 4 hunger. | +2 | +5–10 with greed |
+| Offer food | Give a dragon with room to eat raw or cooked beef, pork, mutton, chicken, rabbit, cod or salmon. One serving restores 8, 7, 6, 5 or 4 food at stages 1–5 respectively. | +2 | +5–10 with greed |
 | Treat a wound | Use a drinkable Potion of Healing on an injured dragon. Healing I restores 4 health and Healing II restores 8. You get the empty bottle back. | +2 | +10 |
 
 Sociability determines a **15–30 second** interval between successful interactions for the same pair. A full or healthy dragon leaves an unneeded item in your hand. Harming it costs more trust with higher aggression and less with higher loyalty, and it takes a minute before it will accept care from you again. Hungry dragons can take food even from a player with a bad reputation. A family with an outstanding egg theft refuses the thief's offerings until the grudge clears.
@@ -60,7 +60,18 @@ At **50 trust**, a dragon tolerates your gaze and excludes you from its prey whi
 
 A companion follows you beyond its nesting territory. In a fight it helps against a creature you hit or one that hurts you, within 24 blocks of you. It spares you, your pets and companions, its nestmates and your teammates. Against other players it respects the server’s PvP rules and the dragon’s affinity protections.
 
-Stand and right-click again with empty hands to send your companion home, even during combat. Hunger, distress, a broken bond or a blow from you can also end the trip. When you log out or leave the dimension, the dragon resumes life at its original nest. It remembers your invitation and can resume following when you return to its dimension and the dragon is loaded.
+Stand and right-click again with empty hands to dismiss an order, even during combat. Hunger, distress, a broken bond or a blow from you can also end it.
+
+Craft a **Dragon Command Horn** from a horn, a copper ingot and any dragon hide. Use it in the air to select an order, then use it on a bonded stage-four or adult dragon. All four species accept these orders. One player at a time directs each dragon.
+
+| Order | Behavior |
+| --- | --- |
+| Follow | Travel alongside the player. |
+| Wait here | Hold the position where the order was given and return if displaced. |
+| Return to nest | Travel back to the nest and finish the order on arrival. |
+| Guard and assist | Follow the player and engage eligible creatures that attack them or that they attack. |
+
+Follow and Guard suspend when the player logs out or leaves the dimension and resume for that player when they return. Wait and Return continue while the dragon is loaded.
 
 Use your movement keys to steer and your sneak key to dismount. Drakes walk on land. When riding an ordinary Dragon in open space, look up and move forward to take off. In flight, move forward and look up to climb or down to descend. After you dismount, the dragon resumes its life around its nest.
 
@@ -89,11 +100,29 @@ All four species drop one **Dragon Hide**, one **Dragon Horn** and one **Dragon 
 | Wyvern | Wyvern Venom Gland |
 | Sky Dragon | Sky Dragon Membrane |
 
+## Crafting survival equipment
+
+Collecting a recipe's key material unlocks it in the crafting book. In JEI, hover over the equipment and press **R** for the layout.
+
+| Material | Equipment |
+| --- | --- |
+| Tide, amber and jade hide | Mix any colors to craft or repair a hood, jerkin, leggings and boots. |
+| Dragon bone and sticks | Craft a sword, pickaxe, axe, shovel and hoe. The tools harvest at iron tier and accept bones for repair. |
+| Drake bone plate | Combine with hide and bone for a 520-durability shield. Hide and plates can also make a vanilla saddle. |
+| Wyvern venom gland | Combine with a horn, bone and stick for a knife that applies Poison I for three seconds on a landed hit. |
+| Sky Dragon membrane | Combine with a Dragon Heart, hide and bone for a chest-slot glider. Repair it with membrane. |
+
 ## Nest eggs and the Dragon Field Guide
 
-Wild nests start with **one to three eggs**. Their shape and size depend on the species, and their shells take their colors from the family. A mature male and female of the same species sharing an empty nest can lay another clutch after about two loaded Minecraft days.
+Wild nests start with **one to three eggs**. Their shape and size depend on the species, and their shells take their colors from the family. A mature male and female of the same species sharing an empty nest can lay another clutch after about two loaded Minecraft days. New clutches bring the total to at most eight, counting same-nest dragons of that species within 24 blocks of the center and the eggs being laid.
 
-Stand and use a clutch with an empty hand to pick up one egg. Set it on a surface, then **crouch and use it with both hands empty** to hatch **one stage-one dragon** of the same species. Leave clear, dry space above the egg. The hatchling makes the hatch site its own nest.
+A placed egg hatches naturally after **one Minecraft day (about 20 minutes)** of simulation at its location. Each egg has its own timer. Picking it up pauses incubation, and placing it again resumes it. A mature egg waits for clear, dry space above it before hatching. The **stage-one hatchling** makes that spot its nest. Stand and use a clutch with an empty hand to pick up one egg, or **crouch and use it with both hands empty** to hatch one immediately.
+
+Young dragons grow while their chunk is ticking. At 7 food or more, **stage 1 to 2 takes one day, 2 to 3 takes three, 3 to 4 takes five, and 4 to 5 takes seven**. Growth runs at half speed at 1–6 food and pauses at zero until the dragon eats. Greet or feed a juvenile to see its progress through the current stage and its food level. Progress survives chunk unloads and server restarts.
+
+You can help a mature pair breed near an empty nest. Both must be opposite-sex adults of the same species, within 24 blocks of their shared nest, and trust you enough to ride or escort. Each needs at least 14 food and 75% health, with no target, rider or leash. **Crouch and use cooked beef on one parent**. A successful clutch consumes one serving and respects the local family limit. Both adults need two loaded days before another assisted clutch.
+
+To relocate a dragon, bring one bonded dragon under your orders within six blocks of a hay bale with air above it. **Crouch and use the horn on the bale**. The dragon adopts the space above the bale as its nest. It remembers its birth family and existing grudges. Eggs and other relatives stay at their own locations. You can identify individuals with vanilla name tags named in an anvil.
 
 The hatchling can inherit its base color from one parent and its back color from the other. Its marking color and pattern are also inherited independently. For each of the six temperament traits, the parents’ scores set a range. Extend it at each end by 10% of the difference, then draw uniformly from the whole numbers in that range between 0 and 100. Parents with courage scores of 50 and 70 can hatch a dragon with any courage score from 48 to 72. If both score 60, the hatchling also scores 60.
 
@@ -103,11 +132,13 @@ Taking a wild egg costs **40 affinity per egg** and immediately provokes the fam
 
 **If a stolen egg hatches before its family recovers it, the grudge for that theft becomes permanent.** A dragon hatched elsewhere remembers its birth family. When it meets family within eight blocks and has line of sight, they exchange the egg-theft grudges they know. Global affinity and individual trust are tracked separately.
 
-Use the Creative tab's **Dragon Field Guide** on a dragon to inspect its sex, growth stage, current and maximum health, hunger, combat attributes and resistances. Ordinary Dragons also show their breath element. Health and hunger update while you read.
+At a crafting table, combine a book, a Dragon Heart, a Drake Bone Plate, a Wyvern Venom Gland and a Sky Dragon Membrane in any arrangement to make one **Dragon Field Guide**. Collect any one of the four dragon drops to unlock the recipe.
+
+Use the guide on a dragon to inspect its sex, growth stage, current and maximum health, hunger, combat attributes and resistances. Ordinary Dragons also show their breath element. Health and hunger update while you read.
 
 ## Hamlets and their residents
 
-Each 32×32-chunk region in the Dragon Wilds has one possible hamlet site. A small medieval hamlet forms if the site is on gentle terrain in a suitable biome, such as plains or woodland. In an existing world, explore new chunks to find one.
+Each 24×24-chunk region in the Dragon Wilds has one possible hamlet site. With structure generation enabled, a small medieval hamlet can form on flat ground or a gentle slope in a suitable biome, such as plains or woodland. In an existing world, explore new chunks to find one.
 
 Dirt lanes connect a farmhouse, bakery, weaver's cottage, shepherd's cottage and hunters' lodge around a roofed well and a bell. There are two village layouts. Each starts with eight residents, including two bow-carrying hunters.
 
@@ -116,6 +147,22 @@ Dirt lanes connect a farmhouse, bakery, weaver's cottage, shepherd's cottage and
 Dragons hunt residents on sight. Most residents run home and hide. Hunters shoot from a distance and strike in melee when a dragon closes in. Residents take 15% less damage from dragons. On level ground at Normal difficulty, five hunters can bring down a stage-three Dragon with only one or two hunters left standing. With cheats enabled, use `/execute in dragonous:dragon_wilds run locate structure dragonous:hamlet` to find a hamlet.
 
 ![A worker, farmer and hunter beside the village well](images/hamlet-residents.jpg)
+
+### Occupations and requests
+
+Use an adult resident to trade. **Sneak and interact with an empty main hand, then select Requests** to preview the objective, reward and reputation cost. Each new hamlet has two farmers, two weavers, two hunters, one shepherd and one baker.
+
+| Occupation | Request | Reward | Dragon affinity |
+| --- | --- | --- | ---: |
+| Farmer | Deliver 2 Dragon Bones | Dragonbone Hoe | −3 |
+| Weaver | Deliver 3 Dragon Hides in any mix of colors | Dragon Hide Jerkin | −4 |
+| Shepherd | Deliver 1 Drake Bone Plate | Drake Plate Shield | −4 |
+| Hunter | Personally slay 1 Wyvern after accepting | Wyvern Fang Knife | −6 |
+| Baker | Deliver 12 Wheat | 8 Bread | 0 |
+
+You can take one request at a time. Any hamlet resident of the same occupation can accept delivery or confirm the kill. Select **Claim reward** to collect the item and gain 2 points of trade reputation with that resident, subject to vanilla gossip caps. The affinity change in the table applies on turn-in. Attacking and killing dragons also carry their usual penalties.
+
+Each occupation offers you work again after 24,000 server ticks. Other occupations can offer work immediately. You can abandon a request with any available adult resident and keep your materials and reputation. Residents who are sleeping, fighting, taking cover or whose opinion of you is −100 or lower cannot handle requests.
 
 ### Resident reputation
 

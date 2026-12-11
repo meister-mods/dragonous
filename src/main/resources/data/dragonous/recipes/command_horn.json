@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " V",
+    "UH"
+  ],
+  "key": {
+    "V": {
+      "item": "dragonous:dragon_horn"
+    },
+    "U": {
+      "item": "minecraft:copper_ingot"
+    },
+    "H": {
+      "tag": "dragonous:dragon_hides"
+    }
+  },
+  "result": {
+    "item": "dragonous:command_horn"
+  }
+}

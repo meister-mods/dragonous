@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {"layer0": "dragonous:item/drake_plate_shield"},
+  "display": {
+    "firstperson_righthand": {"rotation": [0, -30, 0], "translation": [-1, 4, 1], "scale": [1.2, 1.2, 1.2]},
+    "firstperson_lefthand": {"rotation": [0, 30, 0], "translation": [-1, 4, 1], "scale": [1.2, 1.2, 1.2]}
+  }
+}

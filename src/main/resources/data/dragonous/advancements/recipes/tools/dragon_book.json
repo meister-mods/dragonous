@@ -1,0 +1,24 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_species_drop": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{
+          "items": [
+            "dragonous:dragon_heart",
+            "dragonous:drake_bone_plate",
+            "dragonous:wyvern_venom_gland",
+            "dragonous:sky_dragon_membrane"
+          ]
+        }]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "dragonous:dragon_book" }
+    }
+  },
+  "requirements": [["has_species_drop", "has_the_recipe"]],
+  "rewards": { "recipes": ["dragonous:dragon_book"] }
+}

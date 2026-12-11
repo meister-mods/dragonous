@@ -47,7 +47,11 @@ DragonReputation.get(server).adjust(player.getUUID(), reward);
 
 알의 `Parents`에는 두 부모의 UUID·외형·여섯 성향·아홉 전투 유전 점수가 저장됩니다. 새끼는 상속한 성향을 `Temperament`에, 전투 점수를 `CombatTraits`에, 친가 둥지와 부모 UUID를 `BirthFamily`에 기록합니다. 양쪽 점수는 `DragonInheritance`의 같은 범위 계산을 사용합니다. 이전 부모 기록에 전투 점수가 없으면 해당 부모의 UUID에서 기본값을 복원합니다. 부모 기록이 없는 이전 알과 크리에이티브 기본 알은 껍데기와 무늬 색을 사용합니다.
 
-하늘드래곤과 와이번은 동행을 요청한 플레이어의 UUID를 개체 NBT의 선택 필드 `CompanionPlayer`에 저장합니다. 서버는 드래곤이 있는 차원에서 해당 UUID를 조회해 플레이어의 현재 위치와 전투 기록을 따라갑니다. 동행 중에도 `Nest`에는 개체의 생활 근거지가 남습니다. 알에서 태어난 개체라면 부화 지점입니다.
+설치된 알은 서버의 블록 엔티티가 알별 `IncubationSeconds`를 갱신하고 1,200초에 부화 처리를 호출합니다. 아이템과 블록은 동일한 알 데이터를 저장합니다. 드래곤은 현재 단계의 성장 진행도를 `StageTicks`에 기록하며 24,000·72,000·120,000·168,000에 차례로 성장합니다. 포만도 7 이상은 매 틱, 1~6은 두 틱마다 1씩 증가합니다. 교감 번식은 자연 산란과 같은 둥지·혈통·개체 수 처리를 거치며, 성공하면 양쪽 부모의 바닐라 번식 대기시간을 48,000틱으로 설정합니다.
+
+네 종 모두 지시자 UUID를 `CompanionPlayer`, 명령을 `CompanionOrder`에 저장합니다. 대기 위치는 `CompanionPost`, 대기·귀환의 차원은 `CompanionDimension`에 기록합니다. 이전 호위 데이터는 방어 명령으로 읽습니다. 나팔의 선택은 그 아이템 스택의 `Order`에 저장합니다. 둥지 이전 시 서버는 현재 도난 원한을 개체 기억에 보존한 다음 `Nest`를 갱신합니다.
+
+생존 장비는 바닐라 제작대·조합책 레시피를 사용하며 JEI가 자동으로 표시합니다. 세 가죽을 묶는 아이템 태그는 `dragonous:dragon_hides`입니다. 용골 도구 등급은 Forge 등급 순서에서 철 다음, 다이아몬드 이전에 등록합니다.
 
 ## 드래곤 전투
 
@@ -56,5 +60,7 @@ DragonReputation.get(server).adjust(player.getUUID(), reward);
 ## 산촌 주민
 
 `HamletResident`는 기본 `Villager`를 상속합니다. 주민별 평판을 보상할 때는 서버에서 `level.onReputationEvent(ReputationEventType.TRADE, player, resident)`처럼 바닐라 평판 이벤트를 사용합니다. 가중치와 시간 경과에 따른 감소, 저장은 주민의 소문 데이터가 처리합니다. 수첩은 바닐라 메뉴 데이터 슬롯을 통해 열람자의 총점과 다섯 항목의 기여도를 전송합니다.
+
+`HamletOccupation`은 집의 생성 마커를 거래·복식·의뢰에 연결합니다. 서버는 플레이어별 진행 직업, 와이번 처치 기록, 직업별 재수락 시각을 Forge의 사망 후 유지되는 플레이어 NBT 안에 `dragonous:commissions`로 저장합니다. 수첩은 바닐라 메뉴 버튼으로 요청을 보내고 열람자의 진척도만 동기화합니다.
 
 `ResidentRelations`는 다른 문화권 주민이 사건을 직접 목격했는지 판정합니다. `VillagerGossipMixin`은 언어가 통하는 주민끼리 소문을 교환하게 하고, 타 문화권의 살해 목격에도 상해와 같은 시야 판정을 적용합니다. Forge나 Minecraft 버전을 바꿀 때는 새 매핑으로 양방향 소문·목격 GameTest를 실행하세요.

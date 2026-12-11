@@ -44,8 +44,8 @@ public final class ModItems {
         () -> new ForgeSpawnEggItem(type, 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
   }
 
-  private static void registerMaterial(String name) {
-    ITEMS.register(name, () -> new Item(new Item.Properties()));
+  private static RegistryObject<Item> registerMaterial(String name) {
+    return ITEMS.register(name, () -> new Item(new Item.Properties()));
   }
 
   public static void register(IEventBus bus) {
@@ -58,11 +58,12 @@ public final class ModItems {
       registerMaterial(palette.id() + "_dragon_hide");
     }
     registerMaterial("dragon_horn");
-    registerMaterial("dragon_bone");
-    registerMaterial("drake_bone_plate");
+    var bone = registerMaterial("dragon_bone");
+    var plate = registerMaterial("drake_bone_plate");
     registerMaterial("dragon_heart");
     registerMaterial("wyvern_venom_gland");
-    registerMaterial("sky_dragon_membrane");
+    var membrane = registerMaterial("sky_dragon_membrane");
+    SurvivalEquipment.register(ITEMS, bone, plate, membrane);
     ITEMS.register(bus);
     TABS.register(
         "main",
