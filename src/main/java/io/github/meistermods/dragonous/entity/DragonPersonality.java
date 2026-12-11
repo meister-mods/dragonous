@@ -35,4 +35,8 @@ public final class DragonPersonality {
   public int ridingTrust() {
     return 85 - value(Trait.COURAGE) / 10;
   }
+
+  int trustToKeepRider() {
+    return ridingTrust() - value(Trait.LOYALTY) / 5;
+  }
 }

@@ -5,7 +5,10 @@ import io.github.meistermods.dragonous.item.DragonBookMenu;
 import io.github.meistermods.dragonous.item.ModItems;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
 import io.github.meistermods.dragonous.reputation.DragonReputationGameTests;
+import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -18,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -118,11 +122,14 @@ public final class DragonBondGameTests {
           test.assertTrue(
               dragon.getControllingPassenger() == rider,
               "Bonded adult accepted rider for " + species);
-          dragon.hurt(rider.damageSources().playerAttack(rider), 3);
-          dragon.aiStep();
+          for (int hits = 0; hits < 3 && rider.isPassenger(); hits++) {
+            dragon.invulnerableTime = 0;
+            dragon.hurt(rider.damageSources().playerAttack(rider), 3);
+            dragon.aiStep();
+          }
           test.assertTrue(
               !rider.isPassenger() && dragon.trust(rider.getUUID()) < threshold,
-              "Harming the dragon costs trust and ends the ride");
+              "Repeated harm breaks even a loyal dragon's willingness to carry its rider");
         } finally {
           dragon.discard();
           level.removePlayerImmediately(rider, Entity.RemovalReason.DISCARDED);
@@ -177,6 +184,98 @@ public final class DragonBondGameTests {
               level.removePlayerImmediately(observer, Entity.RemovalReason.DISCARDED);
             })
         .thenSucceed();
+  }
+
+  @GameTest(template = "territory")
+  public static void loyaltyChangesWhatHappensAfterTheRiderStrikes(GameTestHelper test) {
+    for (boolean steady : new boolean[] {true, false}) {
+      var dragon = adultWithTemperament(test, steady);
+      var rider = DragonReputationGameTests.player(test.getLevel(), "BondRider");
+      try {
+        int boardingTrust = dragon.getPersonality().ridingTrust();
+        setTrust(dragon, rider, boardingTrust);
+        use(rider, dragon, ItemStack.EMPTY);
+        test.assertTrue(rider.getVehicle() == dragon, "The rider was admitted");
+        dragon.hurt(dragon.damageSources().playerAttack(rider), 3);
+        dragon.aiStep();
+        test.assertTrue(dragon.trust(rider.getUUID()) < boardingTrust, "Both riders lost trust");
+        test.assertTrue(
+            (rider.getVehicle() == dragon) == steady,
+            "Only the loyal mount carries on after this blow");
+        if (steady) {
+          test.assertTrue(
+              dragon.getTarget() != rider, "The dragon does not attack a rider it has accepted");
+          rider.stopRiding();
+          test.assertTrue(
+              dragon.trust(rider.getUUID()) < dragon.getPersonality().ridingTrust(),
+              "A fresh ride still requires full boarding trust");
+        } else {
+          test.assertTrue(
+              rider.hurtMarked && rider.getDeltaMovement().horizontalDistance() > 0.25,
+              "The dismount gives the rider a synchronized sideways impulse");
+        }
+      } finally {
+        dragon.discard();
+        test.getLevel().removePlayerImmediately(rider, Entity.RemovalReason.DISCARDED);
+      }
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "territory")
+  public static void injuryHungerAndDangerDependOnTemperament(GameTestHelper test) {
+    checkDistress(test, dragon -> dragon.setHunger(4), true);
+    checkDistress(test, dragon -> dragon.setHealth(dragon.getMaxHealth() * 0.35F), true);
+    checkDistress(
+        test,
+        dragon -> dragon.hurt(dragon.damageSources().genericKill(), dragon.getMaxHealth() * 0.25F),
+        true);
+    checkDistress(test, dragon -> dragon.setSecondsOnFire(4), true);
+    checkDistress(test, dragon -> dragon.setTicksFrozen(dragon.getTicksRequiredToFreeze()), true);
+    checkDistress(test, dragon -> dragon.setHunger(0), false);
+    test.succeed();
+  }
+
+  private static void checkDistress(
+      GameTestHelper test, Consumer<DragonAnimal> danger, boolean steadyStays) {
+    for (boolean steady : new boolean[] {true, false}) {
+      var dragon = adultWithTemperament(test, steady);
+      var rider = DragonReputationGameTests.player(test.getLevel(), "BondObserver");
+      try {
+        setTrust(dragon, rider, 100);
+        use(rider, dragon, ItemStack.EMPTY);
+        test.assertTrue(rider.getVehicle() == dragon, "Healthy, fed dragon admitted the rider");
+        danger.accept(dragon);
+        dragon.aiStep();
+        test.assertTrue(
+            (rider.getVehicle() == dragon) == (steady && steadyStays),
+            "Distress reaction at health "
+                + dragon.getHealth()
+                + " and hunger "
+                + dragon.getHunger()
+                + " for steady="
+                + steady);
+        test.assertTrue(
+            dragon.trust(rider.getUUID()) == 100,
+            "The rider was not blamed for an external threat");
+      } finally {
+        dragon.discard();
+        test.getLevel().removePlayerImmediately(rider, Entity.RemovalReason.DISCARDED);
+      }
+    }
+  }
+
+  private static DragonAnimal adultWithTemperament(GameTestHelper test, boolean steady) {
+    var dragon = ModAnimals.type(DragonSpecies.DRAKE).create(test.getLevel());
+    // Keep distinct entity UUIDs with repeatable temperaments. Courage/greed/loyalty are
+    // 87/1/95 for the steady dragon and 11/98/16 for the other.
+    long low = UUID.randomUUID().getLeastSignificantBits();
+    dragon.setUUID(new UUID((steady ? 60L : 243L) ^ Long.rotateLeft(low, 17), low));
+    var pos = test.absolutePos(new BlockPos(6, 2, 4));
+    dragon.moveTo(Vec3.atBottomCenterOf(pos));
+    dragon.setNest(pos);
+    test.getLevel().addFreshEntity(dragon);
+    return dragon;
   }
 
   private static void use(ServerPlayer player, DragonAnimal dragon, ItemStack item) {

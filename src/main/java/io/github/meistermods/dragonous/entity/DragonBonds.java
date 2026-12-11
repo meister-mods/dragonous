@@ -7,6 +7,7 @@ import io.github.meistermods.dragonous.reputation.DragonReputation;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -19,6 +20,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,6 +28,7 @@ import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.phys.Vec3;
 
 /** Only the server owns the personal history for this dragon. */
 final class DragonBonds {
@@ -57,15 +60,49 @@ final class DragonBonds {
             Math.max(0, trust(player.getUUID()) - loss), dragon.level().getGameTime() + 1200));
   }
 
-  boolean rejects(ServerPlayer player) {
+  private boolean rejects(ServerPlayer player) {
     return DragonReputation.get(player.server).score(player.getUUID())
             <= DragonAnimal.ATTACK_ON_SIGHT
         || NestEggs.isWanted(dragon, player);
   }
 
-  boolean bonded(Player player) {
-    return dragon.getGrowthStage() == DragonAnimal.ADULT_STAGE
-        && trust(player.getUUID()) >= dragon.getPersonality().ridingTrust();
+  @Nullable
+  private String distress(float healthLost) {
+    var personality = dragon.getPersonality();
+    int courage = personality.value(Trait.COURAGE);
+    float health = dragon.getMaxHealth();
+    if (dragon.getHealth() <= health * (0.50F - 0.003F * courage)
+        || healthLost >= health * (0.12F + 0.0028F * courage)) return "wounded";
+    if (courage < 60
+        && (dragon.isFullyFrozen()
+            || (dragon.isOnFire()
+                && !dragon.fireImmune()
+                && !dragon.hasEffect(MobEffects.FIRE_RESISTANCE)))) return "panic";
+    if (dragon.getHunger() <= 2 + personality.value(Trait.GREED) / 25) return "hungry";
+    return null;
+  }
+
+  void checkRider(float healthLost) {
+    if (!(dragon.getFirstPassenger() instanceof ServerPlayer rider) || !dragon.isAlive()) return;
+    String reason;
+    if (rejects(rider)
+        || dragon.getTarget() == rider
+        || (dragon.getTarget() instanceof ServerPlayer thief && NestEggs.isWanted(dragon, thief))) {
+      reason = "hostile";
+    } else if (dragon.getGrowthStage() < DragonAnimal.ADULT_STAGE
+        || trust(rider.getUUID()) < dragon.getPersonality().trustToKeepRider()) {
+      reason = "trust";
+    } else {
+      reason = distress(healthLost);
+    }
+    if (reason == null) return;
+    rider.stopRiding();
+    if (rider.getVehicle() == dragon) return; // A Forge dismount listener can veto the separation.
+    Vec3 side = Vec3.directionFromRotation(0, dragon.getYRot() + 90);
+    if (side.dot(rider.position().subtract(dragon.position())) < 0) side = side.scale(-1);
+    rider.push(0.4 * side.x, 0.22, 0.4 * side.z);
+    rider.hurtMarked = true;
+    rider.displayClientMessage(Component.translatable("bond.dragonous.buck." + reason), true);
   }
 
   InteractionResult interact(Player user, InteractionHand hand) {
@@ -92,8 +129,10 @@ final class DragonBonds {
         || !dragon.getMainHandItem().isEmpty()) return reply(player, "wary");
     if (empty && !player.isShiftKeyDown()) {
       if (dragon.getGrowthStage() < DragonAnimal.ADULT_STAGE) return reply(player, "young");
-      if (!bonded(player)) return reply(player, "standing");
-      if (dragon.hungryForHunt() || dragon.isLeashed()) return reply(player, "unready");
+      if (trust(player.getUUID()) < dragon.getPersonality().ridingTrust())
+        return reply(player, "standing");
+      if (dragon.hungryForHunt() || dragon.isLeashed() || distress(0) != null)
+        return reply(player, "unready");
       if (!player.startRiding(dragon)) return reply(player, "unready");
       dragon.getNavigation().stop();
       return reply(player, "mounted");

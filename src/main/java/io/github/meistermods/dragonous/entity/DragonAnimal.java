@@ -320,10 +320,7 @@ public class DragonAnimal extends Animal {
       if (!isNoAi()) {
         NestEggs.tickFamily(server, this);
       }
-      if (getFirstPassenger() instanceof ServerPlayer rider
-          && (!bonds.bonded(rider) || bonds.rejects(rider) || getTarget() != null)) {
-        rider.stopRiding();
-      }
+      bonds.checkRider(0);
       if (!isNoAi() && !(getControllingPassenger() instanceof Player)) updateDefense(server);
     }
     super.aiStep();
@@ -474,6 +471,7 @@ public class DragonAnimal extends Animal {
   @Override
   public boolean hurt(DamageSource source, float amount) {
     Vec3 momentum = getDeltaMovement();
+    float healthBefore = getHealth();
     // A mod's damage hook may itself call hurt. Keep each invocation's outcome separate.
     int outerChange = reputationChangeForHit;
     reputationChangeForHit = 0;
@@ -485,26 +483,31 @@ public class DragonAnimal extends Animal {
     } finally {
       reputationChangeForHit = outerChange;
     }
-    if (hurt && source.getEntity() instanceof HamletResident) {
+    if (!hurt) return false;
+    if (source.getEntity() instanceof HamletResident) {
       // A hunter's light bow and close strikes seldom stop a dragon's charge.
       setDeltaMovement(momentum.lerp(getDeltaMovement(), 0.15));
     }
-    if (hurt && source.getEntity() instanceof ServerPlayer attacker) {
+    ServerPlayer attacker = source.getEntity() instanceof ServerPlayer player ? player : null;
+    int score = 0;
+    if (attacker != null) {
       if (reputationChange != 0) bonds.harmedBy(attacker);
-      int score =
-          DragonReputation.get(attacker.server).adjust(attacker.getUUID(), reputationChange);
-      if (score < TOLERATE_ATTACK
-          && isAlive()
-          && !isNoAi()
-          && !returningHome
-          && withinTerritory(position())
-          && withinTerritory(attacker.position())
-          && canDefendAgainst(attacker)) {
-        setTarget(attacker);
-        gazeTicks.clear();
-      }
+      score = DragonReputation.get(attacker.server).adjust(attacker.getUUID(), reputationChange);
     }
-    return hurt;
+    if (getHealth() < healthBefore) bonds.checkRider(healthBefore - getHealth());
+    if (attacker != null
+        && !hasPassenger(attacker)
+        && score < TOLERATE_ATTACK
+        && isAlive()
+        && !isNoAi()
+        && !returningHome
+        && withinTerritory(position())
+        && withinTerritory(attacker.position())
+        && canDefendAgainst(attacker)) {
+      setTarget(attacker);
+      gazeTicks.clear();
+    }
+    return true;
   }
 
   @Override

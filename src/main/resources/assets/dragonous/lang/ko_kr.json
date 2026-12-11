@@ -71,5 +71,10 @@
   "bond.dragonous.greeted": "드래곤이 인사를 받아줍니다",
   "bond.dragonous.fed": "드래곤이 먹이를 받아먹습니다",
   "bond.dragonous.healed": "드래곤의 상처를 치료했습니다",
-  "bond.dragonous.mounted": "드래곤이 등에 태워 줍니다"
+  "bond.dragonous.mounted": "드래곤이 등에 태워 줍니다",
+  "bond.dragonous.buck.trust": "드래곤이 더는 당신을 등에 태우려 하지 않습니다.",
+  "bond.dragonous.buck.wounded": "드래곤이 상처의 고통에 몸부림치며 당신을 떨어뜨렸습니다.",
+  "bond.dragonous.buck.hungry": "굶주린 드래곤이 먹이를 찾아 당신을 떨쳐 냈습니다.",
+  "bond.dragonous.buck.panic": "드래곤이 위험에 놀라 당신을 떨어뜨렸습니다.",
+  "bond.dragonous.buck.hostile": "적대감을 드러낸 드래곤이 당신을 떨쳐 냈습니다."
 }

@@ -58,6 +58,10 @@ At **50 trust**, a dragon tolerates your gaze and excludes you from its prey whi
 
 Use your movement keys to steer and your sneak key to dismount. Drakes walk on land. In open space, look up and move forward to take off on a Dragon or Wyvern. When flying, move forward and look up to climb or down to descend. Sky Dragons use the same flight controls. After dismounting, the dragon resumes its life around its nest.
 
+**A dragon can throw its rider during a trip.** A loyal dragon may keep carrying you even if your trust drops up to 20 points below its boarding threshold. An aggressive dragon loses more trust when struck by its rider. Starting another ride still requires the original threshold.
+
+Less courageous dragons buck sooner after a heavy blow or when badly wounded. A timid dragon can also panic when burning or fully frozen. Greed determines how soon hunger makes it throw you off. Injury from an outside attacker and hunger leave your trust intact. The rider sees the reason for being thrown and can take ordinary fall damage if it happens in flight.
+
 ## Hunger and movement
 
 Dragons have **0–20 food points** and normally spend one per minute while loaded. At 20 food, natural regeneration restores one health point every four seconds when enabled and consumes food faster. Empty food alone causes no starvation damage.
