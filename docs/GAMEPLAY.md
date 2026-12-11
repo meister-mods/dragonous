@@ -16,7 +16,9 @@ The Dragon Wilds (`dragonous:dragon_wilds`) use Overworld terrain and biomes. Wh
 
 ## Around a nest
 
-In newly generated terrain, Drakes occupy open stone burrows and Wyverns nest among branches and leaves. Sky Dragons build wooden shelves that hang from steep cliffs. An ordinary Dragon's breath determines its nest design. Look for a black crater for fire, ice crystals for ice, a crescent of moss for poison, or standing stones capped with crying obsidian for curse.
+Each new chunk in the Dragon Wilds has a 1 in 18 chance to be checked for a nest. A family settles only if the terrain suits its species and there is room for the group.
+
+Drakes occupy open stone burrows and Wyverns nest among branches and leaves. Sky Dragons build wooden shelves that hang from steep cliffs. An ordinary Dragon's breath determines its nest design. Look for a black crater for fire, ice crystals for ice, a crescent of moss for poison, or standing stones capped with crying obsidian for curse.
 
 Dragons usually roam within 24 blocks of their nest. A chase normally ends when the dragon or its target reaches the nest’s 40-block boundary. Creative and spectator players can observe safely.
 
@@ -82,7 +84,9 @@ Use the Creative tab's **Dragon Field Guide** on a dragon to inspect its sex, gr
 
 ## Hamlets and their residents
 
-Small medieval hamlets dot the gentler plains and woodlands of the Dragon Wilds. In an existing world, explore new chunks to find them. Dirt lanes connect a farmhouse, bakery, weaver's cottage, shepherd's cottage and hunters' lodge around a roofed well and a bell. There are two village layouts. Each starts with eight residents, including two bow-carrying hunters.
+Each 32×32-chunk region in the Dragon Wilds has one possible hamlet site. A small medieval hamlet forms if the site is on gentle terrain in a suitable biome, such as plains or woodland. In an existing world, explore new chunks to find one.
+
+Dirt lanes connect a farmhouse, bakery, weaver's cottage, shepherd's cottage and hunters' lodge around a roofed well and a bell. There are two village layouts. Each starts with eight residents, including two bow-carrying hunters.
 
 ![Timber-framed houses and lanes in a naturally generated woodland hamlet](images/hamlet.jpg)
 
