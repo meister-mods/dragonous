@@ -72,7 +72,8 @@ public class DragonAnimal extends Animal {
   private static final EntityDataAccessor<Boolean> FEMALE =
       SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.BOOLEAN);
   private final DragonHunger diet = new DragonHunger(this);
-  private final DragonBonds bonds = new DragonBonds(this);
+  final DragonBonds bonds = new DragonBonds(this);
+  @Nullable final DragonCompanionGoal companion;
   @Nullable private DragonPersonality personality;
   private DragonAppearance appearance = DragonAppearance.DEFAULT;
   private final DragonSpecies species;
@@ -86,6 +87,8 @@ public class DragonAnimal extends Animal {
   DragonAnimal(EntityType<? extends DragonAnimal> type, Level level, DragonSpecies species) {
     super(type, level);
     this.species = species;
+    companion = species.canCarryRider() ? null : new DragonCompanionGoal(this);
+    if (companion != null) goalSelector.addGoal(2, companion);
     if (!level.isClientSide) {
       entityData.set(FEMALE, random.nextBoolean());
       DragonCombatStats.applyStage(this);
@@ -95,6 +98,10 @@ public class DragonAnimal extends Animal {
 
   public DragonSpecies getSpecies() {
     return species;
+  }
+
+  boolean isAccompanying() {
+    return companion != null && companion.active();
   }
 
   public DragonPersonality getPersonality() {
@@ -116,10 +123,17 @@ public class DragonAnimal extends Animal {
     return result == InteractionResult.PASS ? super.mobInteract(player, hand) : result;
   }
 
+  @Override
+  protected boolean canAddPassenger(Entity passenger) {
+    return (!(passenger instanceof Player) || species.canCarryRider())
+        && super.canAddPassenger(passenger);
+  }
+
   @Nullable
   @Override
   public LivingEntity getControllingPassenger() {
-    return getFirstPassenger() instanceof Player rider ? rider : super.getControllingPassenger();
+    if (getFirstPassenger() instanceof Player rider) return species.canCarryRider() ? rider : null;
+    return super.getControllingPassenger();
   }
 
   @Override
@@ -140,7 +154,7 @@ public class DragonAnimal extends Animal {
   }
 
   boolean flyingWithRider() {
-    return species == DragonSpecies.SKY_DRAGON;
+    return false;
   }
 
   @Override
@@ -197,6 +211,7 @@ public class DragonAnimal extends Animal {
     @Override
     public boolean canUse() {
       return getTarget() == null
+          && !isAccompanying()
           && !isLeashed()
           && !getNest().closerToCenterThan(position(), roamRadius());
     }
@@ -313,16 +328,21 @@ public class DragonAnimal extends Animal {
       // Old saves and commands with explicit NBT can skip finalizeSpawn.
       initializeHabitat(server);
       diet.tick(server);
+      var leader = companion == null || isNoAi() ? null : companion.update(server);
+      var home = leader == null ? getNest() : leader.blockPosition();
       // Minecraft temporarily moves the navigation restriction to the holder of a lead.
       if (!isLeashed()
-          && (!getRestrictCenter().equals(nest) || getRestrictRadius() != roamRadius())) {
-        restrictTo(getNest(), roamRadius());
+          && (!getRestrictCenter().equals(home) || getRestrictRadius() != roamRadius())) {
+        restrictTo(home, roamRadius());
       }
       if (!isNoAi()) {
         NestEggs.tickFamily(server, this);
       }
       bonds.checkRider(0);
-      if (!isNoAi() && !(getControllingPassenger() instanceof Player)) updateDefense(server);
+      if (leader != null) {
+        returningHome = false;
+        gazeTicks.clear();
+      } else if (!isNoAi() && !(getControllingPassenger() instanceof Player)) updateDefense(server);
     }
     super.aiStep();
   }
@@ -503,6 +523,7 @@ public class DragonAnimal extends Animal {
     }
     if (healthLost > 0) bonds.checkRider(healthLost);
     if (attacker != null
+        && !isAccompanying()
         && !hasPassenger(attacker)
         && score < TOLERATE_ATTACK
         && isAlive()
@@ -560,6 +581,7 @@ public class DragonAnimal extends Animal {
     tag.putBoolean("Female", isFemale());
     diet.save(tag);
     bonds.save(tag);
+    if (companion != null) companion.save(tag);
     appearance.writeTo(tag);
     if (nest != null) {
       tag.putLong("Nest", nest.asLong());
@@ -575,6 +597,7 @@ public class DragonAnimal extends Animal {
     super.readAdditionalSaveData(tag);
     personality = null;
     bonds.load(tag);
+    if (companion != null) companion.load(tag);
     if (tag.contains("Female", Tag.TAG_BYTE)) entityData.set(FEMALE, tag.getBoolean("Female"));
     diet.load(tag);
     if (tag.contains("Palettes", Tag.TAG_COMPOUND) || tag.contains("Pattern", Tag.TAG_STRING)) {

@@ -1,0 +1,56 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "dragonous:tide_dragon_hide",
+              "conditions": [
+                {
+                  "condition": "minecraft:entity_properties",
+                  "entity": "this",
+                  "predicate": { "nbt": "{Palettes:{back:'tide'}}" }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "dragonous:amber_dragon_hide",
+              "conditions": [
+                {
+                  "condition": "minecraft:entity_properties",
+                  "entity": "this",
+                  "predicate": { "nbt": "{Palettes:{back:'amber'}}" }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "dragonous:jade_dragon_hide",
+              "conditions": [
+                {
+                  "condition": "minecraft:entity_properties",
+                  "entity": "this",
+                  "predicate": { "nbt": "{Palettes:{back:'jade'}}" }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [{ "type": "minecraft:item", "name": "dragonous:dragon_horn" }]
+    },
+    {
+      "rolls": 1,
+      "entries": [{ "type": "minecraft:item", "name": "dragonous:dragon_bone" }]
+    }
+  ]
+}

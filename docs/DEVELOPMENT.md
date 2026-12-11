@@ -45,6 +45,8 @@ Dragon AI uses each player's current score during pursuit and the post-penalty s
 
 Friendly actions run in the dragon's server-side interaction handler. Its entity NBT stores trust and the next eligible game tick per player UUID under `Bonds`. Six temperament scores are reproducible from the dragon UUID. The field guide reads the trust entry for its viewer. Extend the `dragonous:dragon_offerings` item tag to add foods.
 
+Sky Dragons and Wyverns store the invited player’s UUID in the optional entity NBT field `CompanionPlayer`. The server resolves that UUID in the dragon’s current dimension. Movement and combat use the player’s current position and combat events, while `Nest` continues to identify the family’s home.
+
 ## Dragon combat
 
 Combat baselines and stage multipliers live in `DragonCombatStats`. Pass a stage from 1 to 5 to `DragonAnimal.setGrowthStage` on the server to preserve a living dragon's health percentage when changing its stage. The registered attributes synchronize to tracking clients. `dragonous:magic_damage` controls the direct damage of every breath, and the `dragonous:is_magic` damage type tag classifies incoming magic. [Combat reference](DRAGON_COMBAT.md)

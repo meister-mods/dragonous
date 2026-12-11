@@ -1,6 +1,7 @@
 package io.github.meistermods.dragonous.item;
 
 import io.github.meistermods.dragonous.Dragonous;
+import io.github.meistermods.dragonous.entity.DragonPalette;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
 import io.github.meistermods.dragonous.entity.ModAnimals;
 import io.github.meistermods.dragonous.entity.ModResidents;
@@ -43,12 +44,25 @@ public final class ModItems {
         () -> new ForgeSpawnEggItem(type, 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
   }
 
+  private static void registerMaterial(String name) {
+    ITEMS.register(name, () -> new Item(new Item.Properties()));
+  }
+
   public static void register(IEventBus bus) {
     for (var species : DragonSpecies.values()) {
       registerEgg(species.id, () -> ModAnimals.type(species));
     }
     registerEgg("hamlet_resident", ModResidents.RESIDENT);
     registerEgg("hamlet_hunter", ModResidents.HUNTER);
+    for (var palette : DragonPalette.values()) {
+      registerMaterial(palette.id() + "_dragon_hide");
+    }
+    registerMaterial("dragon_horn");
+    registerMaterial("dragon_bone");
+    registerMaterial("drake_bone_plate");
+    registerMaterial("dragon_heart");
+    registerMaterial("wyvern_venom_gland");
+    registerMaterial("sky_dragon_membrane");
     ITEMS.register(bus);
     TABS.register(
         "main",

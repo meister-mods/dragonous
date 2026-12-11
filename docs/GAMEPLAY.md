@@ -8,7 +8,7 @@ Craft a **Wilds Charm** with a compass, an ender pearl and an amethyst shard in 
 
 The charm checks for safe footing within 16 blocks of the destination. If it finds none, as in open ocean, it places **nine dirt blocks in a 3×3 platform** above the surface and lands you in the center. The platform stays in the world for other players to use.
 
-If you have Just Enough Items (JEI) installed, search for `@dragonous` in your inventory. Hover over the charm and press **R** (default) to see its recipe. The **Information** tab explains how to use the charm, spawn eggs, nest eggs and Dragon Field Guide.
+If you have Just Enough Items (JEI) installed, search for `@dragonous` in your inventory. Hover over the charm and press **R** (default) to see its recipe. The **Information** tab explains how to use the charm, spawn eggs, nest eggs and Dragon Field Guide. Look up a dropped material there to see which dragons provide it.
 
 The Dragon Wilds (`dragonous:dragon_wilds`) use Overworld terrain and biomes. When new land generates, groups of two to four dragons of the same species can settle on dry ground. Each group remembers a spot as the center of its territory. The adults share a base color and a back color, with individual differences in the markings. Stripes and spots follow the flanks and upper legs. The wings draw from the same colors. Horns and claws keep their ivory color all the way to the edge of the skin.
 
@@ -46,7 +46,7 @@ Wounding a surviving dragon costs **2 points**. The killing blow costs **10 poin
 
 ## Befriending a dragon
 
-Affinity is shared across dragons. **Trust (0–100)** belongs to one dragon and one player. Use a dragon with both hands empty to see your trust, its riding threshold and your global affinity. The Creative Dragon Field Guide has a **Bonds** page with its six personality traits.
+Affinity is shared across dragons. **Trust (0–100)** belongs to one dragon and one player. Use a dragon with both hands empty to see your trust, your global affinity and the trust required to ride or travel together. The Creative Dragon Field Guide has a **Bonds** page with its six personality traits.
 
 | Action | How it works | Global affinity | Personal trust |
 | --- | --- | --- | --- |
@@ -56,9 +56,13 @@ Affinity is shared across dragons. **Trust (0–100)** belongs to one dragon and
 
 Sociability determines a **15–30 second** interval between successful interactions for the same pair. A full or healthy dragon leaves an unneeded item in your hand. Harming it costs more trust with higher aggression and less with higher loyalty, and it takes a minute before it will accept care from you again. Hungry dragons can take food even from a player with a bad reputation. A family with an outstanding egg theft refuses the thief's offerings until the grudge clears.
 
-At **50 trust**, a dragon tolerates your gaze and excludes you from its prey while your affinity is above −30. A **stage-five adult** allows one rider once trust reaches **75–85**, depending on courage. Use it with both hands empty while standing. Wait until it is calm, above 6 hunger, free of its lead and finished carrying any egg. Multiple players can earn a bond with the same dragon independently.
+At **50 trust**, a dragon tolerates your gaze and excludes you from its prey while your affinity is above −30. **From stage 4**, an ordinary Dragon or Drake can carry one rider, and a **Sky Dragon or Wyvern can accompany one player**. Once trust reaches **75–85**, depending on courage, stand and right-click the dragon with both hands empty. Wait until it is calm, above 6 hunger, free of its lead and finished carrying any egg. Multiple players can earn a bond with the same dragon independently.
 
-Use your movement keys to steer and your sneak key to dismount. Drakes walk on land. In open space, look up and move forward to take off on a Dragon or Wyvern. When flying, move forward and look up to climb or down to descend. Sky Dragons use the same flight controls. After dismounting, the dragon resumes its life around its nest.
+A companion follows you beyond its nesting territory. In a fight it helps against a creature you hit or one that hurts you, within 24 blocks of you. It spares you, your pets and companions, its nestmates and your teammates. Against other players it respects the server’s PvP rules and the dragon’s affinity protections.
+
+Stand and right-click again with empty hands to send your companion home, even during combat. Hunger, distress, a broken bond or a blow from you can also end the trip. When you log out or leave the dimension, the dragon resumes life at its original nest. It remembers your invitation and can resume following when you return to its dimension and the dragon is loaded.
+
+Use your movement keys to steer and your sneak key to dismount. Drakes walk on land. When riding an ordinary Dragon in open space, look up and move forward to take off. In flight, move forward and look up to climb or down to descend. After you dismount, the dragon resumes its life around its nest.
 
 **A dragon can throw its rider during a trip.** A loyal dragon may keep carrying you even if your trust drops up to 20 points below its boarding threshold. An aggressive dragon loses more trust when struck by its rider. Starting another ride still requires the original threshold.
 
@@ -73,6 +77,17 @@ Dragons have **0–20 food points** and normally spend one per minute while load
 At **6 food or less**, a dragon can roam 48 blocks from its nest, spot prey within 24 blocks and pursue it within 64 blocks of home. It can hunt other creatures and survival players with affinity below +50. A dragon is eligible prey only if it belongs to **another nest and is at least two growth stages younger**. Killing its prey restores the hunter to 20 food.
 
 Dragons and Wyverns walk on land, take off in open spaces to patrol or pursue elevated targets, then land and resume walking. Sky Dragons fly and Drakes travel on the ground.
+
+## Dragon drops
+
+All four species drop one **Dragon Hide**, one **Dragon Horn** and one **Dragon Bone** on death. The hide takes its **Tide, Amber or Jade** palette from the dragon’s back. Hides of the same color stack together. Each species also drops one of its own materials.
+
+| Species | Additional drop |
+| --- | --- |
+| Dragon | Dragon Heart |
+| Drake | Drake Bone Plate |
+| Wyvern | Wyvern Venom Gland |
+| Sky Dragon | Sky Dragon Membrane |
 
 ## Nest eggs and the Dragon Field Guide
 

@@ -34,6 +34,7 @@ import net.minecraft.world.phys.Vec3;
 final class DragonBonds {
   private record Memory(int trust, long nextCare) {}
 
+  private static final int MIN_PARTNER_STAGE = 4;
   private static final Memory STRANGER = new Memory(0, 0);
   private static final TagKey<Item> FOOD =
       TagKey.create(
@@ -51,6 +52,10 @@ final class DragonBonds {
   }
 
   void harmedBy(ServerPlayer player) {
+    if (dragon.companion != null && dragon.companion.follows(player.getUUID())) {
+      dragon.companion.dismiss();
+      player.displayClientMessage(Component.translatable("bond.dragonous.follow_end"), true);
+    }
     var temperament = dragon.getPersonality();
     int loss =
         16 + temperament.value(Trait.AGGRESSION) / 10 - temperament.value(Trait.LOYALTY) / 20;
@@ -64,6 +69,17 @@ final class DragonBonds {
     return DragonReputation.get(player.server).score(player.getUUID())
             <= DragonAnimal.ATTACK_ON_SIGHT
         || NestEggs.isWanted(dragon, player);
+  }
+
+  boolean canKeepFollowing(ServerPlayer player) {
+    return dragon.getGrowthStage() >= MIN_PARTNER_STAGE
+        && !rejects(player)
+        && trust(player.getUUID()) >= dragon.getPersonality().trustToKeepRider()
+        && !dragon.hungryForHunt()
+        && !dragon.isLeashed()
+        && !dragon.isPassenger()
+        && dragon.getMainHandItem().isEmpty()
+        && distress() == null;
   }
 
   @Nullable
@@ -83,12 +99,17 @@ final class DragonBonds {
 
   void checkRider(float healthLost) {
     if (!(dragon.getFirstPassenger() instanceof ServerPlayer rider) || !dragon.isAlive()) return;
+    if (!dragon.getSpecies().canCarryRider()) {
+      rider.stopRiding();
+      if (rider.getVehicle() != dragon) reply(rider, "unrideable");
+      return;
+    }
     String reason;
     if (rejects(rider)
         || dragon.getTarget() == rider
         || (dragon.getTarget() instanceof ServerPlayer thief && NestEggs.isWanted(dragon, thief))) {
       reason = "hostile";
-    } else if (dragon.getGrowthStage() < DragonAnimal.ADULT_STAGE
+    } else if (dragon.getGrowthStage() < MIN_PARTNER_STAGE
         || trust(rider.getUUID()) < dragon.getPersonality().trustToKeepRider()) {
       reason = "trust";
     } else {
@@ -122,6 +143,13 @@ final class DragonBonds {
     if (!(user instanceof ServerPlayer player)) return InteractionResult.SUCCESS;
     if (!player.isAlive() || player.isSpectator() || !player.canReach(dragon, 0))
       return InteractionResult.PASS;
+    var companion = dragon.companion;
+    boolean request = empty && !player.isShiftKeyDown();
+    if (request && companion != null && companion.assigned()) {
+      if (!companion.follows(player.getUUID())) return reply(player, "following_other");
+      companion.dismiss();
+      return reply(player, "follow_end");
+    }
     // A hungry animal may take a peace offering even from a disliked player. Egg theft takes
     // priority.
     if (NestEggs.isWanted(dragon, player)
@@ -131,12 +159,20 @@ final class DragonBonds {
                 || dragon.getTarget() != null))
         || dragon.isVehicle()
         || !dragon.getMainHandItem().isEmpty()) return reply(player, "wary");
-    if (empty && !player.isShiftKeyDown()) {
-      if (dragon.getGrowthStage() < DragonAnimal.ADULT_STAGE) return reply(player, "young");
+    if (request) {
+      if (dragon.getGrowthStage() < MIN_PARTNER_STAGE)
+        return reply(player, companion == null ? "young" : "follow_young");
       if (trust(player.getUUID()) < dragon.getPersonality().ridingTrust())
         return reply(player, "standing");
-      if (dragon.hungryForHunt() || dragon.isLeashed() || distress() != null)
-        return reply(player, "unready");
+      if (dragon.hungryForHunt()
+          || dragon.isLeashed()
+          || dragon.isPassenger()
+          || distress() != null)
+        return reply(player, companion == null ? "unready" : "follow_unready");
+      if (companion != null) {
+        companion.invite(player);
+        return reply(player, "following");
+      }
       if (!player.startRiding(dragon)) return reply(player, "unready");
       dragon.getNavigation().stop();
       return reply(player, "mounted");
@@ -194,7 +230,9 @@ final class DragonBonds {
   private InteractionResult reply(ServerPlayer player, String key) {
     player.displayClientMessage(
         Component.translatable(
-            "bond.dragonous.feedback",
+            dragon.getSpecies().canCarryRider()
+                ? "bond.dragonous.feedback"
+                : "bond.dragonous.feedback_companion",
             Component.translatable("bond.dragonous." + key),
             trust(player.getUUID()),
             dragon.getPersonality().ridingTrust(),

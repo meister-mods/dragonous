@@ -45,6 +45,8 @@ DragonReputation.get(server).adjust(player.getUUID(), reward);
 
 우호 행동은 서버의 드래곤 상호작용 경로에서 처리합니다. 드래곤 엔티티의 `Bonds` NBT는 플레이어 UUID별 신뢰와 다음 교감 가능 월드 틱을 저장합니다. 여섯 성격 수치는 같은 드래곤 UUID에서 재현됩니다. 도감의 신뢰 슬롯은 열람자 UUID로 채웁니다. 먹이 목록은 아이템 태그 `dragonous:dragon_offerings`로 확장할 수 있습니다.
 
+하늘드래곤과 와이번은 동행을 요청한 플레이어의 UUID를 개체 NBT의 선택 필드 `CompanionPlayer`에 저장합니다. 서버는 드래곤이 있는 차원에서 해당 UUID를 조회해 플레이어의 현재 위치와 전투 기록을 따라갑니다. `Nest`는 가족의 원래 둥지 좌표를 유지합니다.
+
 ## 드래곤 전투
 
 종별 기준값과 성장 단계 배율은 `DragonCombatStats`에서 관리합니다. 서버에서 `DragonAnimal.setGrowthStage`에 1~5를 전달하면 남은 체력의 비율을 보존하면서 단계를 변경합니다. 등록된 능력치는 이 개체를 보고 있는 클라이언트에도 동기화됩니다. 모든 브레스의 직접 피해는 `dragonous:magic_damage`를 읽으며, 받는 마법 피해의 분류는 `dragonous:is_magic` 피해 유형 태그를 사용합니다. [전투 기준표](DRAGON_COMBAT.kr.md)

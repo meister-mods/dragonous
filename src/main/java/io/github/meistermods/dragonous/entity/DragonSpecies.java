@@ -26,4 +26,8 @@ public enum DragonSpecies {
   EntityDimensions dimensions(int stage) {
     return dimensions[stage - 1];
   }
+
+  boolean canCarryRider() {
+    return this == DRAGON || this == DRAKE;
+  }
 }

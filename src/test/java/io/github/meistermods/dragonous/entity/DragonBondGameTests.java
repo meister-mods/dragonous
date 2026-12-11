@@ -12,7 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -93,15 +93,16 @@ public final class DragonBondGameTests {
   }
 
   @GameTest(template = "territory")
-  public static void trustUnlocksOneAdultAndCanBeLost(GameTestHelper test) {
+  public static void trustUnlocksRidingFromStageFourAndCanBeLost(GameTestHelper test) {
     var level = test.getLevel();
     var stranger = DragonReputationGameTests.player(level, "Visitor");
     DragonReputation.get(level.getServer()).adjust(stranger.getUUID(), 100);
     try {
-      for (var species : DragonSpecies.values()) {
+      for (var species : new DragonSpecies[] {DragonSpecies.DRAGON, DragonSpecies.DRAKE}) {
         var rider = DragonReputationGameTests.player(level, "Rider" + species.ordinal());
         var dragon = test.spawn(ModAnimals.type(species), 7, 2, 4);
         try {
+          dragon.setGrowthStage(4);
           int threshold = dragon.getPersonality().ridingTrust();
           setTrust(dragon, rider, threshold - 1);
           use(rider, dragon, ItemStack.EMPTY);
@@ -111,21 +112,27 @@ public final class DragonBondGameTests {
           rider.setShiftKeyDown(false);
           test.assertTrue(
               dragon.trust(rider.getUUID()) >= threshold, "A real greeting crosses the threshold");
-          dragon.setGrowthStage(4);
+          dragon.setGrowthStage(3);
           use(rider, dragon, ItemStack.EMPTY);
-          test.assertFalse(rider.isPassenger(), "Juveniles refuse");
-          dragon.setGrowthStage(5);
+          test.assertFalse(rider.isPassenger(), "Stage three refuses even a trusted rider");
+          dragon.setGrowthStage(4);
           dragon.setHunger(4);
           use(rider, dragon, ItemStack.EMPTY);
-          test.assertFalse(rider.isPassenger(), "Hungry adults refuse");
+          test.assertFalse(rider.isPassenger(), "Hungry dragons refuse at stage four");
           dragon.setHunger(20);
           use(stranger, dragon, ItemStack.EMPTY);
           test.assertFalse(
               stranger.isPassenger(), "High global fame does not unlock another player's mount");
           use(rider, dragon, ItemStack.EMPTY);
+          dragon.aiStep();
           test.assertTrue(
               dragon.getControllingPassenger() == rider,
-              "Bonded adult accepted rider for " + species);
+              "Stage four keeps its rider for " + species);
+          dragon.setGrowthStage(5);
+          dragon.aiStep();
+          test.assertTrue(
+              dragon.getControllingPassenger() == rider,
+              "The rider stays seated through growth to stage five for " + species);
           for (int hits = 0; hits < 3 && rider.isPassenger(); hits++) {
             dragon.invulnerableTime = 0;
             dragon.hurt(rider.damageSources().playerAttack(rider), 3);
@@ -141,6 +148,35 @@ public final class DragonBondGameTests {
       }
     } finally {
       level.removePlayerImmediately(stranger, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "territory")
+  public static void skyDragonsAndWyvernsRefuseRiders(GameTestHelper test) {
+    var level = test.getLevel();
+    var rider = DragonReputationGameTests.player(level, "Grounded");
+    try {
+      DragonReputation.get(level.getServer()).adjust(rider.getUUID(), 100);
+      for (var species : new DragonSpecies[] {DragonSpecies.SKY_DRAGON, DragonSpecies.WYVERN}) {
+        var dragon = test.spawn(ModAnimals.type(species), 7, 2, 4);
+        setTrust(dragon, rider, 100);
+        for (int stage : new int[] {4, 5}) {
+          dragon.setGrowthStage(stage);
+          use(rider, dragon, ItemStack.EMPTY);
+          test.assertFalse(
+              rider.isPassenger(), species + " refuses a fully trusted rider at stage " + stage);
+        }
+        test.assertFalse(rider.startRiding(dragon), "Ordinary mounting is blocked");
+        test.assertTrue(
+            rider.startRiding(dragon, true), "Restore a passenger as when loading a save");
+        test.assertTrue(dragon.getControllingPassenger() == null, "A restored rider cannot steer");
+        dragon.aiStep();
+        test.assertFalse(rider.isPassenger(), "The server dismounts the restored passenger");
+        dragon.discard();
+      }
+    } finally {
+      level.removePlayerImmediately(rider, Entity.RemovalReason.DISCARDED);
     }
     test.succeed();
   }
@@ -378,19 +414,21 @@ public final class DragonBondGameTests {
     test.succeed();
   }
 
-  private static void use(ServerPlayer player, DragonAnimal dragon, ItemStack item) {
+  static void use(ServerPlayer player, DragonAnimal dragon, ItemStack item) {
     player.setPos(dragon.getX() + 1, dragon.getY(), dragon.getZ());
     player.setItemInHand(InteractionHand.MAIN_HAND, item);
     player.interactOn(dragon, InteractionHand.MAIN_HAND);
   }
 
-  private static void setTrust(DragonAnimal dragon, ServerPlayer player, int value) {
+  static void setTrust(DragonAnimal dragon, ServerPlayer player, int value) {
     var tag = new CompoundTag();
     dragon.addAdditionalSaveData(tag);
     var entry = new CompoundTag();
     entry.putUUID("Player", player.getUUID());
     entry.putInt("Trust", value);
-    var entries = new ListTag();
+    var entries = tag.getList("Bonds", Tag.TAG_COMPOUND);
+    entries.removeIf(
+        existing -> ((CompoundTag) existing).getUUID("Player").equals(player.getUUID()));
     entries.add(entry);
     tag.put("Bonds", entries);
     dragon.readAdditionalSaveData(tag);

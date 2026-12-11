@@ -123,6 +123,12 @@ final class WingedDragon extends DragonAnimal {
     setDeltaMovement(getDeltaMovement().add(0, 0.27, 0));
   }
 
+  void takeOffToFollow(Player player) {
+    if (!inFlight()
+        && (player.getY() > getY() + 2.5 || distanceToSqr(player) > 12 * 12)
+        && canLaunch()) launch();
+  }
+
   @Override
   public float flightBlend(float partialTick) {
     return Mth.lerp(partialTick, previousWingPose, wingPose);
@@ -200,13 +206,14 @@ final class WingedDragon extends DragonAnimal {
     @Override
     public boolean canUse() {
       return !isVehicle()
+          && !isAccompanying()
           && getTarget() == null
           && (inFlight() || (groundedTicks == 0 && canLaunch()));
     }
 
     @Override
     public boolean canContinueToUse() {
-      return !isVehicle() && getTarget() == null && inFlight();
+      return !isVehicle() && !isAccompanying() && getTarget() == null && inFlight();
     }
 
     @Override
