@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "dragonous:item/drake_plate_shield"
+  },
+  "overrides": [
+    {"predicate": {"dragonous:blocking": 1}, "model": "dragonous:item/drake_plate_shield_blocking"}
+  ]
+}

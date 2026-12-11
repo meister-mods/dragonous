@@ -76,7 +76,7 @@ public class DragonAnimal extends Animal {
       SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.BOOLEAN);
   private final DragonHunger diet = new DragonHunger(this);
   final DragonBonds bonds = new DragonBonds(this);
-  @Nullable final DragonCompanionGoal companion;
+  final DragonCompanionGoal companion;
   @Nullable private DragonPersonality personality;
   @Nullable private DragonCombatTraits combatTraits;
   private final DragonFamilyMemory family = new DragonFamilyMemory();
@@ -92,8 +92,8 @@ public class DragonAnimal extends Animal {
   DragonAnimal(EntityType<? extends DragonAnimal> type, Level level, DragonSpecies species) {
     super(type, level);
     this.species = species;
-    companion = species.canCarryRider() ? null : new DragonCompanionGoal(this);
-    if (companion != null) goalSelector.addGoal(2, companion);
+    companion = new DragonCompanionGoal(this);
+    goalSelector.addGoal(2, companion);
     if (!level.isClientSide) {
       entityData.set(FEMALE, random.nextBoolean());
       DragonCombatStats.applyStage(this);
@@ -106,7 +106,25 @@ public class DragonAnimal extends Animal {
   }
 
   boolean isAccompanying() {
-    return companion != null && companion.active();
+    return companion.active();
+  }
+
+  public boolean giveOrder(ServerPlayer player, DragonOrder order) {
+    return bonds.order(player, order);
+  }
+
+  public boolean canSettleWith(ServerPlayer player) {
+    return companion.follows(player.getUUID())
+        && bonds.canKeepFollowing(player)
+        && trust(player.getUUID()) >= getPersonality().ridingTrust()
+        && getTarget() == null;
+  }
+
+  public void settleAt(ServerPlayer player, BlockPos center) {
+    if (!canSettleWith(player)) return;
+    family.leavingNest(player.serverLevel(), this);
+    setNest(center);
+    companion.command(player, DragonOrder.RETURN);
   }
 
   public DragonPersonality getPersonality() {
@@ -303,6 +321,12 @@ public class DragonAnimal extends Animal {
     return entityData.get(GROWTH_STAGE);
   }
 
+  int growthPercent() {
+    return getGrowthStage() == ADULT_STAGE
+        ? 100
+        : 100 * stageTicks / GROWTH_INTERVAL_TICKS[getGrowthStage() - 1];
+  }
+
   public void setGrowthStage(int stage) {
     entityData.set(GROWTH_STAGE, Mth.clamp(stage, 1, ADULT_STAGE));
   }
@@ -355,12 +379,15 @@ public class DragonAnimal extends Animal {
       // Old saves and commands with explicit NBT can skip finalizeSpawn.
       initializeHabitat(server);
       int stage = getGrowthStage();
-      if (stage < ADULT_STAGE && ++stageTicks >= GROWTH_INTERVAL_TICKS[stage - 1]) {
+      if (stage < ADULT_STAGE
+          && getHunger() > 0
+          && (!diet.isHungry() || (tickCount & 1) == 0)
+          && ++stageTicks >= GROWTH_INTERVAL_TICKS[stage - 1]) {
         setGrowthStage(stage + 1);
       }
       diet.tick(server);
-      var leader = companion == null || isNoAi() ? null : companion.update(server);
-      var home = leader == null ? getNest() : leader.blockPosition();
+      if (!isNoAi()) companion.update(server);
+      var home = companion.active() ? companion.destination() : getNest();
       // Minecraft temporarily moves the navigation restriction to the holder of a lead.
       if (!isLeashed()
           && (!getRestrictCenter().equals(home) || getRestrictRadius() != roamRadius())) {
@@ -370,7 +397,7 @@ public class DragonAnimal extends Animal {
         NestEggs.tickFamily(server, this);
       }
       bonds.checkRider(0);
-      if (leader != null) {
+      if (companion.active()) {
         returningHome = false;
         gazeTicks.clear();
       } else if (!isNoAi() && !(getControllingPassenger() instanceof Player)) updateDefense(server);
@@ -617,7 +644,7 @@ public class DragonAnimal extends Animal {
     family.save(tag);
     diet.save(tag);
     bonds.save(tag);
-    if (companion != null) companion.save(tag);
+    companion.save(tag);
     appearance.writeTo(tag);
     if (nest != null) {
       tag.putLong("Nest", nest.asLong());
@@ -643,7 +670,7 @@ public class DragonAnimal extends Animal {
     personality = DragonPersonality.read(tag);
     family.load(tag);
     bonds.load(tag);
-    if (companion != null) companion.load(tag);
+    companion.load(tag);
     if (tag.contains("Female", Tag.TAG_BYTE)) entityData.set(FEMALE, tag.getBoolean("Female"));
     diet.load(tag);
     if (tag.contains("Palettes", Tag.TAG_COMPOUND) || tag.contains("Pattern", Tag.TAG_STRING)) {

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PHP",
+    "PBP",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "dragonous:drake_bone_plate"
+    },
+    "H": {
+      "tag": "dragonous:dragon_hides"
+    },
+    "B": {
+      "item": "dragonous:dragon_bone"
+    }
+  },
+  "result": {
+    "item": "dragonous:drake_plate_shield"
+  }
+}

@@ -52,7 +52,7 @@ final class DragonBonds {
   }
 
   void harmedBy(ServerPlayer player) {
-    if (dragon.companion != null && dragon.companion.follows(player.getUUID())) {
+    if (dragon.companion.follows(player.getUUID())) {
       dragon.companion.dismiss();
       player.displayClientMessage(Component.translatable("bond.dragonous.follow_end"), true);
     }
@@ -75,11 +75,41 @@ final class DragonBonds {
     return dragon.getGrowthStage() >= MIN_PARTNER_STAGE
         && !rejects(player)
         && trust(player.getUUID()) >= dragon.getPersonality().trustToKeepRider()
-        && !dragon.hungryForHunt()
+        && fitForOrders();
+  }
+
+  boolean fitForOrders() {
+    return !dragon.hungryForHunt()
+        && !dragon.isVehicle()
         && !dragon.isLeashed()
         && !dragon.isPassenger()
         && dragon.getMainHandItem().isEmpty()
         && distress() == null;
+  }
+
+  boolean order(ServerPlayer player, DragonOrder order) {
+    if (!player.isAlive()
+        || player.isSpectator()
+        || !dragon.isAlive()
+        || player.level() != dragon.level()
+        || !player.canReach(dragon, 0)) return false;
+    var companion = dragon.companion;
+    if (companion.assigned() && !companion.follows(player.getUUID())) {
+      reply(player, "following_other");
+      return false;
+    }
+    if (!canKeepFollowing(player)
+        || (!companion.assigned()
+            && (dragon.getTarget() != null
+                || trust(player.getUUID()) < dragon.getPersonality().ridingTrust()))) {
+      reply(player, "follow_unready");
+      return false;
+    }
+    companion.command(player, order);
+    player.displayClientMessage(
+        Component.translatable("order.dragonous.accepted", dragon.getDisplayName(), order.label()),
+        true);
+    return true;
   }
 
   @Nullable
@@ -145,7 +175,7 @@ final class DragonBonds {
       return InteractionResult.PASS;
     var companion = dragon.companion;
     boolean request = empty && !player.isShiftKeyDown();
-    if (request && companion != null && companion.assigned()) {
+    if (request && companion.assigned()) {
       if (!companion.follows(player.getUUID())) return reply(player, "following_other");
       companion.dismiss();
       return reply(player, "follow_end");
@@ -161,16 +191,16 @@ final class DragonBonds {
         || !dragon.getMainHandItem().isEmpty()) return reply(player, "wary");
     if (request) {
       if (dragon.getGrowthStage() < MIN_PARTNER_STAGE)
-        return reply(player, companion == null ? "young" : "follow_young");
+        return reply(player, dragon.getSpecies().canCarryRider() ? "young" : "follow_young");
       if (trust(player.getUUID()) < dragon.getPersonality().ridingTrust())
         return reply(player, "standing");
       if (dragon.hungryForHunt()
           || dragon.isLeashed()
           || dragon.isPassenger()
           || distress() != null)
-        return reply(player, companion == null ? "unready" : "follow_unready");
-      if (companion != null) {
-        companion.invite(player);
+        return reply(player, dragon.getSpecies().canCarryRider() ? "unready" : "follow_unready");
+      if (!dragon.getSpecies().canCarryRider()) {
+        companion.command(player, DragonOrder.GUARD);
         return reply(player, "following");
       }
       if (!player.startRiding(dragon)) return reply(player, "unready");
@@ -180,13 +210,24 @@ final class DragonBonds {
     var id = player.getUUID();
     var now = dragon.level().getGameTime();
     if (players.getOrDefault(id, STRANGER).nextCare() > now) return reply(player, "wait");
+    if (feeding
+        && held.is(Items.COOKED_BEEF)
+        && player.isShiftKeyDown()
+        && dragon.getGrowthStage() == DragonAnimal.ADULT_STAGE
+        && dragon.getHunger() >= 14
+        && trust(id) >= dragon.getPersonality().ridingTrust()
+        && !rejects(player)) {
+      if (!NestEggs.breedWithCare(player, dragon)) return reply(player, "breed_unready");
+      if (!player.getAbilities().instabuild) held.shrink(1);
+      return reply(player, "clutch");
+    }
     var temperament = dragon.getPersonality();
     int gain;
     int fame;
     String response;
     if (feeding) {
       if (dragon.getHunger() >= DragonAnimal.MAX_HUNGER) return reply(player, "full");
-      dragon.setHunger(dragon.getHunger() + 4);
+      dragon.setHunger(dragon.getHunger() + 9 - dragon.getGrowthStage());
       if (!player.getAbilities().instabuild) held.shrink(1);
       gain = 5 + temperament.value(Trait.GREED) / 20;
       fame = 2;
@@ -228,7 +269,7 @@ final class DragonBonds {
   }
 
   private InteractionResult reply(ServerPlayer player, String key) {
-    player.displayClientMessage(
+    var message =
         Component.translatable(
             dragon.getSpecies().canCarryRider()
                 ? "bond.dragonous.feedback"
@@ -236,8 +277,15 @@ final class DragonBonds {
             Component.translatable("bond.dragonous." + key),
             trust(player.getUUID()),
             dragon.getPersonality().ridingTrust(),
-            DragonReputation.get(player.server).score(player.getUUID())),
-        true);
+            DragonReputation.get(player.server).score(player.getUUID()));
+    if (dragon.getGrowthStage() < DragonAnimal.ADULT_STAGE)
+      message.append(
+          Component.translatable(
+              "bond.dragonous.growth_status",
+              dragon.getGrowthStage(),
+              dragon.growthPercent(),
+              dragon.getHunger()));
+    player.displayClientMessage(message, true);
     return InteractionResult.CONSUME;
   }
 

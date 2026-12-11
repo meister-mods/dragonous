@@ -7,6 +7,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,10 +17,12 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.phys.Vec3;
 
-/** Tracks one player's invitation. Only the UUID survives an unload, never an old fight. */
+/** Saves one player's order and waiting place. Combat targets are transient. */
 final class DragonCompanionGoal extends Goal {
   private final DragonAnimal dragon;
   @Nullable private UUID leaderId;
+  private DragonOrder order = DragonOrder.GUARD;
+  @Nullable private BlockPos post;
   @Nullable private ServerPlayer leader;
   @Nullable private LivingEntity opponent;
   private int lastAttack;
@@ -41,10 +44,20 @@ final class DragonCompanionGoal extends Goal {
   }
 
   boolean active() {
-    return leader != null;
+    return leader != null
+        || assigned() && (order == DragonOrder.STAY || order == DragonOrder.RETURN);
   }
 
-  void invite(ServerPlayer player) {
+  BlockPos destination() {
+    if (order == DragonOrder.STAY && post != null) return post;
+    if (order == DragonOrder.RETURN || leader == null) return dragon.getNest();
+    return leader.blockPosition();
+  }
+
+  void command(ServerPlayer player, DragonOrder next) {
+    suspend();
+    order = next;
+    post = next == DragonOrder.STAY ? dragon.blockPosition() : null;
     leaderId = player.getUUID();
     join(player);
   }
@@ -57,25 +70,27 @@ final class DragonCompanionGoal extends Goal {
   }
 
   private void suspend() {
-    if (leader != null) {
+    if (active()) {
       if (dragon.getTarget() == opponent) dragon.setTarget(null);
       dragon.getNavigation().stop();
     }
     leader = null;
     opponent = null;
+    flightDestination = null;
   }
 
   void dismiss() {
     suspend();
     leaderId = null;
+    post = null;
   }
 
-  @Nullable
-  ServerPlayer update(ServerLevel level) {
-    if (leaderId == null) return null;
+  void update(ServerLevel level) {
+    if (leaderId == null) return;
     if (!(level.getEntity(leaderId) instanceof ServerPlayer player)) {
-      suspend();
-      return null;
+      if (leader != null) suspend();
+      if (!dragon.bonds.fitForOrders() || NestEggs.findThief(level, dragon) != null) dismiss();
+      return;
     }
     if (!player.isAlive()
         || player.isSpectator()
@@ -83,9 +98,13 @@ final class DragonCompanionGoal extends Goal {
         || NestEggs.findThief(level, dragon) != null) {
       dismiss();
       player.displayClientMessage(Component.translatable("bond.dragonous.follow_end"), true);
-      return null;
+      return;
     }
     if (leader != player) join(player);
+    if (order != DragonOrder.GUARD) {
+      dragon.setTarget(null);
+      return;
+    }
     LivingEntity next = null;
     if (lastInjury != player.getLastHurtByMobTimestamp()) {
       lastInjury = player.getLastHurtByMobTimestamp();
@@ -101,7 +120,6 @@ final class DragonCompanionGoal extends Goal {
       dragon.setTarget(opponent);
       dragon.getNavigation().stop();
     }
-    return player;
   }
 
   private boolean canAssist(ServerPlayer player, @Nullable LivingEntity target) {
@@ -121,8 +139,8 @@ final class DragonCompanionGoal extends Goal {
     if (target instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID()))
       return false;
     if (target instanceof DragonAnimal other
-        && (dragon.getNest().equals(other.getNest())
-            || other.companion != null && other.companion.follows(player.getUUID()))) return false;
+        && (dragon.getNest().equals(other.getNest()) || other.companion.follows(player.getUUID())))
+      return false;
     if (target instanceof ServerPlayer other)
       return dragon.canDefendAgainst(other)
           && player.canHarmPlayer(other)
@@ -133,7 +151,7 @@ final class DragonCompanionGoal extends Goal {
 
   @Override
   public boolean canUse() {
-    return leader != null && dragon.getTarget() == null;
+    return active() && dragon.getTarget() == null;
   }
 
   @Override
@@ -149,15 +167,18 @@ final class DragonCompanionGoal extends Goal {
 
   @Override
   public void tick() {
-    if (leader == null) return;
-    if (dragon.distanceToSqr(leader) <= 3 * 3) {
+    if (!active()) return;
+    boolean traveling = order == DragonOrder.FOLLOW || order == DragonOrder.GUARD;
+    Vec3 goal = traveling ? leader.position() : Vec3.atBottomCenterOf(destination());
+    if (dragon.position().distanceToSqr(goal) <= (traveling ? 9 : 2.25)) {
       dragon.getNavigation().stop();
       flightDestination = null;
+      if (order == DragonOrder.RETURN) dismiss();
       return;
     }
     if (dragon.tickCount >= nextPath) {
       nextPath = dragon.tickCount + 10;
-      planRoute(leader);
+      planRoute(goal, traveling);
     }
     if (flightDestination != null && dragon.getNavigation() instanceof FlyingPathNavigation) {
       dragon
@@ -166,12 +187,12 @@ final class DragonCompanionGoal extends Goal {
     }
   }
 
-  private void planRoute(ServerPlayer player) {
+  private void planRoute(Vec3 goal, boolean traveling) {
     flightDestination = null;
-    if (dragon instanceof WingedDragon wyvern) wyvern.takeOffToFollow(player);
+    if (dragon instanceof WingedDragon winged) winged.takeOffToFollow(goal);
     var navigation = dragon.getNavigation();
     boolean flying = navigation instanceof FlyingPathNavigation;
-    Vec3 destination = player.position().add(0, flying ? 2 : 0, 0);
+    Vec3 destination = goal.add(0, traveling && flying ? 2 : 0, 0);
     var delta = destination.subtract(dragon.position());
     if (delta.lengthSqr() > 16 * 16) delta = delta.normalize().scale(16);
     destination = dragon.position().add(delta);
@@ -195,11 +216,31 @@ final class DragonCompanionGoal extends Goal {
   }
 
   void save(CompoundTag tag) {
-    if (leaderId != null) tag.putUUID("CompanionPlayer", leaderId);
+    if (leaderId == null) return;
+    tag.putUUID("CompanionPlayer", leaderId);
+    tag.putString("CompanionOrder", order.id());
+    if (order == DragonOrder.STAY || order == DragonOrder.RETURN)
+      tag.putString("CompanionDimension", dragon.level().dimension().location().toString());
+    if (post != null) tag.putLong("CompanionPost", post.asLong());
   }
 
   void load(CompoundTag tag) {
     suspend();
     leaderId = tag.hasUUID("CompanionPlayer") ? tag.getUUID("CompanionPlayer") : null;
+    order = DragonOrder.read(tag.getString("CompanionOrder"), DragonOrder.GUARD);
+    if (tag.contains("CompanionDimension", Tag.TAG_STRING)
+        && !dragon
+            .level()
+            .dimension()
+            .location()
+            .toString()
+            .equals(tag.getString("CompanionDimension"))) {
+      dismiss();
+      return;
+    }
+    post =
+        tag.contains("CompanionPost", net.minecraft.nbt.Tag.TAG_LONG)
+            ? BlockPos.of(tag.getLong("CompanionPost"))
+            : null;
   }
 }

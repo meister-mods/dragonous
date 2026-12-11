@@ -123,9 +123,9 @@ final class WingedDragon extends DragonAnimal {
     setDeltaMovement(getDeltaMovement().add(0, 0.27, 0));
   }
 
-  void takeOffToFollow(Player player) {
+  void takeOffToFollow(Vec3 destination) {
     if (!inFlight()
-        && (player.getY() > getY() + 2.5 || distanceToSqr(player) > 12 * 12)
+        && (destination.y > getY() + 2.5 || position().distanceToSqr(destination) > 12 * 12)
         && canLaunch()) launch();
   }
 

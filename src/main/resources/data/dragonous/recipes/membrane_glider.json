@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "MHM",
+    "MBM",
+    "MCM"
+  ],
+  "key": {
+    "M": {
+      "item": "dragonous:sky_dragon_membrane"
+    },
+    "H": {
+      "tag": "dragonous:dragon_hides"
+    },
+    "B": {
+      "item": "dragonous:dragon_bone"
+    },
+    "C": {
+      "item": "dragonous:dragon_heart"
+    }
+  },
+  "result": {
+    "item": "dragonous:membrane_glider"
+  }
+}

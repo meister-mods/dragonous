@@ -51,7 +51,7 @@ Affinity is shared across dragons. **Trust (0–100)** belongs to one dragon and
 | Action | How it works | Global affinity | Personal trust |
 | --- | --- | --- | --- |
 | Greet | Crouch and use the dragon with both hands empty. | +1 | +2–6 with curiosity |
-| Offer food | Give a dragon with room to eat raw or cooked beef, pork, mutton, chicken, rabbit, cod or salmon. Restores 4 hunger. | +2 | +5–10 with greed |
+| Offer food | Give a dragon with room to eat raw or cooked beef, pork, mutton, chicken, rabbit, cod or salmon. One serving restores 8, 7, 6, 5 or 4 food at stages 1–5 respectively. | +2 | +5–10 with greed |
 | Treat a wound | Use a drinkable Potion of Healing on an injured dragon. Healing I restores 4 health and Healing II restores 8. You get the empty bottle back. | +2 | +10 |
 
 Sociability determines a **15–30 second** interval between successful interactions for the same pair. A full or healthy dragon leaves an unneeded item in your hand. Harming it costs more trust with higher aggression and less with higher loyalty, and it takes a minute before it will accept care from you again. Hungry dragons can take food even from a player with a bad reputation. A family with an outstanding egg theft refuses the thief's offerings until the grudge clears.
@@ -60,7 +60,18 @@ At **50 trust**, a dragon tolerates your gaze and excludes you from its prey whi
 
 A companion follows you beyond its nesting territory. In a fight it helps against a creature you hit or one that hurts you, within 24 blocks of you. It spares you, your pets and companions, its nestmates and your teammates. Against other players it respects the server’s PvP rules and the dragon’s affinity protections.
 
-Stand and right-click again with empty hands to send your companion home, even during combat. Hunger, distress, a broken bond or a blow from you can also end the trip. When you log out or leave the dimension, the dragon resumes life at its original nest. It remembers your invitation and can resume following when you return to its dimension and the dragon is loaded.
+Stand and right-click again with empty hands to dismiss an order, even during combat. Hunger, distress, a broken bond or a blow from you can also end it.
+
+Craft a **Dragon Command Horn** from a horn, a copper ingot and any dragon hide. Use it in the air to select an order, then use it on a bonded stage-four or adult dragon. All four species accept these orders. One player at a time directs each dragon.
+
+| Order | Behavior |
+| --- | --- |
+| Follow | Travel alongside the player. |
+| Wait here | Hold the position where the order was given and return if displaced. |
+| Return to nest | Travel back to the nest and finish the order on arrival. |
+| Guard and assist | Follow the player and engage eligible creatures that attack them or that they attack. |
+
+Follow and Guard suspend when the player logs out or leaves the dimension and resume for that player when they return. Wait and Return continue while the dragon is loaded.
 
 Use your movement keys to steer and your sneak key to dismount. Drakes walk on land. When riding an ordinary Dragon in open space, look up and move forward to take off. In flight, move forward and look up to climb or down to descend. After you dismount, the dragon resumes its life around its nest.
 
@@ -89,13 +100,29 @@ All four species drop one **Dragon Hide**, one **Dragon Horn** and one **Dragon 
 | Wyvern | Wyvern Venom Gland |
 | Sky Dragon | Sky Dragon Membrane |
 
+## Crafting survival equipment
+
+Collecting a recipe's key material unlocks it in the crafting book. In JEI, hover over the equipment and press **R** for the layout.
+
+| Material | Equipment |
+| --- | --- |
+| Tide, amber and jade hide | Mix any colors to craft or repair a hood, jerkin, leggings and boots. |
+| Dragon bone and sticks | Craft a sword, pickaxe, axe, shovel and hoe. The tools harvest at iron tier and accept bones for repair. |
+| Drake bone plate | Combine with hide and bone for a 520-durability shield. Hide and plates can also make a vanilla saddle. |
+| Wyvern venom gland | Combine with a horn, bone and stick for a knife that applies Poison I for three seconds on a landed hit. |
+| Sky Dragon membrane | Combine with a Dragon Heart, hide and bone for a chest-slot glider. Repair it with membrane. |
+
 ## Nest eggs and the Dragon Field Guide
 
 Wild nests start with **one to three eggs**. Their shape and size depend on the species, and their shells take their colors from the family. A mature male and female of the same species sharing an empty nest can lay another clutch after about two loaded Minecraft days. New clutches bring the total to at most eight, counting same-nest dragons of that species within 24 blocks of the center and the eggs being laid.
 
 A placed egg hatches naturally after **one Minecraft day (about 20 minutes)** of simulation at its location. Each egg has its own timer. Picking it up pauses incubation, and placing it again resumes it. A mature egg waits for clear, dry space above it before hatching. The **stage-one hatchling** makes that spot its nest. Stand and use a clutch with an empty hand to pick up one egg, or **crouch and use it with both hands empty** to hatch one immediately.
 
-Young dragons of all four species grow naturally while their chunk is ticking. **Stage 1 to 2 takes one day, 2 to 3 takes three, 3 to 4 takes five, and 4 to 5 takes seven.** Counting from hatching, the milestones fall on days 1, 4, 9 and 16. Eggs and young dragons resume their saved progress after a chunk unload or server restart.
+Young dragons grow while their chunk is ticking. At 7 food or more, **stage 1 to 2 takes one day, 2 to 3 takes three, 3 to 4 takes five, and 4 to 5 takes seven**. Growth runs at half speed at 1–6 food and pauses at zero until the dragon eats. Greet or feed a juvenile to see its progress through the current stage and its food level. Progress survives chunk unloads and server restarts.
+
+You can help a mature pair breed near an empty nest. Both must be opposite-sex adults of the same species, within 24 blocks of their shared nest, and trust you enough to ride or escort. Each needs at least 14 food and 75% health, with no target, rider or leash. **Crouch and use cooked beef on one parent**. A successful clutch consumes one serving and respects the local family limit. Both adults need two loaded days before another assisted clutch.
+
+To relocate a dragon, bring one bonded dragon under your orders within six blocks of a hay bale with air above it. **Crouch and use the horn on the bale**. The dragon adopts the space above the bale as its nest. It remembers its birth family and existing grudges. Eggs and other relatives stay at their own locations. You can identify individuals with vanilla name tags named in an anvil.
 
 The hatchling can inherit its base color from one parent and its back color from the other. Its marking color and pattern are also inherited independently. For each of the six temperament traits, the parents’ scores set a range. Extend it at each end by 10% of the difference, then draw uniformly from the whole numbers in that range between 0 and 100. Parents with courage scores of 50 and 70 can hatch a dragon with any courage score from 48 to 72. If both score 60, the hatchling also scores 60.
 

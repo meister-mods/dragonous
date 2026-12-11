@@ -47,9 +47,11 @@ Friendly actions run in the dragon's server-side interaction handler. Its entity
 
 An egg stores both parents’ UUIDs, appearance, six temperament scores and nine combat scores in `Parents`. The hatchling saves those scores in `Temperament` and `CombatTraits`, and its natal nest and parent IDs in `BirthFamily`. Both sets of scores use the range calculation in `DragonInheritance`. Older parent records derive missing combat scores from that parent's UUID. Eggs without parent records, including blank Creative eggs, use their shell and band colors.
 
-The server-side clutch block entity updates each placed egg’s `IncubationSeconds` and calls the shared hatch routine at 1,200 seconds. The item and block store the same egg data. Young dragons persist their elapsed server ticks in the current stage as `StageTicks`. The four successive intervals are 24,000, 72,000, 120,000 and 168,000 ticks.
+The server-side clutch block entity updates each placed egg’s `IncubationSeconds` and calls the shared hatch routine at 1,200 seconds. The item and block store the same egg data. Young dragons persist their growth progress in `StageTicks`. The four thresholds are 24,000, 72,000, 120,000 and 168,000. A ticking juvenile earns one unit per tick at 7 or more food, or one every other tick at 1–6. Assisted breeding uses the same nest, parent snapshots and capacity checks as natural laying and sets the vanilla breeding cooldown of both parents to 48,000 ticks on success.
 
-Sky Dragons and Wyverns store the invited player’s UUID in the optional entity NBT field `CompanionPlayer`. The server resolves that UUID in the dragon’s current dimension. Movement and combat use the player’s current position and combat events. During escort, `Nest` retains the dragon’s home coordinates. For a dragon born from an egg, this is the hatch site.
+All four species store the issuing player’s UUID in `CompanionPlayer` and the order in `CompanionOrder`. Wait stores its post in `CompanionPost`. Wait and Return store their dimension in `CompanionDimension`. Older escort saves load as Guard. The horn selection lives in the item stack’s `Order` field. On relocation the server retains known theft cases in the dragon’s memory before changing `Nest`.
+
+Survival equipment uses crafting-table recipes with vanilla recipe-book unlocks and automatic JEI lookup. The `dragonous:dragon_hides` item tag groups the three hides. Forge sorts the dragonbone tool tier after iron and before diamond.
 
 ## Dragon combat
 

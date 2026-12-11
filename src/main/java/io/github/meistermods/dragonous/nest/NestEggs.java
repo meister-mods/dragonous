@@ -251,14 +251,43 @@ public final class NestEggs {
   }
 
   static void observeFamily(ServerLevel level, DragonAnimal dragon, long now) {
-    if (dragon.getGrowthStage() != DragonAnimal.ADULT_STAGE) return;
+    considerLaying(level, dragon, now, null);
+  }
+
+  public static boolean breedWithCare(ServerPlayer keeper, DragonAnimal dragon) {
+    if (!dragon.isAlive()
+        || keeper.level() != dragon.level()
+        || !keeper.isAlive()
+        || keeper.isSpectator()
+        || !keeper.canReach(dragon, 0)) return false;
+    return considerLaying(keeper.serverLevel(), dragon, keeper.serverLevel().getGameTime(), keeper);
+  }
+
+  private static boolean readyToBreed(DragonAnimal dragon, ServerPlayer keeper) {
+    return dragon.getAge() == 0
+        && dragon.getHunger() >= 14
+        && dragon.getHealth() >= dragon.getMaxHealth() * .75
+        && dragon.trust(keeper.getUUID()) >= dragon.getPersonality().ridingTrust()
+        && dragon.getTarget() == null
+        && !dragon.isVehicle()
+        && !dragon.isPassenger()
+        && dragon.getMainHandItem().isEmpty()
+        && !dragon.isLeashed()
+        && !isWanted(dragon, keeper);
+  }
+
+  private static boolean considerLaying(
+      ServerLevel level, DragonAnimal dragon, long now, @Nullable ServerPlayer keeper) {
+    if (dragon.getGrowthStage() != DragonAnimal.ADULT_STAGE
+        || (keeper != null && !readyToBreed(dragon, keeper))) return false;
     BlockPos center = dragon.getNest();
-    if (!center.closerToCenterThan(dragon.position(), 24) || !level.hasChunkAt(center)) return;
+    if (!center.closerToCenterThan(dragon.position(), 24) || !level.hasChunkAt(center))
+      return false;
     var home = GlobalPos.of(level.dimension(), center);
     var history = NestHistory.get(level.getServer());
     if (!level.getBlockState(center).canBeReplaced() || !level.getFluidState(center).isEmpty()) {
       history.resetPair(home);
-      return;
+      return false;
     }
     var residents =
         level.getEntitiesOfClass(
@@ -272,7 +301,7 @@ public final class NestEggs {
     int vacancies = LOCAL_FAMILY_LIMIT - residents.size();
     if (vacancies <= 0) {
       history.resetPair(home);
-      return;
+      return false;
     }
     var mates =
         residents.stream()
@@ -283,16 +312,18 @@ public final class NestEggs {
             .toList();
     if (mates.isEmpty()) {
       history.resetPair(home);
-      return;
+      return false;
     }
-    if (history.observePair(home, now)
-        && lay(
-            level,
-            home,
-            dragon,
-            mates.get(dragon.getRandom().nextInt(mates.size())),
-            Math.min(vacancies, 3),
-            dragon.getRandom())) history.resetPair(home);
+    if (keeper != null) mates = mates.stream().filter(m -> readyToBreed(m, keeper)).toList();
+    if (mates.isEmpty() || (keeper == null && !history.observePair(home, now))) return false;
+    var mate = mates.get(dragon.getRandom().nextInt(mates.size()));
+    if (!lay(level, home, dragon, mate, Math.min(vacancies, 3), dragon.getRandom())) return false;
+    history.resetPair(home);
+    if (keeper != null) {
+      dragon.setAge(NestHistory.LAY_INTERVAL);
+      mate.setAge(NestHistory.LAY_INTERVAL);
+    }
+    return true;
   }
 
   @SubscribeEvent

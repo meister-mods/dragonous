@@ -526,6 +526,35 @@ public final class NestEggGameTests {
   }
 
   @GameTest(template = "territory", batch = "nest_eggs")
+  public static void relocatingFamilyMemberKeepsOutstandingTheft(GameTestHelper test) {
+    var level = test.getLevel();
+    var dragon = test.spawn(ModAnimals.type(DragonSpecies.DRAKE), 8, 2, 4);
+    var thief = DragonReputationGameTests.player(level, "FormerNestThief");
+    var home = GlobalPos.of(level.dimension(), dragon.blockPosition());
+    dragon.setNest(home.pos());
+    var egg = NestEgg.create(home, dragon.getSpecies(), dragon.getAppearance(), level.random, true);
+    var history = NestHistory.get(level.getServer());
+    try {
+      history.take(egg, thief.getUUID());
+      dragon.family().leavingNest(level, dragon);
+      dragon.setNest(home.pos().east(48));
+      var reloaded = ModAnimals.type(dragon.getSpecies()).create(level);
+      reloaded.load(dragon.saveWithoutId(new CompoundTag()));
+      test.assertTrue(
+          NestEggs.isWanted(reloaded, thief), "Changing nests and reloading retains the case");
+      history.recovered(egg);
+      history.died(thief.getUUID());
+      test.assertFalse(
+          NestEggs.isWanted(reloaded, thief),
+          "Resolution at the former nest still clears the remembered case");
+    } finally {
+      dragon.discard();
+      level.removePlayerImmediately(thief, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "territory", batch = "nest_eggs")
   public static void stolenEggOverridesAnExistingRidingBond(GameTestHelper test) {
     var level = test.getLevel();
     var dragon = test.spawn(ModAnimals.type(DragonSpecies.DRAKE), 6, 2, 4);

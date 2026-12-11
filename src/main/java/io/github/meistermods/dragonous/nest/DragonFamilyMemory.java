@@ -40,6 +40,21 @@ public final class DragonFamilyMemory {
     return !learned.isEmpty();
   }
 
+  public void leavingNest(ServerLevel level, DragonAnimal dragon) {
+    var old = GlobalPos.of(level.dimension(), dragon.getNest());
+    if (birthFamily == null) birthFamily = old;
+    if (knowsHome()) {
+      NestHistory.get(level.getServer())
+          .cases(old)
+          .forEach(
+              (egg, incident) ->
+                  incident.thieves.forEach(
+                      (thief, verdict) ->
+                          learned.add(new Grudge(old, egg, thief, verdict.incident()))));
+    }
+    awaitingHomeFamily = false;
+  }
+
   boolean knowsHome() {
     return !awaitingHomeFamily;
   }
