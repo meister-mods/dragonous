@@ -1,6 +1,7 @@
 package io.github.meistermods.dragonous.entity;
 
 import io.github.meistermods.dragonous.Dragonous;
+import io.github.meistermods.dragonous.village.HamletOccupation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.npc.Villager;
@@ -26,7 +27,10 @@ public final class ModResidents {
             EntityType.Builder.<HamletResident>of(
                     (type, level) -> {
                       var resident = new HamletResident(type, level);
-                      resident.setHunter(hunter);
+                      resident.setOccupation(
+                          hunter
+                              ? HamletOccupation.HUNTER
+                              : HamletOccupation.civilian(resident.getUUID()));
                       return resident;
                     },
                     MobCategory.MISC)

@@ -148,6 +148,22 @@ Dragons hunt residents on sight. Most residents run home and hide. Hunters shoot
 
 ![A worker, farmer and hunter beside the village well](images/hamlet-residents.jpg)
 
+### Occupations and requests
+
+Use an adult resident to trade. **Sneak and interact with an empty main hand, then select Requests** to preview the objective, reward and reputation cost. Each new hamlet has two farmers, two weavers, two hunters, one shepherd and one baker.
+
+| Occupation | Request | Reward | Dragon affinity |
+| --- | --- | --- | ---: |
+| Farmer | Deliver 2 Dragon Bones | Dragonbone Hoe | −3 |
+| Weaver | Deliver 3 Dragon Hides in any mix of colors | Dragon Hide Jerkin | −4 |
+| Shepherd | Deliver 1 Drake Bone Plate | Drake Plate Shield | −4 |
+| Hunter | Personally slay 1 Wyvern after accepting | Wyvern Fang Knife | −6 |
+| Baker | Deliver 12 Wheat | 8 Bread | 0 |
+
+You can take one request at a time. Any hamlet resident of the same occupation can accept delivery or confirm the kill. Select **Claim reward** to collect the item and gain 2 points of trade reputation with that resident, subject to vanilla gossip caps. The affinity change in the table applies on turn-in. Attacking and killing dragons also carry their usual penalties.
+
+Each occupation offers you work again after 24,000 server ticks. Other occupations can offer work immediately. You can abandon a request with any available adult resident and keep your materials and reputation. Residents who are sleeping, fighting, taking cover or whose opinion of you is −100 or lower cannot handle requests.
+
 ### Resident reputation
 
 **Crouch and right-click a resident with an empty main hand** to see that resident's opinion of you. The book shows your total and the contribution from trade, kindnesses and offenses. A regular right-click opens trading with an employed resident. Two players can inspect the same resident and each see their own standing.

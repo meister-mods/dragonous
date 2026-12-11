@@ -61,4 +61,6 @@ DragonReputation.get(server).adjust(player.getUUID(), reward);
 
 `HamletResident`는 기본 `Villager`를 상속합니다. 주민별 평판을 보상할 때는 서버에서 `level.onReputationEvent(ReputationEventType.TRADE, player, resident)`처럼 바닐라 평판 이벤트를 사용합니다. 가중치와 시간 경과에 따른 감소, 저장은 주민의 소문 데이터가 처리합니다. 수첩은 바닐라 메뉴 데이터 슬롯을 통해 열람자의 총점과 다섯 항목의 기여도를 전송합니다.
 
+`HamletOccupation`은 집의 생성 마커를 거래·복식·의뢰에 연결합니다. 서버는 플레이어별 진행 직업, 와이번 처치 기록, 직업별 재수락 시각을 Forge의 사망 후 유지되는 플레이어 NBT 안에 `dragonous:commissions`로 저장합니다. 수첩은 바닐라 메뉴 버튼으로 요청을 보내고 열람자의 진척도만 동기화합니다.
+
 `ResidentRelations`는 다른 문화권 주민이 사건을 직접 목격했는지 판정합니다. `VillagerGossipMixin`은 언어가 통하는 주민끼리 소문을 교환하게 하고, 타 문화권의 살해 목격에도 상해와 같은 시야 판정을 적용합니다. Forge나 Minecraft 버전을 바꿀 때는 새 매핑으로 양방향 소문·목격 GameTest를 실행하세요.

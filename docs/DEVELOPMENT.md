@@ -61,4 +61,6 @@ Combat baselines and stage multipliers live in `DragonCombatStats`. Pass a stage
 
 `HamletResident` extends the vanilla `Villager`. For resident-specific rewards, use a native reputation event on the server, such as `level.onReputationEvent(ReputationEventType.TRADE, player, resident)`. The resident's own gossip storage handles weights, decay and persistence. The reputation menu sends the viewing player's total and five contributions through vanilla menu data slots.
 
+`HamletOccupation` maps house markers to trades, skins and commissions. The server stores a player’s active occupation, bounty credit and per-occupation deadlines in Forge’s player-persisted NBT under `dragonous:commissions`. The ledger uses vanilla menu buttons for mutations and syncs only the viewer’s progress.
+
 `ResidentRelations` handles firsthand witnesses across cultures. `VillagerGossipMixin` limits verbal exchange and delegates foreign murder witnesses to the same line-of-sight check used for wounds. When updating Forge or Minecraft, run the two-direction gossip and witness GameTests with the new mappings.

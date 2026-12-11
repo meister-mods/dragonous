@@ -160,7 +160,7 @@ def cottage(p, style):
         u = (-1 if i == 0 else 1) * (w - 1)
         b(u, 1, d - 2, linen + "_bed", facing="south", part="foot")
         b(u, 1, d - 1, linen + "_bed", facing="south", part="head")
-        role = "hunter" if style == "hunter" else "resident"
+        role = "farmer" if style == "farm" else style
         b(u, 1, d - 3, "structure_block", mode="data",
           data={"id": "minecraft:structure_block", "mode": "DATA", "metadata": role})
     b(-w + 1, 1, 1, job, **({"facing": "east"} if job != "composter" and job != "fletching_table" else {}))

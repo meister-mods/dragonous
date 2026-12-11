@@ -3,6 +3,7 @@ package io.github.meistermods.dragonous.world.hamlet;
 import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.HamletResident;
 import io.github.meistermods.dragonous.entity.ModResidents;
+import io.github.meistermods.dragonous.village.HamletOccupation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -168,14 +169,15 @@ final class HamletPiece extends TemplateStructurePiece {
       ServerLevelAccessor level,
       RandomSource random,
       BoundingBox bounds) {
-    if (!bounds.isInside(pos) || !(role.equals("resident") || role.equals("hunter"))) return;
+    var occupation = HamletOccupation.byId(role);
+    if (!bounds.isInside(pos) || (occupation == null && !role.equals("resident"))) return;
     level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
     HamletResident resident = ModResidents.RESIDENT.get().create(level.getLevel());
     if (resident == null) return;
     resident.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360, 0);
     ForgeEventFactory.onFinalizeSpawn(
         resident, level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null, null);
-    resident.setHunter(role.equals("hunter"));
+    if (occupation != null) resident.setOccupation(occupation);
     resident.setHome(pos);
     resident.setPersistenceRequired();
     level.addFreshEntity(resident);

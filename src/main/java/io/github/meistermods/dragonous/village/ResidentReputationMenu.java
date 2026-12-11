@@ -40,7 +40,12 @@ public final class ResidentReputationMenu extends AbstractContainerMenu {
           GossipType.MAJOR_POSITIVE,
           GossipType.MINOR_NEGATIVE,
           GossipType.MAJOR_NEGATIVE);
-  private final SimpleContainerData scores = new SimpleContainerData(1 + ROWS.size());
+  private static final int OFFER = 1 + ROWS.size();
+  private static final int ACTIVE = OFFER + 1,
+      PROGRESS = ACTIVE + 1,
+      COOLDOWN = PROGRESS + 1,
+      AVAILABLE = COOLDOWN + 1;
+  private final SimpleContainerData scores = new SimpleContainerData(AVAILABLE + 1);
   @Nullable private final HamletResident resident;
   private final Player viewer;
 
@@ -82,7 +87,14 @@ public final class ResidentReputationMenu extends AbstractContainerMenu {
   }
 
   private void refresh() {
-    if (resident == null) return;
+    if (resident == null || !(viewer instanceof ServerPlayer player)) return;
+    var job = resident.occupation();
+    var active = HamletCommissions.active(player);
+    scores.set(OFFER, job.ordinal());
+    scores.set(ACTIVE, active == null ? 0 : active.ordinal() + 1);
+    scores.set(PROGRESS, HamletCommissions.progress(player, job));
+    scores.set(COOLDOWN, (HamletCommissions.remaining(player, job) + 1199) / 1200);
+    scores.set(AVAILABLE, resident.canGiveWork(player) ? 1 : 0);
     scores.set(0, resident.getPlayerReputation(viewer));
     for (int i = 0; i < ROWS.size(); i++) {
       var category = ROWS.get(i);
@@ -95,6 +107,44 @@ public final class ResidentReputationMenu extends AbstractContainerMenu {
   public void broadcastChanges() {
     refresh();
     super.broadcastChanges();
+  }
+
+  public HamletOccupation offer() {
+    return HamletOccupation.values()[scores.get(OFFER)];
+  }
+
+  @Nullable
+  public HamletOccupation activeCommission() {
+    return scores.get(ACTIVE) == 0 ? null : HamletOccupation.values()[scores.get(ACTIVE) - 1];
+  }
+
+  public int progress() {
+    return scores.get(PROGRESS);
+  }
+
+  public int waitMinutes() {
+    return scores.get(COOLDOWN);
+  }
+
+  public boolean available() {
+    return scores.get(AVAILABLE) == 1;
+  }
+
+  public static final int ACCEPT = HamletCommissions.ACCEPT,
+      DELIVER = HamletCommissions.DELIVER,
+      CANCEL = HamletCommissions.CANCEL;
+
+  @Override
+  public boolean clickMenuButton(Player player, int action) {
+    if (!(player instanceof ServerPlayer serverPlayer)
+        || resident == null
+        || player.containerMenu != this
+        || !stillValid(player)
+        || !player.canReach(resident, 0)
+        || !player.hasLineOfSight(resident)) return false;
+    boolean changed = HamletCommissions.act(serverPlayer, resident, action);
+    broadcastChanges();
+    return changed;
   }
 
   public int total() {

@@ -41,6 +41,24 @@ WARDROBES = {
         ("8a725e", "738077", "aa8e5f", "b5915e"),
         ("6b7d83", "9a714f", "c9a66a", "92704e"),
     ),
+    "baker": (
+        ("9b6b57", "e6d9bf", "eee2c7", "ad8d66"),
+        ("806451", "d9c9a9", "e9dcbe", "aa7957"),
+        ("7f7066", "e4d8bc", "ded4b9", "9f775c"),
+        ("a0785c", "e7dbbc", "f0e5cc", "ac815a"),
+    ),
+    "weaver": (
+        ("586880", "6e5471", "85657e", "d4ad77"),
+        ("676080", "715676", "796382", "d7b980"),
+        ("566e80", "5c6684", "77738b", "d0b17a"),
+        ("685773", "765c79", "95798b", "c2ad79"),
+    ),
+    "shepherd": (
+        ("72745b", "b9ac94", "8b8269", "877858"),
+        ("657365", "b5b09a", "807e67", "87775a"),
+        ("786d5c", "c3b9a1", "8e8269", "827055"),
+        ("667367", "b5ac96", "908768", "827454"),
+    ),
     "hunter": (
         ("74634c", "586447", "59684d", "a9a079"),
         ("69544b", "777751", "83705c", "b9a17d"),
@@ -228,9 +246,19 @@ def make_skin(role, variant):
             draw.rectangle((1, 7, 6, 11), fill=dye(outer, s))
             draw.line((1, 8, 1, 11), fill=dye(outer, -15))
             draw.line((5, 9, 5, 11), fill=dye(outer, 10))
+            if role == "weaver":
+                for row in (4, 6, 10):
+                    draw.line((2, row, 5, row), fill=dye(trim, s))
+            elif role == "baker":
+                for point in ((3, 5), (5, 7), (4, 10)):
+                    draw.point(point, fill=dye("f4eedc", s))
         elif side == "back" and role == "worker":
             draw.line((1, 0, 5, 7), fill=dye(outer, -16))
             draw.line((6, 0, 2, 7), fill=dye(outer, 7))
+        if role == "shepherd":
+            draw.rectangle((0, 0, w-1, 2), fill=dye(outer, s+12))
+            for x in range(0, w, 2):
+                draw.point((x, 3), fill=dye(outer, s-5))
         draw.line((0, 8, w-1, 8), fill=dye(hide, s-20))
         if side == "front":
             draw.point((3, 8), fill=buckle)

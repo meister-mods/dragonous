@@ -1,5 +1,6 @@
 package io.github.meistermods.dragonous.entity;
 
+import io.github.meistermods.dragonous.village.HamletOccupation;
 import io.github.meistermods.dragonous.village.ResidentRelations;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -23,6 +24,7 @@ import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
@@ -64,7 +66,39 @@ public class HamletResident extends Villager {
     return entityData.get(HUNTER);
   }
 
+  public HamletOccupation occupation() {
+    if (isHunter()) return HamletOccupation.HUNTER;
+    return HamletOccupation.forCivilian(getVillagerData().getProfession(), getUUID());
+  }
+
+  public void setOccupation(HamletOccupation occupation) {
+    equipHunter(occupation == HamletOccupation.HUNTER);
+    setVillagerData(getVillagerData().setProfession(occupation.trades));
+    // Trained villagers keep their trade when they temporarily lose their job site.
+    setVillagerXp(Math.max(1, getVillagerXp()));
+  }
+
+  @Override
+  protected void updateTrades() {
+    super.updateTrades();
+    if (getVillagerData().getLevel() == 1) getOffers().add(occupation().supplyTrade());
+  }
+
+  public boolean canGiveWork(Player player) {
+    return !isBaby()
+        && isAlive()
+        && !isSleeping()
+        && threat == null
+        && getPlayerReputation(player) > HOSTILE_REPUTATION;
+  }
+
   public void setHunter(boolean hunter) {
+    if (hunter != isHunter()) {
+      setOccupation(hunter ? HamletOccupation.HUNTER : HamletOccupation.civilian(getUUID()));
+    }
+  }
+
+  private void equipHunter(boolean hunter) {
     entityData.set(HUNTER, hunter);
     if (hunter && !getMainHandItem().is(Items.BOW)) {
       setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
@@ -222,9 +256,7 @@ public class HamletResident extends Villager {
 
   @Override
   protected Component getTypeName() {
-    return isHunter()
-        ? Component.translatable("entity.dragonous.hamlet_hunter")
-        : ModResidents.RESIDENT.get().getDescription();
+    return isBaby() ? ModResidents.RESIDENT.get().getDescription() : occupation().nameText();
   }
 
   @Override
@@ -243,6 +275,7 @@ public class HamletResident extends Villager {
       child.finalizeSpawn(
           level, level.getCurrentDifficultyAt(blockPosition()), MobSpawnType.BREEDING, null, null);
       child.setVillagerData(child.getVillagerData().setType(getVillagerData().getType()));
+      child.setOccupation(HamletOccupation.civilian(child.getUUID()));
     }
     return child;
   }
@@ -260,7 +293,9 @@ public class HamletResident extends Villager {
   @Override
   public void readAdditionalSaveData(CompoundTag tag) {
     super.readAdditionalSaveData(tag);
-    setHunter(tag.getBoolean("Hunter"));
+    equipHunter(
+        tag.contains("Hunter") ? tag.getBoolean("Hunter") : getType() == ModResidents.HUNTER.get());
+    if (getVillagerData().getProfession() == VillagerProfession.NONE) setOccupation(occupation());
     shelter =
         tag.contains("Shelter", Tag.TAG_LONG)
                 && level()

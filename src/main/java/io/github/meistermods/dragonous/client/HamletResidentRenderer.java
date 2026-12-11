@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.item.UseAnim;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -26,6 +25,9 @@ public final class HamletResidentRenderer
     extends HumanoidMobRenderer<HamletResident, PlayerModel<HamletResident>> {
   private static final ResourceLocation[] WORKERS = skins("worker");
   private static final ResourceLocation[] FARMERS = skins("farmer");
+  private static final ResourceLocation[] BAKERS = skins("baker");
+  private static final ResourceLocation[] WEAVERS = skins("weaver");
+  private static final ResourceLocation[] SHEPHERDS = skins("shepherd");
   private static final ResourceLocation[] HUNTERS = skins("hunter");
 
   private HamletResidentRenderer(EntityRendererProvider.Context context) {
@@ -40,12 +42,16 @@ public final class HamletResidentRenderer
 
   @Override
   public ResourceLocation getTextureLocation(HamletResident resident) {
-    ResourceLocation[] wardrobe = WORKERS;
-    if (resident.isHunter()) {
-      wardrobe = HUNTERS;
-    } else if (resident.getVillagerData().getProfession() == VillagerProfession.FARMER) {
-      wardrobe = FARMERS;
-    }
+    ResourceLocation[] wardrobe =
+        resident.isBaby()
+            ? WORKERS
+            : switch (resident.occupation()) {
+              case HUNTER -> HUNTERS;
+              case FARMER -> FARMERS;
+              case BAKER -> BAKERS;
+              case WEAVER -> WEAVERS;
+              case SHEPHERD -> SHEPHERDS;
+            };
     return wardrobe[Math.floorMod(resident.getUUID().hashCode(), wardrobe.length)];
   }
 
