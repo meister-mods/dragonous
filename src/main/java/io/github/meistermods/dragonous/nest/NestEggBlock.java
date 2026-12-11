@@ -2,6 +2,7 @@ package io.github.meistermods.dragonous.nest;
 
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -92,8 +93,13 @@ final class NestEggBlock extends BaseEntityBlock {
         && level.getBlockEntity(pos) instanceof NestClutch c
         && !c.eggs.isEmpty()) {
       var egg = c.eggs.get(c.eggs.size() - 1);
-      NestEggs.remove(server.serverLevel(), pos, c, egg);
-      NestEggs.give(server, egg);
+      if (player.isShiftKeyDown() && player.getOffhandItem().isEmpty()) {
+        if (!NestEggs.hatch(server.serverLevel(), pos, c, egg))
+          server.displayClientMessage(Component.translatable("egg.dragonous.hatch_blocked"), true);
+      } else {
+        NestEggs.remove(server.serverLevel(), pos, c, egg);
+        NestEggs.give(server, egg);
+      }
     }
     return InteractionResult.sidedSuccess(level.isClientSide);
   }

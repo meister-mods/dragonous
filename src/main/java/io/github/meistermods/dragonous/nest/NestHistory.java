@@ -20,12 +20,13 @@ final class NestHistory extends SavedData {
 
   static final class Missing {
     boolean away;
+    boolean hatched;
     @Nullable GlobalPos placed;
     // Each thief's two conditions are independent of the other players and other eggs.
     final Map<UUID, Verdict> thieves = new HashMap<>();
   }
 
-  private record Verdict(boolean died, boolean recovered) {}
+  record Verdict(UUID incident, boolean died, boolean recovered) {}
 
   private static class Family {
     final Map<UUID, Missing> cases = new HashMap<>();
@@ -51,12 +52,13 @@ final class NestHistory extends SavedData {
 
   boolean take(NestEgg egg, UUID player) {
     var missing = caseFor(egg);
+    if (missing.hatched) return false;
     Verdict old = missing.thieves.get(player);
     if (old != null && !old.recovered && missing.away && missing.placed == null) return false;
     missing.away = true;
     missing.placed = null;
     boolean newTheft = old == null || old.recovered;
-    if (newTheft) missing.thieves.put(player, new Verdict(false, false));
+    if (newTheft) missing.thieves.put(player, new Verdict(UUID.randomUUID(), false, false));
     setDirty();
     return newTheft;
   }
@@ -64,6 +66,7 @@ final class NestHistory extends SavedData {
   void displaced(NestEgg egg, @Nullable GlobalPos pos) {
     if (!egg.wild()) return;
     var missing = caseFor(egg);
+    if (missing.hatched) return;
     missing.away = true;
     missing.placed = pos;
     setDirty();
@@ -83,6 +86,20 @@ final class NestHistory extends SavedData {
     return m != null && m.away;
   }
 
+  void hatched(NestEgg egg) {
+    var family = families.get(egg.home());
+    if (family == null) return;
+    var entry = family.cases.get(egg.id());
+    if (entry == null || !entry.away) return;
+    // The egg can no longer be recovered. Keep each player's actual verdict.
+    entry.hatched = true;
+    entry.away = false;
+    entry.placed = null;
+    if (entry.thieves.isEmpty()) family.cases.remove(egg.id());
+    prune(egg.home(), family);
+    setDirty();
+  }
+
   void recovered(NestEgg egg) {
     var family = families.get(egg.home());
     if (family == null) return;
@@ -91,7 +108,7 @@ final class NestHistory extends SavedData {
     entry.away = false;
     entry.placed = null;
     entry.thieves.values().removeIf(Verdict::died);
-    entry.thieves.replaceAll((id, before) -> new Verdict(false, true));
+    entry.thieves.replaceAll((id, before) -> new Verdict(before.incident, false, true));
     if (entry.thieves.isEmpty()) family.cases.remove(egg.id());
     prune(egg.home(), family);
     setDirty();
@@ -103,7 +120,7 @@ final class NestHistory extends SavedData {
         var previous = entry.thieves.get(player);
         if (previous == null || previous.died) continue;
         if (previous.recovered) entry.thieves.remove(player);
-        else entry.thieves.put(player, new Verdict(true, false));
+        else entry.thieves.put(player, new Verdict(previous.incident, true, false));
         setDirty();
       }
       family.cases.values().removeIf(e -> !e.away && e.thieves.isEmpty());
@@ -151,6 +168,7 @@ final class NestHistory extends SavedData {
                 var egg = new CompoundTag();
                 egg.putUUID("Id", id);
                 egg.putBoolean("Away", m.away);
+                if (m.hatched) egg.putBoolean("Hatched", true);
                 if (m.placed != null) {
                   var pos = new CompoundTag();
                   NestEgg.writePosition(pos, m.placed);
@@ -161,6 +179,7 @@ final class NestHistory extends SavedData {
                     (person, verdict) -> {
                       var p = new CompoundTag();
                       p.putUUID("Player", person);
+                      p.putUUID("Incident", verdict.incident);
                       p.putBoolean("Death", verdict.died);
                       p.putBoolean("Recovered", verdict.recovered);
                       people.add(p);
@@ -189,12 +208,17 @@ final class NestHistory extends SavedData {
         if (!e.hasUUID("Id")) continue;
         var m = new Missing();
         m.away = e.getBoolean("Away");
+        m.hatched = e.getBoolean("Hatched");
         m.placed = NestEgg.readPosition(e.getCompound("Placed"));
         for (var rawP : e.getList("Thieves", Tag.TAG_COMPOUND)) {
           var p = (CompoundTag) rawP;
           if (p.hasUUID("Player"))
             m.thieves.put(
-                p.getUUID("Player"), new Verdict(p.getBoolean("Death"), p.getBoolean("Recovered")));
+                p.getUUID("Player"),
+                new Verdict(
+                    p.hasUUID("Incident") ? p.getUUID("Incident") : e.getUUID("Id"),
+                    p.getBoolean("Death"),
+                    p.getBoolean("Recovered")));
         }
         f.cases.put(e.getUUID("Id"), m);
       }

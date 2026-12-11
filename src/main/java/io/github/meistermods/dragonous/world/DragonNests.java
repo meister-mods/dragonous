@@ -85,11 +85,8 @@ public final class DragonNests extends Feature<NoneFeatureConfiguration> {
     if (residents.size() < 2) return false;
     layout.place(level);
     BlockPos nest = layout.center();
-    if (!NestEggs.placeInitial(
-        level, nest, species, DragonAppearance.forNest(level.getSeed(), nest, random), random)) {
-      return false;
-    }
-    boolean placed = false;
+    if (!level.getBlockState(nest).canBeReplaced()) return false;
+    DragonAnimal first = null, mate = null;
     for (BlockPos feet : residents) {
       DragonAnimal animal = type.create(level.getLevel());
       if (animal == null) continue;
@@ -103,9 +100,14 @@ public final class DragonNests extends Feature<NoneFeatureConfiguration> {
           MobSpawnType.CHUNK_GENERATION,
           null,
           null);
-      placed |= level.addFreshEntity(animal);
+      if (first != null && mate == null) animal.setFemale(!first.isFemale());
+      if (level.addFreshEntity(animal)) {
+        if (first == null) first = animal;
+        else if (mate == null) mate = animal;
+      }
     }
-    return placed;
+    if (mate != null) NestEggs.placeInitial(level, nest, first, mate, random);
+    return first != null;
   }
 
   private static List<BlockPos> findSpawns(

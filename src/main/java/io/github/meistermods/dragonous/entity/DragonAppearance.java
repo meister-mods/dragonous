@@ -49,7 +49,7 @@ public record DragonAppearance(
     return tag;
   }
 
-  static DragonAppearance fromTag(CompoundTag tag) {
+  public static DragonAppearance fromTag(CompoundTag tag) {
     var palettes = tag.getCompound("Palettes");
     return new DragonAppearance(
         readPalette(palettes, DragonPart.BASE, "body"),

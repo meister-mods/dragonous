@@ -4,7 +4,7 @@ import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
 import io.github.meistermods.dragonous.entity.DragonPalette;
-import io.github.meistermods.dragonous.entity.DragonSpecies;
+import io.github.meistermods.dragonous.entity.ModAnimals;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +13,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelAccessor;
@@ -21,6 +25,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -50,28 +55,34 @@ public final class NestEggs {
   public static boolean placeInitial(
       WorldGenLevel level,
       BlockPos center,
-      DragonSpecies species,
-      DragonAppearance family,
+      DragonAnimal first,
+      DragonAnimal mate,
       RandomSource random) {
     if (!level.getBlockState(center).canBeReplaced()) return false;
     return lay(
-        level,
-        GlobalPos.of(level.getLevel().dimension(), center.immutable()),
-        species,
-        family,
-        random);
+        level, GlobalPos.of(level.getLevel().dimension(), center.immutable()), first, mate, random);
   }
 
   private static boolean lay(
       LevelAccessor level,
       GlobalPos home,
-      DragonSpecies species,
-      DragonAppearance family,
+      DragonAnimal first,
+      DragonAnimal mate,
       RandomSource random) {
     int count = 1 + random.nextInt(3);
+    var parents = EggParents.of(first, mate);
+    var coat = parents.mother().appearance();
     var eggs = new ArrayList<NestEgg>(count);
     for (int i = 0; i < count; i++) {
-      eggs.add(NestEgg.create(home, species, family, random, true));
+      eggs.add(
+          new NestEgg(
+              Mth.createInsecureUUID(random),
+              home,
+              first.getSpecies(),
+              coat.base(),
+              coat.back(),
+              true,
+              parents));
     }
     // WorldGenRegion may create a fresh block entity on every setBlock call.
     return writeClutch(level, home.pos(), eggs);
@@ -133,6 +144,42 @@ public final class NestEggs {
     if (!player.getInventory().add(stack)) player.drop(stack, false);
   }
 
+  static boolean hatch(ServerLevel level, BlockPos pos, NestClutch clutch, NestEgg egg) {
+    var child = ModAnimals.type(egg.species()).create(level);
+    if (child == null) return false;
+    child.setGrowthStage(1);
+    child.moveTo(
+        pos.getX() + .5, pos.getY() + 1, pos.getZ() + .5, level.random.nextFloat() * 360, 0);
+    var bounds = child.getBoundingBox();
+    if (bounds.maxY > level.getMaxBuildHeight()
+        || !level.getWorldBorder().isWithinBounds(bounds)
+        || !level.noCollision(child, bounds)
+        || level.containsAnyLiquid(bounds)) return false;
+    var genes =
+        RandomSource.create(
+            egg.id().getMostSignificantBits()
+                ^ Long.rotateLeft(egg.id().getLeastSignificantBits(), 17));
+    child.setFemale(genes.nextBoolean());
+    child.setNest(pos);
+    if (egg.parents() != null) egg.parents().apply(child, genes);
+    else
+      child.setAppearance(
+          new DragonAppearance(
+              egg.shell(), egg.bands(), egg.shell(), DragonAppearance.DEFAULT.pattern()));
+    var history = NestHistory.get(level.getServer());
+    child
+        .family()
+        .bornFrom(
+            egg, history.missing(egg) && egg.home().equals(GlobalPos.of(level.dimension(), pos)));
+    ForgeEventFactory.onFinalizeSpawn(
+        child, level, level.getCurrentDifficultyAt(pos), MobSpawnType.BREEDING, null, null);
+    if (!level.addFreshEntity(child)) return false;
+    remove(level, pos, clutch, egg);
+    history.hatched(egg);
+    level.playSound(null, pos, SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 1, 1);
+    return true;
+  }
+
   static void take(ServerPlayer player, NestEgg egg) {
     if (!egg.wild() || !NestHistory.get(player.server).take(egg, player.getUUID())) return;
     DragonReputation.get(player.server).adjust(player.getUUID(), -40);
@@ -144,6 +191,7 @@ public final class NestEggs {
     for (var entity : level.getAllEntities()) {
       if (entity instanceof DragonAnimal dragon
           && dragon.isAlive()
+          && dragon.family().knowsHome()
           && dragon.getNest().equals(egg.home().pos())
           && dragon.canAttack(player)) dragon.setTarget(player);
     }
@@ -158,24 +206,27 @@ public final class NestEggs {
   }
 
   public static boolean isWanted(DragonAnimal dragon, ServerPlayer player) {
-    return NestHistory.get(player.server)
-        .wanted(GlobalPos.of(dragon.level().dimension(), dragon.getNest()), player.getUUID());
+    var history = NestHistory.get(player.server);
+    return (dragon.family().knowsHome()
+            && history.wanted(
+                GlobalPos.of(dragon.level().dimension(), dragon.getNest()), player.getUUID()))
+        || dragon.family().remembers(history, player.getUUID());
   }
 
   @Nullable
   public static Player findThief(ServerLevel level, DragonAnimal dragon) {
     var history = NestHistory.get(level.getServer());
     var home = GlobalPos.of(level.dimension(), dragon.getNest());
-    if (history.cases(home).isEmpty()) return null;
-    if (dragon.getTarget() instanceof Player current
+    if (history.cases(home).isEmpty() && !dragon.family().hasLearned()) return null;
+    if (dragon.getTarget() instanceof ServerPlayer current
         && canDefend(dragon, current)
-        && history.wanted(home, current.getUUID())) return current;
+        && isWanted(dragon, current)) return current;
     return level.getNearestPlayer(
         dragon.getX(),
         dragon.getY(),
         dragon.getZ(),
         32,
-        e -> e instanceof Player p && canDefend(dragon, p) && history.wanted(home, p.getUUID()));
+        e -> e instanceof ServerPlayer p && canDefend(dragon, p) && isWanted(dragon, p));
   }
 
   private static boolean canDefend(DragonAnimal dragon, Player player) {
@@ -187,6 +238,7 @@ public final class NestEggs {
   }
 
   public static void tickFamily(ServerLevel level, DragonAnimal dragon) {
+    if ((dragon.tickCount + dragon.getId()) % 40 == 0) dragon.family().meetFamily(level, dragon);
     if ((dragon.tickCount + dragon.getId()) % 200 == 0)
       observeFamily(level, dragon, level.getGameTime());
   }
@@ -217,8 +269,12 @@ public final class NestEggs {
       return;
     }
     if (history.observePair(home, now)
-        && lay(level, home, dragon.getSpecies(), dragon.getAppearance(), dragon.getRandom()))
-      history.resetPair(home);
+        && lay(
+            level,
+            home,
+            dragon,
+            mates.get(dragon.getRandom().nextInt(mates.size())),
+            dragon.getRandom())) history.resetPair(home);
   }
 
   @SubscribeEvent

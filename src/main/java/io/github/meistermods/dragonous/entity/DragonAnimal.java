@@ -1,5 +1,6 @@
 package io.github.meistermods.dragonous.entity;
 
+import io.github.meistermods.dragonous.nest.DragonFamilyMemory;
 import io.github.meistermods.dragonous.nest.NestEggs;
 import io.github.meistermods.dragonous.nest.RecoverNestEggGoal;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
@@ -75,6 +76,7 @@ public class DragonAnimal extends Animal {
   final DragonBonds bonds = new DragonBonds(this);
   @Nullable final DragonCompanionGoal companion;
   @Nullable private DragonPersonality personality;
+  private final DragonFamilyMemory family = new DragonFamilyMemory();
   private DragonAppearance appearance = DragonAppearance.DEFAULT;
   private final DragonSpecies species;
   @Nullable private BlockPos nest;
@@ -107,6 +109,18 @@ public class DragonAnimal extends Animal {
   public DragonPersonality getPersonality() {
     if (personality == null) personality = new DragonPersonality(getUUID());
     return personality;
+  }
+
+  public void setPersonality(DragonPersonality inherited) {
+    personality = inherited;
+  }
+
+  public DragonFamilyMemory family() {
+    return family;
+  }
+
+  public void setFemale(boolean female) {
+    entityData.set(FEMALE, female);
   }
 
   public int trust(UUID player) {
@@ -579,6 +593,8 @@ public class DragonAnimal extends Animal {
     super.addAdditionalSaveData(tag);
     tag.putInt("GrowthStage", getGrowthStage());
     tag.putBoolean("Female", isFemale());
+    if (personality != null) personality.writeTo(tag);
+    family.save(tag);
     diet.save(tag);
     bonds.save(tag);
     if (companion != null) companion.save(tag);
@@ -595,7 +611,8 @@ public class DragonAnimal extends Animal {
       setGrowthStage(tag.getInt("GrowthStage"));
     }
     super.readAdditionalSaveData(tag);
-    personality = null;
+    personality = DragonPersonality.read(tag);
+    family.load(tag);
     bonds.load(tag);
     if (companion != null) companion.load(tag);
     if (tag.contains("Female", Tag.TAG_BYTE)) entityData.set(FEMALE, tag.getBoolean("Female"));

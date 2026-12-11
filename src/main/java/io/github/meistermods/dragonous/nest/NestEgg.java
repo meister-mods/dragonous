@@ -23,7 +23,8 @@ record NestEgg(
     DragonSpecies species,
     DragonPalette shell,
     DragonPalette bands,
-    boolean wild) {
+    boolean wild,
+    @Nullable EggParents parents) {
   static NestEgg create(
       GlobalPos home,
       DragonSpecies species,
@@ -31,7 +32,7 @@ record NestEgg(
       RandomSource random,
       boolean wild) {
     return new NestEgg(
-        Mth.createInsecureUUID(random), home, species, family.base(), family.back(), wild);
+        Mth.createInsecureUUID(random), home, species, family.base(), family.back(), wild, null);
   }
 
   ItemStack item() {
@@ -55,6 +56,7 @@ record NestEgg(
     tag.putString("Shell", shell.id());
     tag.putString("Bands", bands.id());
     tag.putBoolean("Wild", wild);
+    if (parents != null) tag.put("Parents", parents.save());
     return tag;
   }
 
@@ -84,7 +86,8 @@ record NestEgg(
             species,
             palette(tag.getString("Shell")),
             palette(tag.getString("Bands")),
-            tag.getBoolean("Wild"));
+            tag.getBoolean("Wild"),
+            EggParents.read(tag.getCompound("Parents")));
     }
     return null;
   }

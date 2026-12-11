@@ -3,6 +3,7 @@ package io.github.meistermods.dragonous.world;
 import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonBreath;
+import io.github.meistermods.dragonous.entity.DragonPersonality;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
 import io.github.meistermods.dragonous.nest.NestClutch;
 import java.util.HashSet;
@@ -11,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.Tag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
@@ -155,6 +157,22 @@ public final class NestWorldgenGameTests {
     test.assertTrue(
         residents.size() >= 2 && residents.size() <= 4,
         "Two to four adults share the decorated nest");
+    var eggs = level.getBlockEntity(nest).saveWithoutMetadata().getList("Eggs", Tag.TAG_COMPOUND);
+    test.assertTrue(!eggs.isEmpty(), "World generation creates at least one egg");
+    for (int i = 0; i < eggs.size(); i++) {
+      var parents = eggs.getCompound(i).getCompound("Parents");
+      for (String role : new String[] {"Mother", "Father"}) {
+        var snapshot = parents.getCompound(role);
+        test.assertTrue(
+            residents.stream()
+                .anyMatch(
+                    adult ->
+                        adult.getUUID().equals(snapshot.getUUID("Id"))
+                            && adult.isFemale() == role.equals("Mother")
+                            && adult.getPersonality().equals(DragonPersonality.read(snapshot))),
+            "Each wild egg records this nest's actual " + role);
+      }
+    }
     for (var resident : residents) {
       test.assertTrue(
           level.noCollision(resident, resident.getBoundingBox()),

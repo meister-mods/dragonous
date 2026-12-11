@@ -3,6 +3,10 @@ package io.github.meistermods.dragonous.nest;
 import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
+import io.github.meistermods.dragonous.entity.DragonPalette;
+import io.github.meistermods.dragonous.entity.DragonPart;
+import io.github.meistermods.dragonous.entity.DragonPattern;
+import io.github.meistermods.dragonous.entity.DragonPersonality;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
 import io.github.meistermods.dragonous.entity.ModAnimals;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
@@ -15,12 +19,16 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -185,6 +193,208 @@ public final class NestEggGameTests {
     dragon.addAdditionalSaveData(saved);
     saved.putBoolean("Female", female);
     dragon.readAdditionalSaveData(saved);
+  }
+
+  @GameTest(template = "territory", batch = "nest_eggs")
+  public static void laidEggCarriesBothParentsThroughInventoryAndHatching(GameTestHelper test) {
+    var level = test.getLevel();
+    var center = test.absolutePos(new BlockPos(4, 2, 4));
+    var hatch = test.absolutePos(new BlockPos(16, 2, 4));
+    var mother = test.spawn(ModAnimals.type(DragonSpecies.WYVERN), 5, 2, 4);
+    var father = test.spawn(ModAnimals.type(DragonSpecies.WYVERN), 6, 2, 4);
+    mother.setFemale(true);
+    father.setFemale(false);
+    mother.setNest(center);
+    father.setNest(center);
+    var a =
+        new DragonAppearance(
+            DragonPalette.TIDE, DragonPalette.JADE, DragonPalette.AMBER, DragonPattern.JAGUAR);
+    var b =
+        new DragonAppearance(
+            DragonPalette.AMBER, DragonPalette.TIDE, DragonPalette.JADE, DragonPattern.FERN);
+    mother.setAppearance(a);
+    father.setAppearance(b);
+    var scores = new CompoundTag();
+    scores.putIntArray("Temperament", new int[] {0, 100, 0, 100, 0, 100});
+    mother.setPersonality(DragonPersonality.read(scores));
+    scores.putIntArray("Temperament", new int[] {100, 0, 100, 0, 100, 0});
+    father.setPersonality(DragonPersonality.read(scores));
+    for (int tick = 0; tick <= NestHistory.LAY_INTERVAL; tick += 200)
+      NestEggs.observeFamily(level, father, tick);
+    var player = DragonReputationGameTests.player(level, "HatchKeeper");
+    try {
+      var clutch = (NestClutch) level.getBlockEntity(center);
+      var laid = clutch.eggs.get(clutch.eggs.size() - 1);
+      test.assertTrue(
+          laid.parents().mother().id().equals(mother.getUUID())
+              && laid.parents().father().id().equals(father.getUUID()),
+          "Actual mother and father of this egg");
+      test.assertTrue(
+          laid.parents().mother().appearance().equals(a)
+              && laid.parents().father().appearance().equals(b)
+              && laid.parents().mother().temperament().equals(mother.getPersonality())
+              && laid.parents().father().temperament().equals(father.getPersonality()),
+          "Both complete snapshots are frozen at laying");
+      var registry = DragonReputation.get(level.getServer());
+      registry.adjust(player.getUUID(), 100);
+      player.setPos(Vec3.atBottomCenterOf(center.east()));
+      clickEgg(level, center, player);
+      var stack = ItemStack.of(player.getMainHandItem().save(new CompoundTag()));
+      test.assertTrue(
+          laid.equals(NestEgg.fromItem(stack)),
+          "The egg retains its identity and parents through pickup and inventory serialization");
+      player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+      level.setBlockAndUpdate(hatch.below(), Blocks.STONE.defaultBlockState());
+      var floor =
+          new BlockHitResult(Vec3.atCenterOf(hatch.below()), Direction.UP, hatch.below(), false);
+      player.setPos(Vec3.atBottomCenterOf(hatch.east()));
+      stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, floor));
+      var moved = (NestClutch) level.getBlockEntity(hatch);
+      moved.load(moved.saveWithoutMetadata());
+      test.assertTrue(moved.eggs.get(0).equals(laid), "Block entity round-trip preserves the egg");
+      // A parent can change or leave the loaded area after laying.
+      father.discard();
+      mother.setAppearance(b);
+      level.setBlockAndUpdate(hatch.above(), Blocks.STONE.defaultBlockState());
+      player.setShiftKeyDown(true);
+      clickEgg(level, hatch, player);
+      test.assertTrue(moved.eggs.size() == 1, "Blocked hatch keeps the egg intact");
+      level.removeBlock(hatch.above(), false);
+      clickEgg(level, hatch, player);
+      clickEgg(level, hatch, player);
+      var babies = level.getEntitiesOfClass(DragonAnimal.class, new AABB(hatch).inflate(2));
+      test.assertTrue(
+          babies.size() == 1 && level.isEmptyBlock(hatch),
+          "Exactly one hatchling consumes exactly one egg");
+      var child = babies.get(0);
+      test.assertTrue(
+          child.getGrowthStage() == 1
+              && child.getSpecies() == DragonSpecies.WYVERN
+              && child.getNest().equals(hatch),
+          "A stage-one Wyvern settles where it hatched");
+      for (var part : DragonPart.values())
+        test.assertTrue(
+            child.getAppearance().palette(part) == a.palette(part)
+                || child.getAppearance().palette(part) == b.palette(part),
+            "The child's palette comes from a parent");
+      test.assertTrue(
+          child.getAppearance().pattern() == a.pattern()
+              || child.getAppearance().pattern() == b.pattern(),
+          "Pattern inherited");
+      for (var trait : DragonPersonality.Trait.values()) {
+        int value = child.getPersonality().value(trait);
+        test.assertTrue(value >= 25 && value <= 75, "Both parents contribute to " + trait);
+      }
+      test.assertTrue(
+          NestEggs.isWanted(mother, player) && !NestEggs.isWanted(child, player),
+          "Before meeting only the family remembers the theft");
+      child.family().meetFamily(level, child);
+      test.assertFalse(NestEggs.isWanted(child, player), "No remote transmission");
+      var visitor = test.spawn(ModAnimals.type(DragonSpecies.WYVERN), 16, 2, 5);
+      visitor.setNest(hatch.south(20));
+      child.family().meetFamily(level, child);
+      test.assertFalse(
+          NestEggs.isWanted(child, player), "A nearby stranger cannot reveal the family grudge");
+      visitor.discard();
+      var history = NestHistory.get(level.getServer());
+      history.died(player.getUUID());
+      history.recovered(laid);
+      test.assertTrue(
+          NestEggs.isWanted(mother, player) && !history.missing(laid),
+          "Hatching a stolen egg leaves a permanent grudge but ends egg searches");
+      mother.moveTo(child.getX() + 2, child.getY(), child.getZ());
+      var thirdParty = UUID.randomUUID();
+      var local =
+          NestEgg.create(
+              GlobalPos.of(level.dimension(), hatch),
+              child.getSpecies(),
+              child.getAppearance(),
+              level.random,
+              true);
+      history.take(local, thirdParty);
+      child.family().meetFamily(level, child);
+      test.assertTrue(
+          NestEggs.isWanted(child, player) && mother.family().remembers(history, thirdParty),
+          "The meeting shares actual unresolved thefts both ways");
+      test.assertTrue(
+          registry.score(player.getUUID()) == 60 && child.trust(player.getUUID()) == 0,
+          "Meeting changes neither global affinity nor individual trust");
+      var reloaded = ModAnimals.type(child.getSpecies()).create(level);
+      reloaded.load(child.saveWithoutId(new CompoundTag()));
+      test.assertTrue(
+          reloaded.getAppearance().equals(child.getAppearance())
+              && reloaded.getPersonality().equals(child.getPersonality())
+              && NestEggs.isWanted(reloaded, player)
+              && reloaded.getNest().equals(hatch),
+          "Inherited traits, home and learned case survive reloading");
+      history.recovered(local);
+      history.died(thirdParty);
+      test.assertFalse(
+          mother.family().remembers(history, thirdParty),
+          "An ordinary case still resolves normally after it is shared");
+      history.take(local, thirdParty);
+      test.assertFalse(
+          mother.family().remembers(history, thirdParty),
+          "A new theft of the same egg needs a new encounter");
+      child.discard();
+    } finally {
+      mother.discard();
+      father.discard();
+      level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "territory", batch = "nest_eggs")
+  public static void unrecoveredEggAtHomeStillNeedsAVisibleReunion(GameTestHelper test) {
+    var level = test.getLevel();
+    var pos = test.absolutePos(new BlockPos(4, 2, 4));
+    var home = GlobalPos.of(level.dimension(), pos);
+    var egg =
+        NestEgg.create(home, DragonSpecies.DRAKE, DragonAppearance.DEFAULT, level.random, true);
+    var guardian = test.spawn(ModAnimals.type(DragonSpecies.DRAKE), 8, 2, 4);
+    guardian.setNest(pos);
+    var player = DragonReputationGameTests.player(level, "SecondKeeper");
+    try {
+      var history = NestHistory.get(level.getServer());
+      history.take(egg, player.getUUID());
+      history.displaced(egg, home);
+      NestEggs.place(level, pos, egg);
+      test.assertTrue(
+          NestEggs.hatch(level, pos, (NestClutch) level.getBlockEntity(pos), egg),
+          "An egg without legacy parent data can hatch");
+      var child = level.getEntitiesOfClass(DragonAnimal.class, new AABB(pos).inflate(2)).get(0);
+      test.assertTrue(
+          child.getAppearance().base() == egg.shell()
+              && child.getAppearance().back() == egg.bands(),
+          "Older eggs preserve their recorded colors");
+      test.assertFalse(
+          NestEggs.isWanted(child, player), "A matching nest coordinate is not a meeting");
+      for (int y = 2; y <= 5; y++) test.setBlock(6, y, 4, Blocks.STONE);
+      var secondEgg =
+          NestEgg.create(home, DragonSpecies.DRAKE, DragonAppearance.DEFAULT, level.random, true);
+      NestEggs.take(player, secondEgg);
+      test.assertTrue(
+          guardian.getTarget() == player && child.getTarget() == null,
+          "Only the family that knows the nest immediately targets a new thief");
+      child.family().meetFamily(level, child);
+      test.assertFalse(NestEggs.isWanted(child, player), "A wall prevents the exchange");
+      for (int y = 2; y <= 5; y++) test.setBlock(6, y, 4, Blocks.AIR);
+      child.family().meetFamily(level, child);
+      test.assertTrue(
+          NestEggs.isWanted(child, player),
+          "The child learns its family's outstanding case by sight");
+      child.discard();
+    } finally {
+      guardian.discard();
+      level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
+  }
+
+  private static void clickEgg(ServerLevel level, BlockPos pos, ServerPlayer player) {
+    var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+    level.getBlockState(pos).use(level, player, InteractionHand.MAIN_HAND, hit);
   }
 
   @GameTest(template = "territory", batch = "nest_eggs")

@@ -91,9 +91,15 @@ All four species drop one **Dragon Hide**, one **Dragon Horn** and one **Dragon 
 
 ## Nest eggs and the Dragon Field Guide
 
-Wild nests start with **one to three eggs** at their center. Their shape and size depend on the species. The shell and markings take their colors from the family. Use an empty hand to pick up one egg, then use the egg on a surface to set it down. Nest eggs do not hatch on their own. A mature male and female of the same species sharing an empty nest can lay another clutch after about two loaded Minecraft days.
+Wild nests start with **one to three eggs**. Their shape and size depend on the species, and their shells take their colors from the family. A mature male and female of the same species sharing an empty nest can lay another clutch after about two loaded Minecraft days.
+
+Stand and use a clutch with an empty hand to pick up one egg. Set it on a surface, then **crouch and use it with both hands empty** to hatch **one stage-one dragon** of the same species. Leave clear, dry space above the egg. The hatchling makes the hatch site its own nest.
+
+The hatchling can inherit its base color from one parent and its back color from the other. Its marking color and pattern are also inherited independently. Each of its six temperament scores falls between its parents’ scores. Moving the egg or losing a parent preserves the traits recorded at laying. An ordinary Dragon uses the breath element of its hatch site.
 
 Taking a wild egg costs **40 affinity per egg** and immediately provokes the family, even at +50 affinity or higher. The family forgives a thief once **that player has died and the dragons have recovered every egg they took**, in either order. A dragon approaches a dropped or placed egg and carries it back to the nest center. If you put it back at the center yourself, a dragon still needs to reach it.
+
+**If a stolen egg hatches before its family recovers it, the grudge for that theft becomes permanent.** A dragon hatched elsewhere remembers its birth family. When it meets family within eight blocks and has line of sight, they exchange the egg-theft grudges they know. Global affinity and individual trust are tracked separately.
 
 Use the Creative tab's **Dragon Field Guide** on a dragon to inspect its sex, growth stage, current and maximum health, hunger, combat attributes and resistances. Ordinary Dragons also show their breath element. Health and hunger update while you read.
 

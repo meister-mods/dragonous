@@ -150,6 +150,7 @@ public final class DragonCompanionGameTests {
       use(leader, dragon, ItemStack.EMPTY);
       test.assertFalse(dragon.companion.assigned(), "A hungry dragon also declines a new trip");
       dragon.setHunger(20);
+      dragon.aiStep(); // A hungry dragon may have acquired nearby prey on the preceding tick.
       use(leader, dragon, ItemStack.EMPTY);
       test.assertTrue(dragon.companion.active(), "The rested companion rejoins");
       dragon.hurt(level.damageSources().playerAttack(leader), 1);
