@@ -60,7 +60,9 @@ Use your movement keys to steer and your sneak key to dismount. Drakes walk on l
 
 **A dragon can throw its rider during a trip.** A loyal dragon may keep carrying you even if your trust drops up to 20 points below its boarding threshold. An aggressive dragon loses more trust when struck by its rider. Starting another ride still requires the original threshold.
 
-Less courageous dragons buck sooner after a heavy blow or when badly wounded. A timid dragon can also panic when burning or fully frozen. Greed determines how soon hunger makes it throw you off. Injury from an outside attacker and hunger leave your trust intact. The rider sees the reason for being thrown and can take ordinary fall damage if it happens in flight.
+When **one hit takes more than 10% of the dragon’s maximum health**, the dragon can throw its rider. Each hit gets one roll, even at 100 trust and affinity. Larger hits carry a greater risk, and courage lowers the chance for the same hit. For example, if a dragon at full health loses 20% of its maximum health, the chance is **62.5% at 50 courage** and **about 33.3% at 100 courage**. A hit that takes 12% is enough to guarantee a throw at zero courage. At 100 courage that threshold is 40%.
+
+Less courageous dragons also buck sooner when badly wounded. A timid dragon can panic when burning or fully frozen. Greed determines how soon hunger makes it throw you off. Injury from an outside attacker and hunger leave your trust intact. The rider sees the reason for being thrown and can take ordinary fall damage if it happens in flight.
 
 ## Hunger and movement
 

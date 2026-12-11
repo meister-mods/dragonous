@@ -14,6 +14,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -22,6 +23,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -228,8 +232,8 @@ public final class DragonBondGameTests {
     checkDistress(test, dragon -> dragon.setHealth(dragon.getMaxHealth() * 0.35F), true);
     checkDistress(
         test,
-        dragon -> dragon.hurt(dragon.damageSources().genericKill(), dragon.getMaxHealth() * 0.25F),
-        true);
+        dragon -> dragon.hurt(dragon.damageSources().genericKill(), dragon.getMaxHealth() * 0.41F),
+        false);
     checkDistress(test, dragon -> dragon.setSecondsOnFire(4), true);
     checkDistress(test, dragon -> dragon.setTicksFrozen(dragon.getTicksRequiredToFreeze()), true);
     checkDistress(test, dragon -> dragon.setHunger(0), false);
@@ -266,16 +270,112 @@ public final class DragonBondGameTests {
   }
 
   private static DragonAnimal adultWithTemperament(GameTestHelper test, boolean steady) {
-    var dragon = ModAnimals.type(DragonSpecies.DRAKE).create(test.getLevel());
-    // Keep distinct entity UUIDs with repeatable temperaments. Courage/greed/loyalty are
+    // Courage/greed/loyalty are
     // 87/1/95 for the steady dragon and 11/98/16 for the other.
+    return adultWithTemperament(test, steady ? 60 : 243);
+  }
+
+  private static DragonAnimal adultWithTemperament(GameTestHelper test, long seed) {
+    var dragon = ModAnimals.type(DragonSpecies.DRAKE).create(test.getLevel());
     long low = UUID.randomUUID().getLeastSignificantBits();
-    dragon.setUUID(new UUID((steady ? 60L : 243L) ^ Long.rotateLeft(low, 17), low));
+    dragon.setUUID(new UUID(seed ^ Long.rotateLeft(low, 17), low));
     var pos = test.absolutePos(new BlockPos(6, 2, 4));
     dragon.moveTo(Vec3.atBottomCenterOf(pos));
     dragon.setNest(pos);
     test.getLevel().addFreshEntity(dragon);
     return dragon;
+  }
+
+  @GameTest(template = "territory")
+  public static void heavyHitCanStartleEvenTheBravestMountOnce(GameTestHelper test) {
+    var dragon = adultWithTemperament(test, 130); // Courage 100.
+    var rider = DragonReputationGameTests.player(test.getLevel(), "ImpactRider");
+    try {
+      var brave = dragon.getPersonality();
+      var moderate = new DragonPersonality(new UUID(58, 0)); // Courage 50.
+      test.assertTrue(
+          brave.value(DragonPersonality.Trait.COURAGE) == 100
+              && brave.impactBuckChance(.10F) == 0
+              && brave.impactBuckChance(.40F) == 1
+              && Math.abs(brave.impactBuckChance(.20F) - 1F / 3) < 0.00001F
+              && Math.abs(moderate.impactBuckChance(.20F) - .625F) < 0.00001F,
+          "Impact risk scales with the health actually lost and falls with courage");
+      setTrust(dragon, rider, 100);
+      DragonReputation.get(rider.server).adjust(rider.getUUID(), 100);
+      dragon.setNoAi(true);
+      use(rider, dragon, ItemStack.EMPTY);
+      test.assertTrue(rider.getVehicle() == dragon, "Started at maximum trust and affinity");
+      boolean bucked = false, stayed = false;
+      var seeds = RandomSource.create(71034);
+      for (int i = 0; i < 32 && !(bucked && stayed); i++) {
+        dragon.setHealth(dragon.getMaxHealth());
+        dragon.invulnerableTime = 0;
+        if (!rider.isPassenger()) rider.startRiding(dragon, true);
+        test.assertTrue(
+            rider.getVehicle() == dragon, "Rider seated before the next independent hit");
+        dragon.getRandom().setSeed(seeds.nextLong());
+        float damage = dragon.getMaxHealth() * .20F;
+        dragon.hurt(dragon.damageSources().genericKill(), damage);
+        test.assertTrue(
+            Math.abs(dragon.getMaxHealth() - dragon.getHealth() - damage) < .001F,
+            "The hit removed 20% of max health");
+        if (rider.isPassenger()) {
+          stayed = true;
+          for (int tick = 0; tick < 60; tick++) dragon.aiStep();
+          test.assertTrue(
+              rider.getVehicle() == dragon, "A resisted hit is not rolled again on later ticks");
+        } else {
+          bucked = true;
+        }
+      }
+      test.assertTrue(
+          bucked && stayed, "The same strong hit can be resisted or throw a highly trusted rider");
+      test.assertTrue(
+          dragon.trust(rider.getUUID()) == 100
+              && DragonReputation.get(rider.server).score(rider.getUUID()) == 100,
+          "Being startled by outside damage does not change the relationship");
+    } finally {
+      dragon.discard();
+      test.getLevel().removePlayerImmediately(rider, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "territory")
+  public static void nestedSmallHitsAreNotOneHeavyHit(GameTestHelper test) {
+    var dragon =
+        adultWithTemperament(test, 24); // Courage 0: a combined 16% would guarantee a throw.
+    var rider = DragonReputationGameTests.player(test.getLevel(), "NestedRider");
+    float damage = dragon.getMaxHealth() * .08F;
+    var listener =
+        new Object() {
+          boolean triggered;
+
+          @SubscribeEvent
+          public void onHurt(LivingHurtEvent event) {
+            if (event.getEntity() == dragon && !triggered) {
+              triggered = true;
+              dragon.invulnerableTime = 0;
+              dragon.hurt(dragon.damageSources().genericKill(), damage);
+            }
+          }
+        };
+    MinecraftForge.EVENT_BUS.register(listener);
+    try {
+      setTrust(dragon, rider, 100);
+      use(rider, dragon, ItemStack.EMPTY);
+      dragon.hurt(dragon.damageSources().genericKill(), damage);
+      test.assertTrue(
+          listener.triggered
+              && Math.abs(dragon.getMaxHealth() - dragon.getHealth() - 2 * damage) < .001F,
+          "Both hits actually landed");
+      test.assertTrue(rider.getVehicle() == dragon, "Neither 8% hit qualifies for an impact roll");
+    } finally {
+      MinecraftForge.EVENT_BUS.unregister(listener);
+      dragon.discard();
+      test.getLevel().removePlayerImmediately(rider, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
   }
 
   private static void use(ServerPlayer player, DragonAnimal dragon, ItemStack item) {

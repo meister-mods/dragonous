@@ -74,6 +74,7 @@
   "bond.dragonous.mounted": "The dragon lets you ride",
   "bond.dragonous.buck.trust": "The dragon is no longer willing to carry you.",
   "bond.dragonous.buck.wounded": "The wounded dragon bucks in pain and throws you off.",
+  "bond.dragonous.buck.impact": "Startled by the heavy blow, the dragon throws you off.",
   "bond.dragonous.buck.hungry": "The hungry dragon throws you off to look for food.",
   "bond.dragonous.buck.panic": "The dragon panics and throws you off.",
   "bond.dragonous.buck.hostile": "The dragon turns hostile and throws you off."

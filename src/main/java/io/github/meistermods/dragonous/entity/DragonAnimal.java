@@ -80,6 +80,7 @@ public class DragonAnimal extends Animal {
   private boolean appearanceAssigned;
   private boolean returningHome;
   private int reputationChangeForHit;
+  private float hitHealthBaseline = Float.NaN;
   private final Map<Player, Integer> gazeTicks = new HashMap<>();
 
   DragonAnimal(EntityType<? extends DragonAnimal> type, Level level, DragonSpecies species) {
@@ -473,14 +474,20 @@ public class DragonAnimal extends Animal {
     Vec3 momentum = getDeltaMovement();
     float healthBefore = getHealth();
     // A mod's damage hook may itself call hurt. Keep each invocation's outcome separate.
+    float outerBaseline = hitHealthBaseline;
+    hitHealthBaseline = healthBefore;
     int outerChange = reputationChangeForHit;
     reputationChangeForHit = 0;
     boolean hurt;
+    float healthLost;
     int reputationChange;
     try {
       hurt = super.hurt(source, DragonCombatStats.adjustIncoming(this, source, amount));
+      healthLost = hitHealthBaseline - getHealth();
       reputationChange = reputationChangeForHit;
     } finally {
+      // Discount this call's net health change from its parent. NaN denotes no enclosing hit.
+      hitHealthBaseline = outerBaseline + (getHealth() - healthBefore);
       reputationChangeForHit = outerChange;
     }
     if (!hurt) return false;
@@ -494,7 +501,7 @@ public class DragonAnimal extends Animal {
       if (reputationChange != 0) bonds.harmedBy(attacker);
       score = DragonReputation.get(attacker.server).adjust(attacker.getUUID(), reputationChange);
     }
-    if (getHealth() < healthBefore) bonds.checkRider(healthBefore - getHealth());
+    if (healthLost > 0) bonds.checkRider(healthLost);
     if (attacker != null
         && !hasPassenger(attacker)
         && score < TOLERATE_ATTACK

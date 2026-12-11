@@ -2,6 +2,7 @@ package io.github.meistermods.dragonous.entity;
 
 import java.util.Locale;
 import java.util.UUID;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 
 /** A dragon keeps its temperament across unloads, dimension changes and server restarts. */
@@ -38,5 +39,11 @@ public final class DragonPersonality {
 
   int trustToKeepRider() {
     return ridingTrust() - value(Trait.LOYALTY) / 5;
+  }
+
+  float impactBuckChance(float maxHealthFractionLost) {
+    float minimum = 0.10F;
+    float guaranteed = 0.12F + 0.0028F * value(Trait.COURAGE);
+    return Mth.clamp((maxHealthFractionLost - minimum) / (guaranteed - minimum), 0, 1);
   }
 }

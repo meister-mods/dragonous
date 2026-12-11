@@ -67,12 +67,11 @@ final class DragonBonds {
   }
 
   @Nullable
-  private String distress(float healthLost) {
+  private String distress() {
     var personality = dragon.getPersonality();
     int courage = personality.value(Trait.COURAGE);
     float health = dragon.getMaxHealth();
-    if (dragon.getHealth() <= health * (0.50F - 0.003F * courage)
-        || healthLost >= health * (0.12F + 0.0028F * courage)) return "wounded";
+    if (dragon.getHealth() <= health * (0.50F - 0.003F * courage)) return "wounded";
     if (courage < 60
         && (dragon.isFullyFrozen()
             || (dragon.isOnFire()
@@ -93,7 +92,12 @@ final class DragonBonds {
         || trust(rider.getUUID()) < dragon.getPersonality().trustToKeepRider()) {
       reason = "trust";
     } else {
-      reason = distress(healthLost);
+      reason = distress();
+      if (reason == null && healthLost > 0) {
+        float chance = dragon.getPersonality().impactBuckChance(healthLost / dragon.getMaxHealth());
+        if (chance >= 1 || (chance > 0 && dragon.getRandom().nextFloat() < chance))
+          reason = "impact";
+      }
     }
     if (reason == null) return;
     rider.stopRiding();
@@ -131,7 +135,7 @@ final class DragonBonds {
       if (dragon.getGrowthStage() < DragonAnimal.ADULT_STAGE) return reply(player, "young");
       if (trust(player.getUUID()) < dragon.getPersonality().ridingTrust())
         return reply(player, "standing");
-      if (dragon.hungryForHunt() || dragon.isLeashed() || distress(0) != null)
+      if (dragon.hungryForHunt() || dragon.isLeashed() || distress() != null)
         return reply(player, "unready");
       if (!player.startRiding(dragon)) return reply(player, "unready");
       dragon.getNavigation().stop();
