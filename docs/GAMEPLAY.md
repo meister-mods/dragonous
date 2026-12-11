@@ -46,7 +46,7 @@ Wounding a surviving dragon costs **2 points**. The killing blow costs **10 poin
 
 ## Befriending a dragon
 
-Affinity is shared across dragons. **Trust (0–100)** belongs to one dragon and one player. Use a dragon with both hands empty to see your trust, your global affinity and the trust required to ride or travel together. The Creative Dragon Field Guide has a **Bonds** page with its six personality traits.
+Affinity is shared across dragons. **Trust (0–100)** belongs to one dragon and one player. Use a dragon with both hands empty to see your trust, your global affinity and the trust required to ride or travel together. The Dragon Field Guide has a **Bonds** page with its six personality traits.
 
 | Action | How it works | Global affinity | Personal trust |
 | --- | --- | --- | --- |
@@ -132,7 +132,9 @@ Taking a wild egg costs **40 affinity per egg** and immediately provokes the fam
 
 **If a stolen egg hatches before its family recovers it, the grudge for that theft becomes permanent.** A dragon hatched elsewhere remembers its birth family. When it meets family within eight blocks and has line of sight, they exchange the egg-theft grudges they know. Global affinity and individual trust are tracked separately.
 
-Use the Creative tab's **Dragon Field Guide** on a dragon to inspect its sex, growth stage, current and maximum health, hunger, combat attributes and resistances. Ordinary Dragons also show their breath element. Health and hunger update while you read.
+At a crafting table, combine a book, a Dragon Heart, a Drake Bone Plate, a Wyvern Venom Gland and a Sky Dragon Membrane in any arrangement to make one **Dragon Field Guide**. Collect any one of the four dragon drops to unlock the recipe.
+
+Use the guide on a dragon to inspect its sex, growth stage, current and maximum health, hunger, combat attributes and resistances. Ordinary Dragons also show their breath element. Health and hunger update while you read.
 
 ## Hamlets and their residents
 
