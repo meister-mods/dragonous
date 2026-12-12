@@ -420,7 +420,7 @@ public final class DragonBondGameTests {
     player.interactOn(dragon, InteractionHand.MAIN_HAND);
   }
 
-  static void setTrust(DragonAnimal dragon, ServerPlayer player, int value) {
+  public static void setTrust(DragonAnimal dragon, ServerPlayer player, int value) {
     var tag = new CompoundTag();
     dragon.addAdditionalSaveData(tag);
     var entry = new CompoundTag();

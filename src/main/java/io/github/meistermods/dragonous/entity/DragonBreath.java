@@ -1,5 +1,6 @@
 package io.github.meistermods.dragonous.entity;
 
+import io.github.meistermods.dragonous.village.HamletConflicts;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -48,6 +49,7 @@ public enum DragonBreath {
         || !target.isAlive()
         || target.level() != dragon.level()
         || (target instanceof DragonAnimal && !dragon.isHunting(target))
+        || (target instanceof HamletResident resident && HamletConflicts.atPeace(resident, dragon))
         || dragon.isAlliedTo(target)
         || !dragon.canAttack(target)
         || target.isInvulnerable()
@@ -80,6 +82,18 @@ public enum DragonBreath {
     if (!target.hurt(
             dragon.damageSources().indirectMagic(dragon, dragon), (float) dragon.getMagicDamage())
         || !target.isAlive()) return;
+    afflict(dragon, target);
+  }
+
+  public ParticleOptions particle() {
+    return particle;
+  }
+
+  public SoundEvent sound() {
+    return sound;
+  }
+
+  public void afflict(LivingEntity caster, LivingEntity target) {
     switch (this) {
       case FIRE -> {
         if (!target.fireImmune()) target.setSecondsOnFire(3);
@@ -88,13 +102,13 @@ public enum DragonBreath {
         if (target.canFreeze()) {
           target.setTicksFrozen(
               Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze() + 60));
-          target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60), dragon);
+          target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60), caster);
         }
       }
-      case POISON -> target.addEffect(new MobEffectInstance(MobEffects.POISON, 60), dragon);
+      case POISON -> target.addEffect(new MobEffectInstance(MobEffects.POISON, 60), caster);
       case CURSE -> {
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60), dragon);
-        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60), dragon);
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60), caster);
+        target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60), caster);
       }
     }
   }

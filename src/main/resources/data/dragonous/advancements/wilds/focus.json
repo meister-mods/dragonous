@@ -1,0 +1,30 @@
+{
+  "parent": "dragonous:wilds/root",
+  "display": {
+    "icon": {
+      "item": "dragonous:dragon_focus"
+    },
+    "title": {
+      "translate": "advancements.dragonous.focus.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.focus.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "carry": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "dragonous:dragon_focus"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/root",
+  "display": {
+    "icon": {
+      "item": "minecraft:brush"
+    },
+    "title": {
+      "translate": "advancements.dragonous.shed.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.shed.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -22,6 +22,20 @@ final class NestHistory extends SavedData {
     boolean away;
     boolean hatched;
     @Nullable GlobalPos placed;
+    @Nullable UUID courier;
+    long due;
+    boolean delivered;
+
+    void clearCourier() {
+      courier = null;
+      due = 0;
+      delivered = false;
+    }
+
+    boolean assigned(long now) {
+      return courier != null && away && !hatched && now < due;
+    }
+
     // Each thief's two conditions are independent of the other players and other eggs.
     final Map<UUID, Verdict> thieves = new HashMap<>();
   }
@@ -55,6 +69,8 @@ final class NestHistory extends SavedData {
     if (missing.hatched) return false;
     Verdict old = missing.thieves.get(player);
     if (old != null && !old.recovered && missing.away && missing.placed == null) return false;
+    if (player.equals(missing.courier)) missing.clearCourier();
+    missing.delivered = false;
     missing.away = true;
     missing.placed = null;
     boolean newTheft = old == null || old.recovered;
@@ -69,6 +85,7 @@ final class NestHistory extends SavedData {
     if (missing.hatched) return;
     missing.away = true;
     missing.placed = pos;
+    missing.delivered = false;
     setDirty();
   }
 
@@ -93,6 +110,7 @@ final class NestHistory extends SavedData {
     if (entry == null || !entry.away) return;
     // The egg can no longer be recovered. Keep each player's actual verdict.
     entry.hatched = true;
+    entry.clearCourier();
     entry.away = false;
     entry.placed = null;
     if (entry.thieves.isEmpty()) family.cases.remove(egg.id());
@@ -105,6 +123,7 @@ final class NestHistory extends SavedData {
     if (family == null) return;
     var entry = family.cases.get(egg.id());
     if (entry == null || !entry.away) return;
+    entry.clearCourier();
     entry.away = false;
     entry.placed = null;
     entry.thieves.values().removeIf(Verdict::died);
@@ -174,6 +193,11 @@ final class NestHistory extends SavedData {
                   NestEgg.writePosition(pos, m.placed);
                   egg.put("Placed", pos);
                 }
+                if (m.courier != null) {
+                  egg.putUUID("Courier", m.courier);
+                  egg.putLong("Due", m.due);
+                  egg.putBoolean("Delivered", m.delivered);
+                }
                 var people = new ListTag();
                 m.thieves.forEach(
                     (person, verdict) -> {
@@ -210,6 +234,11 @@ final class NestHistory extends SavedData {
         m.away = e.getBoolean("Away");
         m.hatched = e.getBoolean("Hatched");
         m.placed = NestEgg.readPosition(e.getCompound("Placed"));
+        if (e.hasUUID("Courier")) {
+          m.courier = e.getUUID("Courier");
+          m.due = e.getLong("Due");
+          m.delivered = e.getBoolean("Delivered");
+        }
         for (var rawP : e.getList("Thieves", Tag.TAG_COMPOUND)) {
           var p = (CompoundTag) rawP;
           if (p.hasUUID("Player"))

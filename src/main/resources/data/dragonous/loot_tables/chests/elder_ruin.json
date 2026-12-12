@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "dragonous:mana_crystal" }
+      ]
+    },
+    {
+      "rolls": { "type": "minecraft:uniform", "min": 3, "max": 6 },
+      "entries": [
+        { "type": "minecraft:item", "name": "dragonous:dragon_bone", "weight": 4 },
+        { "type": "minecraft:item", "name": "dragonous:dragon_horn", "weight": 2 },
+        { "type": "minecraft:item", "name": "minecraft:amethyst_shard", "weight": 3 },
+        { "type": "minecraft:item", "name": "minecraft:golden_apple", "weight": 2 },
+        { "type": "minecraft:item", "name": "minecraft:honeycomb", "weight": 2 },
+        { "type": "minecraft:item", "name": "minecraft:cooked_beef", "weight": 4 },
+        { "type": "minecraft:item", "name": "minecraft:brush", "weight": 1 }
+      ]
+    }
+  ]
+}

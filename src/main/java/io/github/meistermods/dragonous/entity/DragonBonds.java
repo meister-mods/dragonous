@@ -4,6 +4,7 @@ import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonPersonality.Trait;
 import io.github.meistermods.dragonous.nest.NestEggs;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
+import io.github.meistermods.dragonous.village.HamletConflicts;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -65,7 +66,16 @@ final class DragonBonds {
             Math.max(0, trust(player.getUUID()) - loss), dragon.level().getGameTime() + 1200));
   }
 
-  private boolean rejects(ServerPlayer player) {
+  void imprint(UUID keeper) {
+    players.putIfAbsent(keeper, new Memory(25, 0));
+  }
+
+  void defended(UUID keeper) {
+    var memory = players.getOrDefault(keeper, STRANGER);
+    players.put(keeper, new Memory(Math.min(100, memory.trust() + 8), memory.nextCare()));
+  }
+
+  boolean rejects(ServerPlayer player) {
     return DragonReputation.get(player.server).score(player.getUUID())
             <= DragonAnimal.ATTACK_ON_SIGHT
         || NestEggs.isWanted(dragon, player);
@@ -213,7 +223,7 @@ final class DragonBonds {
     if (feeding
         && held.is(Items.COOKED_BEEF)
         && player.isShiftKeyDown()
-        && dragon.getGrowthStage() == DragonAnimal.ADULT_STAGE
+        && dragon.getGrowthStage() >= DragonAnimal.ADULT_STAGE
         && dragon.getHunger() >= 14
         && trust(id) >= dragon.getPersonality().ridingTrust()
         && !rejects(player)) {
@@ -228,6 +238,7 @@ final class DragonBonds {
     if (feeding) {
       if (dragon.getHunger() >= DragonAnimal.MAX_HUNGER) return reply(player, "full");
       dragon.setHunger(dragon.getHunger() + 9 - dragon.getGrowthStage());
+      HamletConflicts.fed(player, dragon);
       if (!player.getAbilities().instabuild) held.shrink(1);
       gain = 5 + temperament.value(Trait.GREED) / 20;
       fame = 2;

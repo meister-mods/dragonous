@@ -1,0 +1,24 @@
+{
+  "parent": "dragonous:wilds/notice",
+  "display": {
+    "icon": {
+      "item": "dragonous:command_horn"
+    },
+    "title": {
+      "translate": "advancements.dragonous.move.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.move.description"
+    },
+    "frame": "challenge",
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

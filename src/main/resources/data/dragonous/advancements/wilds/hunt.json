@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/notice",
+  "display": {
+    "icon": {
+      "item": "dragonous:dragon_bone"
+    },
+    "title": {
+      "translate": "advancements.dragonous.hunt.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.hunt.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

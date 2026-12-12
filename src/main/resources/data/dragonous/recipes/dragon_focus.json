@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [" HA", " CH", "S  "],
+  "key": {
+    "A": { "item": "minecraft:amethyst_shard" },
+    "H": { "item": "dragonous:dragon_horn" },
+    "C": { "item": "minecraft:copper_ingot" },
+    "S": { "item": "minecraft:stick" }
+  },
+  "result": { "item": "dragonous:dragon_focus" }
+}

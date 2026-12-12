@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/focus",
+  "display": {
+    "icon": {
+      "item": "dragonous:mana_crystal"
+    },
+    "title": {
+      "translate": "advancements.dragonous.resonance.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.resonance.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

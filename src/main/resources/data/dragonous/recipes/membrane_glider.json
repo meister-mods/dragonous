@@ -16,9 +16,10 @@
     "B": {
       "item": "dragonous:dragon_bone"
     },
-    "C": {
-      "item": "dragonous:dragon_heart"
-    }
+    "C": [
+      { "item": "dragonous:dragon_heart" },
+      { "item": "dragonous:mana_crystal" }
+    ]
   },
   "result": {
     "item": "dragonous:membrane_glider"

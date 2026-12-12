@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
+import io.github.meistermods.dragonous.entity.DragonMorph;
 import io.github.meistermods.dragonous.entity.DragonPart;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
 import java.io.IOException;
@@ -46,6 +47,7 @@ public final class DragonPaintTextures {
   private static final int IVORY_MASK_SLOT = 3;
   private static final int MARKING_INK = 5;
   private static final int MARKING_RIM = 6;
+  private static final int IRIS = 12;
   // Interpolate the two sRGB pigments in linear light, without per-texel exponentiation.
   private static final int[] TO_LINEAR = new int[256];
   private static final int[] TO_SRGB = new int[4096];
@@ -102,12 +104,18 @@ public final class DragonPaintTextures {
     // Red and green each select a part and pigment; blue is the weight of the second pigment.
     int[] lookup = new int[256];
     Arrays.fill(lookup, 0xFFFF00FF);
+    var morph = key.appearance.morph();
     for (DragonPart part : DragonPart.values()) {
-      System.arraycopy(
-          pigments(key.appearance.palette(part).id()), 0, lookup, part.ordinal() << 4, PIGMENTS);
+      String palette =
+          switch (morph) {
+            case ALBINO, MELANISTIC -> morph.id();
+            default -> key.appearance.palette(part).id();
+          };
+      System.arraycopy(pigments(palette), 0, lookup, part.ordinal() << 4, PIGMENTS);
     }
+    if (morph == DragonMorph.STAR_EYED) lookup[IRIS] = FastColor.ABGR32.color(255, 246, 243, 69);
     System.arraycopy(pigments("ivory"), 0, lookup, IVORY_MASK_SLOT << 4, PIGMENTS);
-    int[] markingPalette = pigments(key.appearance.palette(DragonPart.MARKINGS).id());
+    int markingOffset = DragonPart.MARKINGS.ordinal() << 4;
     NativeImage painted =
         mask.mappedCopy(
             pixel -> {
@@ -120,7 +128,7 @@ public final class DragonPaintTextures {
               int overlay = FastColor.ABGR32.alpha(pixel);
               int coverage = 127 - (overlay & 127);
               if (coverage == 0) return coat;
-              int pigment = markingPalette[overlay < 128 ? MARKING_INK : MARKING_RIM];
+              int pigment = lookup[markingOffset + (overlay < 128 ? MARKING_INK : MARKING_RIM)];
               return blendPigments(coat, pigment, (coverage * 255 + 63) / 127);
             });
     ResourceLocation location =

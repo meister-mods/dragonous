@@ -105,7 +105,7 @@ public final class RecoverNestEggGoal extends Goal {
       if (!approach(Vec3.atBottomCenterOf(dragon.getNest()))) return;
       if (!deposit(level, carried)) return;
       dragon.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-      history.recovered(carried);
+      NestRecovery.confirm(level, carried);
       stop();
       return;
     }
@@ -126,7 +126,7 @@ public final class RecoverNestEggGoal extends Goal {
       }
       if (!approach(Vec3.atBottomCenterOf(placed))) return;
       if (placed.equals(dragon.getNest())) {
-        history.recovered(egg);
+        NestRecovery.confirm(level, egg);
         stop();
       } else {
         NestEggs.remove(level, placed, (NestClutch) level.getBlockEntity(placed), egg);

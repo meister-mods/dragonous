@@ -1,0 +1,30 @@
+{
+  "parent": "dragonous:wilds/resonance",
+  "display": {
+    "icon": {
+      "item": "minecraft:enchanted_book"
+    },
+    "title": {
+      "translate": "advancements.dragonous.elements.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.elements.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "fire": {
+      "trigger": "minecraft:impossible"
+    },
+    "ice": {
+      "trigger": "minecraft:impossible"
+    },
+    "poison": {
+      "trigger": "minecraft:impossible"
+    },
+    "curse": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

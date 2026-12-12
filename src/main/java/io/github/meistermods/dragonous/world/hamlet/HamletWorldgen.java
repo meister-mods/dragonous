@@ -14,6 +14,10 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
 public final class HamletWorldgen {
+  public static final ResourceKey<Structure> ELDER_RUIN_KEY =
+      ResourceKey.create(
+          Registries.STRUCTURE,
+          ResourceLocation.fromNamespaceAndPath(Dragonous.MOD_ID, "elder_ruin"));
   public static final ResourceKey<Structure> HAMLET_KEY =
       ResourceKey.create(
           Registries.STRUCTURE, ResourceLocation.fromNamespaceAndPath(Dragonous.MOD_ID, "hamlet"));
@@ -25,6 +29,10 @@ public final class HamletWorldgen {
       DeferredRegister.create(Registries.STRUCTURE_PIECE, Dragonous.MOD_ID);
   static final RegistryObject<StructureType<HamletStructure>> HAMLET =
       STRUCTURES.register("hamlet", () -> () -> HamletStructure.CODEC);
+  static final RegistryObject<StructureType<ElderRuin>> ELDER_RUIN =
+      STRUCTURES.register("elder_ruin", () -> () -> ElderRuin.CODEC);
+  static final RegistryObject<StructurePieceType> RUIN_PIECE =
+      PIECES.register("elder_ruin", () -> (context, tag) -> new ElderRuinPiece(tag));
   static final RegistryObject<StructurePieceType> HAMLET_PIECE =
       PIECES.register(
           "hamlet",

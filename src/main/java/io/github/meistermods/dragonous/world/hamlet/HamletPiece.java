@@ -9,8 +9,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
@@ -169,8 +171,23 @@ final class HamletPiece extends TemplateStructurePiece {
       ServerLevelAccessor level,
       RandomSource random,
       BoundingBox bounds) {
-    var occupation = HamletOccupation.byId(role);
-    if (!bounds.isInside(pos) || (occupation == null && !role.equals("resident"))) return;
+    if (!bounds.isInside(pos)) return;
+    if (role.equals("sheep")) {
+      level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+      if (!level.getLevel().getServer().isSpawningAnimals()
+          || !level.getLevel().getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return;
+      var sheep = EntityType.SHEEP.create(level.getLevel());
+      if (sheep == null) return;
+      sheep.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5, random.nextFloat() * 360, 0);
+      ForgeEventFactory.onFinalizeSpawn(
+          sheep, level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null, null);
+      sheep.setPersistenceRequired();
+      level.addFreshEntity(sheep);
+      return;
+    }
+    var marker = role.split("@", 2);
+    var occupation = HamletOccupation.byId(marker[0]);
+    if (occupation == null && !role.equals("resident")) return;
     level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
     HamletResident resident = ModResidents.RESIDENT.get().create(level.getLevel());
     if (resident == null) return;
@@ -179,6 +196,8 @@ final class HamletPiece extends TemplateStructurePiece {
         resident, level, level.getCurrentDifficultyAt(pos), MobSpawnType.STRUCTURE, null, null);
     if (occupation != null) resident.setOccupation(occupation);
     resident.setHome(pos);
+    resident.setHamlet(templatePosition().offset(RADIUS, FOUNDATION, RADIUS));
+    if (marker.length == 2) resident.setHousehold(marker[1]);
     resident.setPersistenceRequired();
     level.addFreshEntity(resident);
   }

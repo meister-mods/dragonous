@@ -7,13 +7,18 @@ import io.github.meistermods.dragonous.entity.ModAnimals;
 import io.github.meistermods.dragonous.entity.ModResidents;
 import io.github.meistermods.dragonous.nest.NestEggItem;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -21,6 +26,10 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 public final class ModItems {
+  private static final DeferredRegister<Block> BLOCKS =
+      DeferredRegister.create(ForgeRegistries.BLOCKS, Dragonous.MOD_ID);
+  public static final RegistryObject<ElderRunestone> ELDER_RUNESTONE =
+      BLOCKS.register("elder_runestone", ElderRunestone::new);
   private static final DeferredRegister<Item> ITEMS =
       DeferredRegister.create(ForgeRegistries.ITEMS, Dragonous.MOD_ID);
   private static final DeferredRegister<CreativeModeTab> TABS =
@@ -32,6 +41,24 @@ public final class ModItems {
   public static final RegistryObject<Item> NEST_EGG =
       ITEMS.register(
           "nest_egg", () -> new NestEggItem(new Item.Properties().stacksTo(1).fireResistant()));
+  public static final RegistryObject<Item> HORN = registerMaterial("dragon_horn");
+  public static final RegistryObject<Item> BONE = registerMaterial("dragon_bone");
+  public static final RegistryObject<Item> PLATE = registerMaterial("drake_bone_plate");
+  public static final RegistryObject<Item> HEART = registerMaterial("dragon_heart");
+  public static final RegistryObject<Item> MEMBRANE = registerMaterial("sky_dragon_membrane");
+  public static final RegistryObject<Item> MANA_CRYSTAL = registerMaterial("mana_crystal");
+  public static final RegistryObject<Item> VENOM =
+      ITEMS.register(
+          "wyvern_venom", () -> new Item(new Item.Properties().craftRemainder(Items.GLASS_BOTTLE)));
+  public static final RegistryObject<Item> ELDER_SEAL = registerMaterial("elder_seal");
+  public static final RegistryObject<Item> DRAGON_FOCUS =
+      ITEMS.register("dragon_focus", DragonFocus::new);
+  private static final EnumMap<DragonPalette, RegistryObject<Item>> HIDES =
+      new EnumMap<>(DragonPalette.class);
+
+  public static ItemStack hide(DragonPalette back) {
+    return new ItemStack(HIDES.get(back).get());
+  }
 
   public static Collection<RegistryObject<Item>> entries() {
     return ITEMS.getEntries();
@@ -49,21 +76,19 @@ public final class ModItems {
   }
 
   public static void register(IEventBus bus) {
+    BLOCKS.register(bus);
+    ITEMS.register(
+        "elder_runestone", () -> new BlockItem(ELDER_RUNESTONE.get(), new Item.Properties()));
     for (var species : DragonSpecies.values()) {
       registerEgg(species.id, () -> ModAnimals.type(species));
     }
     registerEgg("hamlet_resident", ModResidents.RESIDENT);
     registerEgg("hamlet_hunter", ModResidents.HUNTER);
     for (var palette : DragonPalette.values()) {
-      registerMaterial(palette.id() + "_dragon_hide");
+      HIDES.put(palette, registerMaterial(palette.id() + "_dragon_hide"));
     }
-    registerMaterial("dragon_horn");
-    var bone = registerMaterial("dragon_bone");
-    var plate = registerMaterial("drake_bone_plate");
-    registerMaterial("dragon_heart");
     registerMaterial("wyvern_venom_gland");
-    var membrane = registerMaterial("sky_dragon_membrane");
-    SurvivalEquipment.register(ITEMS, bone, plate, membrane);
+    SurvivalEquipment.register(ITEMS, BONE, PLATE, MEMBRANE);
     ITEMS.register(bus);
     TABS.register(
         "main",

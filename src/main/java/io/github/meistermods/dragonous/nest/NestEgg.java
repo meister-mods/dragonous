@@ -25,7 +25,8 @@ record NestEgg(
     DragonPalette bands,
     boolean wild,
     @Nullable EggParents parents,
-    int incubationSeconds) {
+    int incubationSeconds,
+    @Nullable UUID keeper) {
   static final int HATCH_SECONDS = 1200;
 
   NestEgg(
@@ -36,11 +37,16 @@ record NestEgg(
       DragonPalette bands,
       boolean wild,
       @Nullable EggParents parents) {
-    this(id, home, species, shell, bands, wild, parents, 0);
+    this(id, home, species, shell, bands, wild, parents, 0, null);
   }
 
   NestEgg incubate() {
-    return new NestEgg(id, home, species, shell, bands, wild, parents, incubationSeconds + 1);
+    return new NestEgg(
+        id, home, species, shell, bands, wild, parents, incubationSeconds + 1, keeper);
+  }
+
+  NestEgg entrustedTo(UUID player) {
+    return new NestEgg(id, home, species, shell, bands, false, parents, incubationSeconds, player);
   }
 
   static NestEgg create(
@@ -76,6 +82,7 @@ record NestEgg(
     tag.putBoolean("Wild", wild);
     if (incubationSeconds > 0) tag.putInt("IncubationSeconds", incubationSeconds);
     if (parents != null) tag.put("Parents", parents.save());
+    if (keeper != null) tag.putUUID("Keeper", keeper);
     return tag;
   }
 
@@ -107,7 +114,8 @@ record NestEgg(
             palette(tag.getString("Bands")),
             tag.getBoolean("Wild"),
             EggParents.read(tag.getCompound("Parents")),
-            Mth.clamp(tag.getInt("IncubationSeconds"), 0, HATCH_SECONDS));
+            Mth.clamp(tag.getInt("IncubationSeconds"), 0, HATCH_SECONDS),
+            !tag.getBoolean("Wild") && tag.hasUUID("Keeper") ? tag.getUUID("Keeper") : null);
     }
     return null;
   }

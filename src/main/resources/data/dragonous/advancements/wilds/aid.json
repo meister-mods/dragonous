@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/notice",
+  "display": {
+    "icon": {
+      "item": "minecraft:glass_bottle"
+    },
+    "title": {
+      "translate": "advancements.dragonous.aid.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.aid.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

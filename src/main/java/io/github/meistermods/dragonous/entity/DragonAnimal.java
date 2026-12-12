@@ -1,15 +1,22 @@
 package io.github.meistermods.dragonous.entity;
 
+import io.github.meistermods.dragonous.item.ModItems;
 import io.github.meistermods.dragonous.nest.DragonFamilyMemory;
 import io.github.meistermods.dragonous.nest.NestEggs;
 import io.github.meistermods.dragonous.nest.RecoverNestEggGoal;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
+import io.github.meistermods.dragonous.village.HamletConflicts;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -43,6 +50,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -53,6 +61,8 @@ import net.minecraft.world.phys.Vec3;
 
 public class DragonAnimal extends Animal {
   public static final int ADULT_STAGE = 5;
+  public static final int ANCIENT_STAGE = 6;
+  public static final int LEGENDARY_STAGE = 7;
   private static final int[] GROWTH_INTERVAL_TICKS = {24000, 3 * 24000, 5 * 24000, 7 * 24000};
   private int stageTicks;
   public static final int MAX_HUNGER = 20;
@@ -61,7 +71,7 @@ public class DragonAnimal extends Animal {
   private static final int DETECTION_RANGE = 16;
   private static final int GAZE_TICKS = 40;
   private static final int PURSUE_OUTSIDE_NEST = -50;
-  static final int ATTACK_ON_SIGHT = -30;
+  public static final int ATTACK_ON_SIGHT = -30;
   private static final int TOLERATE_GAZE = 30;
   static final int TOLERATE_ATTACK = 50;
   private static final int ATTACK_REPUTATION = -2;
@@ -75,6 +85,8 @@ public class DragonAnimal extends Animal {
   private static final EntityDataAccessor<Boolean> FEMALE =
       SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.BOOLEAN);
   private final DragonHunger diet = new DragonHunger(this);
+  private final DragonMolt molt = new DragonMolt();
+  private final DragonLegacy legacy = new DragonLegacy();
   final DragonBonds bonds = new DragonBonds(this);
   final DragonCompanionGoal companion;
   @Nullable private DragonPersonality personality;
@@ -83,6 +95,8 @@ public class DragonAnimal extends Animal {
   private DragonAppearance appearance = DragonAppearance.DEFAULT;
   private final DragonSpecies species;
   @Nullable private BlockPos nest;
+  private final Set<GlobalPos> treaties = new HashSet<>();
+  private long pacifiedUntil;
   private boolean appearanceAssigned;
   private boolean returningHome;
   private int reputationChangeForHit;
@@ -105,7 +119,7 @@ public class DragonAnimal extends Animal {
     return species;
   }
 
-  boolean isAccompanying() {
+  public boolean isAccompanying() {
     return companion.active();
   }
 
@@ -122,9 +136,44 @@ public class DragonAnimal extends Animal {
 
   public void settleAt(ServerPlayer player, BlockPos center) {
     if (!canSettleWith(player)) return;
+    var previous = getNest();
     family.leavingNest(player.serverLevel(), this);
     setNest(center);
     companion.command(player, DragonOrder.RETURN);
+    HamletConflicts.relocated(player, this, previous);
+  }
+
+  public boolean respectsHamlet(BlockPos center) {
+    return level().getGameTime() < pacifiedUntil
+        || (!treaties.isEmpty() && treaties.contains(GlobalPos.of(level().dimension(), center)));
+  }
+
+  boolean sparesHerd(BlockPos pos) {
+    if (level().getGameTime() < pacifiedUntil) return true;
+    for (var hamlet : treaties)
+      if (hamlet.dimension().equals(level().dimension()) && hamlet.pos().distSqr(pos) <= 36 * 36)
+        return true;
+    return false;
+  }
+
+  public void breachTreaty(BlockPos center) {
+    treaties.remove(GlobalPos.of(level().dimension(), center));
+    pacifiedUntil = 0;
+  }
+
+  public void pacify(@Nullable BlockPos permanent) {
+    if (permanent != null) treaties.add(GlobalPos.of(level().dimension(), permanent.immutable()));
+    pacifiedUntil = level().getGameTime() + 2400;
+    if (getTarget() instanceof HamletResident) {
+      setTarget(null);
+      getNavigation().stop();
+    }
+  }
+
+  public void acceptPeaceOffering() {
+    setHunger(Math.max(10, getHunger()));
+    heal(6);
+    pacify(null);
   }
 
   public DragonPersonality getPersonality() {
@@ -158,12 +207,49 @@ public class DragonAnimal extends Animal {
     return bonds.trust(player);
   }
 
+  public boolean trustsForCare(ServerPlayer player, int minimum) {
+    return player.isAlive()
+        && !player.isSpectator()
+        && player.level() == level()
+        && isAlive()
+        && getTarget() == null
+        && !isVehicle()
+        && !isPassenger()
+        && getMainHandItem().isEmpty()
+        && trust(player.getUUID()) >= minimum
+        && !bonds.rejects(player);
+  }
+
+  public boolean hasMolt() {
+    return molt.ready();
+  }
+
+  public void imprint(UUID keeper) {
+    bonds.imprint(keeper);
+  }
+
   boolean hungryForHunt() {
     return diet.isHungry();
   }
 
   @Override
   public InteractionResult mobInteract(Player player, InteractionHand hand) {
+    var held = player.getItemInHand(hand);
+    if (held.is(Items.COOKED_BEEF)
+        && player instanceof ServerPlayer keeper
+        && diet.divert(keeper, held)) return InteractionResult.CONSUME;
+    if (getGrowthStage() >= ANCIENT_STAGE && held.is(ModItems.MANA_CRYSTAL.get())) {
+      if (!player.canReach(this, 0) || !player.hasLineOfSight(this)) return InteractionResult.PASS;
+      return player instanceof ServerPlayer server
+          ? legacy.learn(server, this, hand)
+          : InteractionResult.SUCCESS;
+    }
+    if (held.is(Items.BRUSH) || (species == DragonSpecies.WYVERN && held.is(Items.GLASS_BOTTLE))) {
+      if (!player.canReach(this, 0) || !player.hasLineOfSight(this)) return InteractionResult.PASS;
+      return player instanceof ServerPlayer server
+          ? molt.collect(this, server, hand)
+          : InteractionResult.SUCCESS;
+    }
     var result = bonds.interact(player, hand);
     return result == InteractionResult.PASS ? super.mobInteract(player, hand) : result;
   }
@@ -314,7 +400,15 @@ public class DragonAnimal extends Animal {
   }
 
   private int roamRadius() {
-    return diet.isHungry() ? DragonHunger.ROAM_RADIUS : ROAM_RADIUS;
+    return (diet.isHungry() ? DragonHunger.ROAM_RADIUS : ROAM_RADIUS) + 8 * elderRanks();
+  }
+
+  private int elderRanks() {
+    return Math.max(0, getGrowthStage() - ADULT_STAGE);
+  }
+
+  public float elderScale() {
+    return 1F + .14F * elderRanks();
   }
 
   public int getGrowthStage() {
@@ -322,13 +416,17 @@ public class DragonAnimal extends Animal {
   }
 
   int growthPercent() {
-    return getGrowthStage() == ADULT_STAGE
+    return getGrowthStage() >= ADULT_STAGE
         ? 100
         : 100 * stageTicks / GROWTH_INTERVAL_TICKS[getGrowthStage() - 1];
   }
 
+  public int progressToNextStage() {
+    return getGrowthStage() >= ADULT_STAGE ? legacy.progress(getGrowthStage()) : growthPercent();
+  }
+
   public void setGrowthStage(int stage) {
-    entityData.set(GROWTH_STAGE, Mth.clamp(stage, 1, ADULT_STAGE));
+    entityData.set(GROWTH_STAGE, Mth.clamp(stage, 1, LEGENDARY_STAGE));
   }
 
   public double getMagicDamage() {
@@ -384,8 +482,12 @@ public class DragonAnimal extends Animal {
           && (!diet.isHungry() || (tickCount & 1) == 0)
           && ++stageTicks >= GROWTH_INTERVAL_TICKS[stage - 1]) {
         setGrowthStage(stage + 1);
+        molt.grow(this);
       }
+      if (stage >= ADULT_STAGE) legacy.tick(server, this);
+      molt.tick(this);
       diet.tick(server);
+      if ((tickCount + getId()) % 10 == 0) HamletConflicts.guard(server, this);
       if (!isNoAi()) companion.update(server);
       var home = companion.active() ? companion.destination() : getNest();
       // Minecraft temporarily moves the navigation restriction to the holder of a lead.
@@ -431,6 +533,7 @@ public class DragonAnimal extends Animal {
     }
     if (target instanceof HamletResident resident
         && resident.isAlive()
+        && !HamletConflicts.atPeace(resident, this)
         && !outsideBoundary
         && hasLineOfSight(resident)) {
       gazeTicks.clear();
@@ -479,6 +582,7 @@ public class DragonAnimal extends Animal {
         double next = distanceToSqr(resident);
         if (next <= distance
             && resident.isAlive()
+            && !HamletConflicts.atPeace(resident, this)
             && withinTerritory(resident.position())
             && hasLineOfSight(resident)) {
           closest = resident;
@@ -491,7 +595,8 @@ public class DragonAnimal extends Animal {
 
   @Override
   public boolean doHurtTarget(Entity target) {
-    if (target instanceof HamletResident resident && !hasLineOfSight(resident)) return false;
+    if (target instanceof HamletResident resident
+        && (!hasLineOfSight(resident) || HamletConflicts.atPeace(resident, this))) return false;
     boolean hit = super.doHurtTarget(target);
     if (hit
         && species == DragonSpecies.WYVERN
@@ -504,7 +609,7 @@ public class DragonAnimal extends Animal {
   }
 
   private boolean withinTerritory(Vec3 position) {
-    return getNest().closerToCenterThan(position, TERRITORY_RADIUS);
+    return getNest().closerToCenterThan(position, TERRITORY_RADIUS + 16 * elderRanks());
   }
 
   private boolean provokesDefense(Player player, int score) {
@@ -580,6 +685,10 @@ public class DragonAnimal extends Animal {
       score = DragonReputation.get(attacker.server).adjust(attacker.getUUID(), reputationChange);
     }
     if (healthLost > 0) bonds.checkRider(healthLost);
+    if (isAlive()
+        && healthLost > 0
+        && source.getEntity() instanceof DragonAnimal invader
+        && level() instanceof ServerLevel server) invader.diet.alertNest(server, this);
     if (attacker != null
         && !isAccompanying()
         && !hasPassenger(attacker)
@@ -601,6 +710,7 @@ public class DragonAnimal extends Animal {
     super.onSyncedDataUpdated(key);
     if (GROWTH_STAGE.equals(key)) {
       stageTicks = 0;
+      legacy.resetAge();
       refreshDimensions();
       if (species != null && !level().isClientSide) DragonCombatStats.applyStage(this);
     } else if (APPEARANCE.equals(key)) {
@@ -611,7 +721,9 @@ public class DragonAnimal extends Animal {
   @Override
   public EntityDimensions getDimensions(Pose pose) {
     // Entity construction starts with the registered adult dimensions.
-    return species == null ? getType().getDimensions() : species.dimensions(getGrowthStage());
+    return species == null
+        ? getType().getDimensions()
+        : species.dimensions(Math.min(getGrowthStage(), ADULT_STAGE)).scale(elderScale());
   }
 
   @Override
@@ -637,12 +749,21 @@ public class DragonAnimal extends Animal {
   public void addAdditionalSaveData(CompoundTag tag) {
     super.addAdditionalSaveData(tag);
     tag.putInt("GrowthStage", getGrowthStage());
+    if (!treaties.isEmpty()) {
+      var signed = new ListTag();
+      for (var village : treaties)
+        GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, village).result().ifPresent(signed::add);
+      tag.put("Treaties", signed);
+    }
+    if (pacifiedUntil > level().getGameTime()) tag.putLong("PacifiedUntil", pacifiedUntil);
     if (getGrowthStage() < ADULT_STAGE) tag.putInt("StageTicks", stageTicks);
     tag.putBoolean("Female", isFemale());
     if (personality != null) personality.writeTo(tag);
     getCombatTraits().writeTo(tag);
     family.save(tag);
     diet.save(tag);
+    molt.save(tag);
+    legacy.save(tag);
     bonds.save(tag);
     companion.save(tag);
     appearance.writeTo(tag);
@@ -658,21 +779,27 @@ public class DragonAnimal extends Animal {
     combatTraits = DragonCombatTraits.read(tag, getUUID());
     int stage =
         tag.contains("GrowthStage", Tag.TAG_ANY_NUMERIC)
-            ? Mth.clamp(tag.getInt("GrowthStage"), 1, ADULT_STAGE)
+            ? Mth.clamp(tag.getInt("GrowthStage"), 1, LEGENDARY_STAGE)
             : getGrowthStage();
     if (stage != getGrowthStage()) setGrowthStage(stage);
     else if (!level().isClientSide) DragonCombatStats.applyStage(this);
     stageTicks =
-        stage == ADULT_STAGE
+        stage >= ADULT_STAGE
             ? 0
             : Mth.clamp(tag.getInt("StageTicks"), 0, GROWTH_INTERVAL_TICKS[stage - 1] - 1);
     super.readAdditionalSaveData(tag);
+    treaties.clear();
+    for (var village : tag.getList("Treaties", Tag.TAG_COMPOUND))
+      GlobalPos.CODEC.parse(NbtOps.INSTANCE, village).result().ifPresent(treaties::add);
+    pacifiedUntil = tag.getLong("PacifiedUntil");
     personality = DragonPersonality.read(tag);
     family.load(tag);
     bonds.load(tag);
     companion.load(tag);
     if (tag.contains("Female", Tag.TAG_BYTE)) entityData.set(FEMALE, tag.getBoolean("Female"));
     diet.load(tag);
+    molt.load(tag);
+    legacy.load(tag, stage);
     if (tag.contains("Palettes", Tag.TAG_COMPOUND) || tag.contains("Pattern", Tag.TAG_STRING)) {
       setAppearance(DragonAppearance.fromTag(tag));
     }

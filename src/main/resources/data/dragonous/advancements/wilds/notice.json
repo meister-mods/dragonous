@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/root",
+  "display": {
+    "icon": {
+      "item": "minecraft:map"
+    },
+    "title": {
+      "translate": "advancements.dragonous.notice.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.notice.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

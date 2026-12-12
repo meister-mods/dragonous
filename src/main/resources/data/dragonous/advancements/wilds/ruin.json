@@ -1,0 +1,34 @@
+{
+  "parent": "dragonous:wilds/root",
+  "display": {
+    "icon": {
+      "item": "dragonous:elder_runestone"
+    },
+    "title": {
+      "translate": "advancements.dragonous.ruin.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.ruin.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:location",
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structure": "dragonous:elder_ruin"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

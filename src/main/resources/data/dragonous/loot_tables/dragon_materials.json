@@ -51,6 +51,24 @@
     {
       "rolls": 1,
       "entries": [{ "type": "minecraft:item", "name": "dragonous:dragon_bone" }]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{
+        "condition": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": { "nbt": "{GrowthStage:6}" }
+      }],
+      "entries": [{ "type": "minecraft:item", "name": "dragonous:elder_seal" }]
+    },
+    {
+      "rolls": 2,
+      "conditions": [{
+        "condition": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": { "nbt": "{GrowthStage:7}" }
+      }],
+      "entries": [{ "type": "minecraft:item", "name": "dragonous:elder_seal" }]
     }
   ]
 }

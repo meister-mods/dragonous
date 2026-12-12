@@ -161,8 +161,9 @@ def cottage(p, style):
         b(u, 1, d - 2, linen + "_bed", facing="south", part="foot")
         b(u, 1, d - 1, linen + "_bed", facing="south", part="head")
         role = "farmer" if style == "farm" else style
+        # Residents share a household by their cottage entrance, even across chunk borders.
         b(u, 1, d - 3, "structure_block", mode="data",
-          data={"id": "minecraft:structure_block", "mode": "DATA", "metadata": role})
+          data={"id": "minecraft:structure_block", "mode": "DATA", "metadata": f"{role}@{p.x},{p.z}"})
     b(-w + 1, 1, 1, job, **({"facing": "east"} if job != "composter" and job != "fletching_table" else {}))
     b(w - 1, 1, 1, "barrel", facing="up")
     b(w - 1, 2, 1, "flower_pot")
@@ -221,6 +222,41 @@ def field(p, variant):
     b(-5, 1, 9, "composter", level="4")
     b(5, 1, 1, "pumpkin")
     b(5, 1, 9, "hay_block", axis="z")
+
+
+def sheepfold(h):
+    """The shepherd's pen leaves a path between the gate and the main lane."""
+    for x in range(26, 31):
+        for z in range(31, 38):
+            edge = x in (26, 30) or z in (31, 37)
+            h.terrace(x, z, "coarse_dirt" if edge else "grass_block", 5)
+            if (x, z) == (26, 34):
+                h.block(x, 1, z, "spruce_fence_gate", facing="west")
+            elif x in (26, 30) and z in (31, 37):
+                h.block(x, 1, z, "stripped_spruce_log")
+                h.block(x, 2, z, "lantern" if (x, z) == (26, 37) else "spruce_slab")
+            elif edge:
+                h.block(x, 1, z, "spruce_fence")
+    h.terrace(25, 34, "dirt_path", 4)
+    # Vegetation runs after structures. Cover the grassy half with a small lean-to and
+    # use a hard-packed apron at the gate so trees can't grow into a spawn position.
+    for z in range(32, 37):
+        h.block(27, 0, z, "gravel" if z % 2 else "packed_mud")
+        h.block(30, 3, z, "stripped_spruce_log", axis="z")
+    for z in (31, 37):
+        for y in (1, 2, 3):
+            for x in (28, 30):
+                h.block(x, y, z, "stripped_spruce_log")
+        h.block(29, 3, z, "stripped_spruce_log", axis="x")
+    for z in range(31, 38):
+        h.block(28, 4, z, "spruce_stairs", facing="east")
+        h.block(29, 4, z, "spruce_planks")
+        h.block(30, 4, z, "spruce_stairs", facing="west")
+    h.block(30, 2, 34, "lantern", hanging="true")
+    h.block(29, 0, 32, "water_cauldron", level="3")
+    for z in (33, 35):
+        h.block(28, 1, z, "structure_block", mode="data",
+                data={"id": "minecraft:structure_block", "mode": "DATA", "metadata": "sheep"})
 
 
 def common(h, variant):
@@ -282,6 +318,7 @@ def build(name, variant):
             for v in (-2, -1):
                 p.ground(0, v, "dirt_path", 2)
     common(h, variant)
+    sheepfold(h)
     h.save(name)
 
 

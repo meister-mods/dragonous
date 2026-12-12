@@ -9,6 +9,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -97,16 +98,27 @@ final class NestEggBlock extends BaseEntityBlock {
       Player player,
       InteractionHand hand,
       BlockHitResult hit) {
-    if (!player.getItemInHand(hand).isEmpty() || hand != InteractionHand.MAIN_HAND)
+    var held = player.getItemInHand(hand);
+    if (hand != InteractionHand.MAIN_HAND || (!held.isEmpty() && !held.is(Items.HONEYCOMB)))
       return InteractionResult.PASS;
     if (player instanceof ServerPlayer server
         && level.getBlockEntity(pos) instanceof NestClutch c
         && !c.eggs.isEmpty()) {
       var egg = c.eggs.get(c.eggs.size() - 1);
-      if (player.isShiftKeyDown() && player.getOffhandItem().isEmpty()) {
+      if (held.is(Items.HONEYCOMB)) {
+        boolean entrusted =
+            server.serverLevel().mayInteract(server, pos)
+                && server.canReach(pos, 0)
+                && NestEggs.entrust(server, pos, c, egg);
+        if (entrusted && !server.getAbilities().instabuild) held.shrink(1);
+        server.displayClientMessage(
+            Component.translatable(entrusted ? "egg.dragonous.given" : "egg.dragonous.parents"),
+            true);
+      } else if (player.isShiftKeyDown() && player.getOffhandItem().isEmpty()) {
         if (!NestEggs.hatch(server.serverLevel(), pos, c, egg))
           server.displayClientMessage(Component.translatable("egg.dragonous.hatch_blocked"), true);
       } else {
+        egg = NestRecovery.pickup(server, c, egg);
         NestEggs.remove(server.serverLevel(), pos, c, egg);
         NestEggs.give(server, egg);
       }

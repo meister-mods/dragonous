@@ -27,6 +27,16 @@ public final class DragonFamilyMemory {
   private boolean awaitingHomeFamily;
   private final Set<Grudge> learned = new HashSet<>();
 
+  @Nullable
+  public UUID mother() {
+    return mother;
+  }
+
+  @Nullable
+  public UUID father() {
+    return father;
+  }
+
   void bornFrom(NestEgg egg, boolean stolenAtHome) {
     birthFamily = egg.home();
     awaitingHomeFamily = stolenAtHome;

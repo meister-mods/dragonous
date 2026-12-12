@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/focus",
+  "display": {
+    "icon": {
+      "item": "dragonous:dragon_heart"
+    },
+    "title": {
+      "translate": "advancements.dragonous.extraction.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.extraction.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

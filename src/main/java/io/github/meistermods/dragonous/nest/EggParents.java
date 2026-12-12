@@ -3,6 +3,7 @@ package io.github.meistermods.dragonous.nest;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
 import io.github.meistermods.dragonous.entity.DragonCombatTraits;
+import io.github.meistermods.dragonous.entity.DragonMorph;
 import io.github.meistermods.dragonous.entity.DragonPersonality;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -56,7 +57,8 @@ record EggParents(Parent mother, Parent father) {
             random.nextBoolean() ? a.base() : b.base(),
             random.nextBoolean() ? a.back() : b.back(),
             random.nextBoolean() ? a.markings() : b.markings(),
-            random.nextBoolean() ? a.pattern() : b.pattern()));
+            random.nextBoolean() ? a.pattern() : b.pattern(),
+            DragonMorph.inherit(a.morph(), b.morph(), random)));
     child.setPersonality(DragonPersonality.inherit(mother.temperament, father.temperament, random));
     child.setCombatTraits(DragonCombatTraits.inherit(mother.combat, father.combat, random));
   }

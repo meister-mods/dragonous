@@ -66,7 +66,9 @@ public final class DragonCombatStats {
     new Growth(0.78, 0.80, -2, -0.05, -0.075),
     new Growth(1, 1, 0, 0, 0),
     new Growth(1.35, 1.25, 2, 0.08, 0.10),
-    new Growth(1.75, 1.50, 4, 0.16, 0.20)
+    new Growth(1.75, 1.50, 4, 0.16, 0.20),
+    new Growth(2.35, 1.80, 6, 0.24, 0.26),
+    new Growth(3.10, 2.15, 8, 0.32, 0.32)
   };
 
   public static void register(IEventBus bus) {

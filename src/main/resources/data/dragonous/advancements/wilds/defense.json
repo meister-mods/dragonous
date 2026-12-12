@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/shed",
+  "display": {
+    "icon": {
+      "item": "minecraft:cooked_beef"
+    },
+    "title": {
+      "translate": "advancements.dragonous.defense.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.defense.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

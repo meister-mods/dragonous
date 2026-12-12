@@ -20,6 +20,17 @@
         "separation": 12,
         "salt": 15877529
       }
+    },
+    "ruins": {
+      "structures": [
+        { "structure": "dragonous:elder_ruin", "weight": 1 }
+      ],
+      "placement": {
+        "type": "minecraft:random_spread",
+        "spacing": 34,
+        "separation": 14,
+        "salt": 71470618
+      }
     }
   }
 }

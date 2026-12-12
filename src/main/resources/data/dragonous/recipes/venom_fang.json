@@ -10,9 +10,10 @@
     "V": {
       "item": "dragonous:dragon_horn"
     },
-    "G": {
-      "item": "dragonous:wyvern_venom_gland"
-    },
+    "G": [
+      { "item": "dragonous:wyvern_venom_gland" },
+      { "item": "dragonous:wyvern_venom" }
+    ],
     "B": {
       "item": "dragonous:dragon_bone"
     },

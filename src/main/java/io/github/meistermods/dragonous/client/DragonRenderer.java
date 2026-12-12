@@ -44,6 +44,12 @@ public final class DragonRenderer extends MobRenderer<DragonAnimal, DragonModel>
   }
 
   @Override
+  protected void scale(DragonAnimal dragon, PoseStack poses, float partialTick) {
+    float scale = dragon.elderScale();
+    poses.scale(scale, scale, scale);
+  }
+
+  @Override
   public ResourceLocation getTextureLocation(DragonAnimal animal) {
     return DragonPaintTextures.texture(animal.getSpecies(), animal.getAppearance());
   }

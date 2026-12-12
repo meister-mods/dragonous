@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/shed",
+  "display": {
+    "icon": {
+      "item": "dragonous:nest_egg"
+    },
+    "title": {
+      "translate": "advancements.dragonous.entrusted.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.entrusted.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

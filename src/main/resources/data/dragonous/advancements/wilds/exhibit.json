@@ -1,0 +1,24 @@
+{
+  "parent": "dragonous:wilds/entrusted",
+  "display": {
+    "icon": {
+      "item": "dragonous:dragon_book"
+    },
+    "title": {
+      "translate": "advancements.dragonous.exhibit.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.exhibit.description"
+    },
+    "frame": "challenge",
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 100
+  }
+}

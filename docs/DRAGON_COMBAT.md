@@ -20,14 +20,18 @@ Stage 3 is the baseline for each species. Two health points equal one heart. Dam
 | 3 | 1× | 1× | 0 | 0 | 0 |
 | 4 | 1.35× | 1.25× | +2 | +8 points | +10 points |
 | 5 | 1.75× | 1.50× | +4 | +16 points | +20 points |
+| 6 · Ancient | 2.35× | 1.80× | +6 | +24 points | +26 points |
+| 7 · Legendary | 3.10× | 2.15× | +8 | +32 points | +32 points |
 
-The tables give species and stage baselines. An ordinary Dragon's max health baseline is **11 → 15.6 → 20 → 27 → 35** across the five stages, and its melee damage baseline is **2.4 → 3.2 → 4 → 5 → 6**.
+The tables give species and stage baselines. An ordinary Dragon's max health baseline is **11 → 15.6 → 20 → 27 → 35 → 47 → 62** across the seven stages, and its melee damage baseline is **2.4 → 3.2 → 4 → 5 → 6 → 7.2 → 8.6**.
 
 Wild dragons cluster around these values. Max health, melee damage and magic damage each vary by up to 10% in either direction. Armor varies by up to one point. Knockback, physical, magic, fire and frost resistance each vary by up to two percentage points. Armor and knockback resistance have a minimum of zero. Negative damage resistance increases damage taken. A stage-three Dragon can have 18–22 max health, and a particularly healthy individual can still have a weak bite.
 
 Each of these nine attributes has its own inherited score from 0 to 100, with 50 at the baseline. Eggs store both parents’ scores. Hatchlings follow the temperament rule for each score, drawing a whole number from the parents’ range extended by 10% of their difference at each end. As a dragon grows, its scores apply to the new stage's baselines. The Dragon Field Guide shows the individual's actual stats.
 
-Spawn eggs produce stage 5 adults. With cheats enabled, use `/summon dragonous:dragon ~ ~ ~ {GrowthStage:3}` to meet a stage 3 Dragon.
+An egg with both parents recorded has a **1 in 64** chance of mutation after full incubation. One combat score rises by 20 and another falls by 20. If no pair would remain within 0–100, neither changes. The guide’s **Combat genes** page marks the two changes with + and − on the individual where they occurred.
+
+Spawn eggs produce stage 5 adults. With cheats enabled, use `/summon dragonous:dragon ~ ~ ~ {GrowthStage:3}` to meet a stage 3 Dragon. An ancient grants Resistance I every five seconds to visible nestmates and players with at least 75 trust within 12 blocks. A legend reaches 18 blocks and also grants Regeneration I. A grudge or affinity of −30 or below excludes a player.
 
 ## How each species fights
 

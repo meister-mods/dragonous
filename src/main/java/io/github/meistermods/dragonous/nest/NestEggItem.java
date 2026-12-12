@@ -1,8 +1,12 @@
 package io.github.meistermods.dragonous.nest;
 
+import io.github.meistermods.dragonous.MenuNumbers;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
+import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -11,6 +15,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -19,6 +24,27 @@ import net.minecraft.world.level.gameevent.GameEvent;
 public final class NestEggItem extends Item {
   public NestEggItem(Properties properties) {
     super(properties);
+  }
+
+  @Override
+  public void appendHoverText(
+      ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
+    var egg = NestEgg.fromItem(stack);
+    if (egg == null) return;
+    tooltip.add(Component.literal(MenuNumbers.displayId(MenuNumbers.fieldId(egg.id()))));
+    tooltip.add(
+        Component.translatable(
+            "egg.dragonous.details",
+            Component.translatable("entity.dragonous." + egg.species().id),
+            egg.incubationSeconds() * 100 / NestEgg.HATCH_SECONDS));
+    if (egg.keeper() != null) tooltip.add(Component.translatable("egg.dragonous.keeper"));
+    if (egg.parents() != null) {
+      tooltip.add(
+          Component.translatable(
+              "egg.dragonous.lineage",
+              MenuNumbers.displayId(MenuNumbers.fieldId(egg.parents().mother().id())),
+              MenuNumbers.displayId(MenuNumbers.fieldId(egg.parents().father().id()))));
+    }
   }
 
   @Override
@@ -57,10 +83,13 @@ public final class NestEggItem extends Item {
       if (egg == null)
         egg =
             NestEgg.create(at, DragonSpecies.DRAGON, DragonAppearance.DEFAULT, level.random, false);
+      if (player instanceof ServerPlayer user && !NestRecovery.mayPlace(user, egg, at))
+        return InteractionResult.FAIL;
       if (!NestEggs.place(server, pos, egg)) return InteractionResult.FAIL;
       if (player instanceof ServerPlayer user) NestEggs.take(user, egg);
       NestHistory.get(server.getServer()).displaced(egg, at);
-      if (egg.wild() || player == null || !player.getAbilities().instabuild)
+      if (player instanceof ServerPlayer user) NestRecovery.placed(user, egg, at);
+      if (egg.wild() || egg.keeper() != null || player == null || !player.getAbilities().instabuild)
         context.getItemInHand().shrink(1);
       level.playSound(null, pos, SoundEvents.TURTLE_LAY_EGG, SoundSource.BLOCKS, 1, 1);
       level.gameEvent(player, GameEvent.BLOCK_PLACE, pos);

@@ -1,10 +1,13 @@
 package io.github.meistermods.dragonous.nest;
 
+import io.github.meistermods.dragonous.DragonProgress;
 import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
 import io.github.meistermods.dragonous.entity.DragonPalette;
 import io.github.meistermods.dragonous.entity.ModAnimals;
+import io.github.meistermods.dragonous.item.DragonBook;
+import io.github.meistermods.dragonous.item.ModRewards;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
 import java.util.ArrayList;
 import java.util.List;
@@ -147,11 +150,35 @@ public final class NestEggs {
 
   static void give(ServerPlayer player, NestEgg egg) {
     take(player, egg);
-    var stack = egg.item();
-    if (!player.getInventory().add(stack)) player.drop(stack, false);
+    ModRewards.give(player, egg.item());
+  }
+
+  static boolean entrust(ServerPlayer keeper, BlockPos pos, NestClutch clutch, NestEgg egg) {
+    var level = keeper.serverLevel();
+    var parents = egg.parents();
+    if (parents == null
+        || !egg.wild()
+        || !egg.home().equals(GlobalPos.of(level.dimension(), pos))
+        || NestHistory.get(keeper.server).cases(egg.home()).containsKey(egg.id())
+        || !consents(keeper, pos, parents.mother())
+        || !consents(keeper, pos, parents.father())) return false;
+    remove(level, pos, clutch, egg);
+    give(keeper, egg.entrustedTo(keeper.getUUID()));
+    DragonProgress.award(keeper, "entrusted");
+    return true;
+  }
+
+  private static boolean consents(ServerPlayer keeper, BlockPos nest, EggParents.Parent parent) {
+    return keeper.serverLevel().getEntity(parent.id()) instanceof DragonAnimal dragon
+        && dragon.getGrowthStage() >= DragonAnimal.ADULT_STAGE
+        && dragon.getNest().equals(nest)
+        && nest.closerToCenterThan(dragon.position(), 24)
+        && dragon.trustsForCare(keeper, 90)
+        && dragon.getHunger() >= 7;
   }
 
   static boolean hatch(ServerLevel level, BlockPos pos, NestClutch clutch, NestEgg egg) {
+    if (NestRecovery.awaitingFamily(level, egg)) return false;
     var child = ModAnimals.type(egg.species()).create(level);
     if (child == null) return false;
     child.setGrowthStage(1);
@@ -168,8 +195,12 @@ public final class NestEggs {
                 ^ Long.rotateLeft(egg.id().getLeastSignificantBits(), 17));
     child.setFemale(genes.nextBoolean());
     child.setNest(pos);
-    if (egg.parents() != null) egg.parents().apply(child, genes);
-    else
+    if (egg.keeper() != null) child.imprint(egg.keeper());
+    if (egg.parents() != null) {
+      egg.parents().apply(child, genes);
+      if (egg.incubationSeconds() >= NestEgg.HATCH_SECONDS && genes.nextInt(64) == 0)
+        child.setCombatTraits(child.getCombatTraits().mutate(genes));
+    } else
       child.setAppearance(
           new DragonAppearance(
               egg.shell(), egg.bands(), egg.shell(), DragonAppearance.DEFAULT.pattern()));
@@ -181,6 +212,7 @@ public final class NestEggs {
     ForgeEventFactory.onFinalizeSpawn(
         child, level, level.getCurrentDifficultyAt(pos), MobSpawnType.BREEDING, null, null);
     if (!level.addFreshEntity(child)) return false;
+    DragonLineage.get(level.getServer()).remember(child);
     remove(level, pos, clutch, egg);
     history.hatched(egg);
     level.playSound(null, pos, SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 1, 1);
@@ -188,7 +220,9 @@ public final class NestEggs {
   }
 
   static void take(ServerPlayer player, NestEgg egg) {
-    if (!egg.wild() || !NestHistory.get(player.server).take(egg, player.getUUID())) return;
+    if (!egg.wild()
+        || NestRecovery.transport(player, egg)
+        || !NestHistory.get(player.server).take(egg, player.getUUID())) return;
     DragonReputation.get(player.server).adjust(player.getUUID(), -40);
     var level = player.serverLevel();
     if (!egg.home().dimension().equals(level.dimension())
@@ -278,7 +312,7 @@ public final class NestEggs {
 
   private static boolean considerLaying(
       ServerLevel level, DragonAnimal dragon, long now, @Nullable ServerPlayer keeper) {
-    if (dragon.getGrowthStage() != DragonAnimal.ADULT_STAGE
+    if (dragon.getGrowthStage() < DragonAnimal.ADULT_STAGE
         || (keeper != null && !readyToBreed(dragon, keeper))) return false;
     BlockPos center = dragon.getNest();
     if (!center.closerToCenterThan(dragon.position(), 24) || !level.hasChunkAt(center))
@@ -307,14 +341,21 @@ public final class NestEggs {
         residents.stream()
             .filter(
                 mate ->
-                    mate.getGrowthStage() == DragonAnimal.ADULT_STAGE
+                    mate.getGrowthStage() >= DragonAnimal.ADULT_STAGE
                         && mate.isFemale() != dragon.isFemale())
             .toList();
     if (mates.isEmpty()) {
       history.resetPair(home);
       return false;
     }
-    if (keeper != null) mates = mates.stream().filter(m -> readyToBreed(m, keeper)).toList();
+    if (keeper != null) {
+      var choice = DragonBook.selectedMate(keeper.getOffhandItem());
+      mates =
+          mates.stream()
+              .filter(
+                  m -> (choice == null || choice.equals(m.getUUID())) && readyToBreed(m, keeper))
+              .toList();
+    }
     if (mates.isEmpty() || (keeper == null && !history.observePair(home, now))) return false;
     var mate = mates.get(dragon.getRandom().nextInt(mates.size()));
     if (!lay(level, home, dragon, mate, Math.min(vacancies, 3), dragon.getRandom())) return false;

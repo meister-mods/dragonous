@@ -1,7 +1,9 @@
 package io.github.meistermods.dragonous.entity;
 
+import io.github.meistermods.dragonous.village.HamletConflicts;
 import io.github.meistermods.dragonous.village.HamletOccupation;
 import io.github.meistermods.dragonous.village.ResidentRelations;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -40,6 +42,11 @@ public class HamletResident extends Villager {
   private static final int DRAW_TICKS = 18;
   private static final double BOW_DAMAGE = 0.65;
   @Nullable private BlockPos shelter;
+  @Nullable private BlockPos hamlet;
+  private String household = "";
+  @Nullable private UUID firstParent;
+  @Nullable private UUID secondParent;
+  private long nextRescue;
   @Nullable private LivingEntity threat;
   private int lastSighting;
   private int nextPathTick;
@@ -85,11 +92,7 @@ public class HamletResident extends Villager {
   }
 
   public boolean canGiveWork(Player player) {
-    return !isBaby()
-        && isAlive()
-        && !isSleeping()
-        && threat == null
-        && getPlayerReputation(player) > HOSTILE_REPUTATION;
+    return canDiscussIncident(player) && threat == null;
   }
 
   public void setHunter(boolean hunter) {
@@ -114,6 +117,55 @@ public class HamletResident extends Villager {
   }
 
   @Nullable
+  public BlockPos hamlet() {
+    return hamlet;
+  }
+
+  public void setHamlet(BlockPos center) {
+    hamlet = center.immutable();
+  }
+
+  public void setHousehold(String entrance) {
+    household = entrance;
+  }
+
+  private boolean hasParent(@Nullable UUID id) {
+    return id != null && (id.equals(firstParent) || id.equals(secondParent));
+  }
+
+  /** A generated household, a direct parent/child, or two residents with a common parent. */
+  public boolean isFamilyOf(HamletResident other) {
+    if (this == other || hamlet == null || !hamlet.equals(other.hamlet) || level() != other.level())
+      return false;
+    return (!household.isEmpty() && household.equals(other.household))
+        || hasParent(other.getUUID())
+        || other.hasParent(getUUID())
+        || hasParent(other.firstParent)
+        || hasParent(other.secondParent);
+  }
+
+  public boolean needsAid() {
+    return aidAvailable() && getHealth() <= getMaxHealth() / 2;
+  }
+
+  public boolean aidAvailable() {
+    return isHunter() && !isBaby() && isAlive() && level().getGameTime() >= nextRescue;
+  }
+
+  public void rescued() {
+    nextRescue = level().getGameTime() + 24000;
+  }
+
+  public boolean canDiscussIncident(Player player) {
+    return isAlive()
+        && !isBaby()
+        && !isSleeping()
+        && !player.isSpectator()
+        && player.isAlive()
+        && getPlayerReputation(player) > HOSTILE_REPUTATION;
+  }
+
+  @Nullable
   private BlockPos shelterPosition() {
     if (shelter != null) return shelter;
     return getBrain()
@@ -125,16 +177,21 @@ public class HamletResident extends Villager {
 
   private boolean isThreat(LivingEntity other) {
     if (!other.isAlive() || other.level() != level()) return false;
-    if (other instanceof DragonAnimal) return true;
+    if (other instanceof DragonAnimal dragon) return !HamletConflicts.atPeace(this, dragon);
     return other instanceof Player player
         && !player.isCreative()
         && !player.isSpectator()
         && canAttack(player)
-        && getPlayerReputation(player) <= HOSTILE_REPUTATION;
+        && (getPlayerReputation(player) <= HOSTILE_REPUTATION
+            || (isHunter() && HamletConflicts.intervening(this, player)));
   }
 
   @Nullable
   private LivingEntity findThreat() {
+    if (isHunter() && !isBaby() && hamlet != null) {
+      var quarry = HamletConflicts.quarry(this);
+      if (quarry != null) return quarry;
+    }
     var area = getBoundingBox().inflate(SIGHT_RANGE);
     LivingEntity closest = null;
     double distance = SIGHT_RANGE * SIGHT_RANGE;
@@ -155,9 +212,11 @@ public class HamletResident extends Villager {
 
   @Override
   protected void customServerAiStep() {
+    if (hamlet != null && !isBaby() && (tickCount + getId()) % 200 == 0)
+      HamletConflicts.survey(this);
     if (threat != null
         && (!isThreat(threat)
-            || distanceToSqr(threat) > 32 * 32
+            || !HamletConflicts.inPursuitRange(this, threat)
             || tickCount - lastSighting > 100)) {
       threat = null;
       setTarget(null);
@@ -276,6 +335,9 @@ public class HamletResident extends Villager {
           level, level.getCurrentDifficultyAt(blockPosition()), MobSpawnType.BREEDING, null, null);
       child.setVillagerData(child.getVillagerData().setType(getVillagerData().getType()));
       child.setOccupation(HamletOccupation.civilian(child.getUUID()));
+      child.firstParent = getUUID();
+      if (partner instanceof HamletResident relative) child.secondParent = relative.getUUID();
+      if (hamlet != null) child.setHamlet(hamlet);
     }
     return child;
   }
@@ -284,6 +346,14 @@ public class HamletResident extends Villager {
   public void addAdditionalSaveData(CompoundTag tag) {
     super.addAdditionalSaveData(tag);
     tag.putBoolean("Hunter", isHunter());
+    if (!household.isEmpty()) tag.putString("Household", household);
+    if (firstParent != null) tag.putUUID("FirstParent", firstParent);
+    if (secondParent != null) tag.putUUID("SecondParent", secondParent);
+    if (hamlet != null) {
+      tag.putLong("Hamlet", hamlet.asLong());
+      tag.putString("HamletDimension", level().dimension().location().toString());
+    }
+    if (nextRescue > 0) tag.putLong("NextRescue", nextRescue);
     if (shelter != null) {
       tag.putLong("Shelter", shelter.asLong());
       tag.putString("ShelterDimension", level().dimension().location().toString());
@@ -293,6 +363,19 @@ public class HamletResident extends Villager {
   @Override
   public void readAdditionalSaveData(CompoundTag tag) {
     super.readAdditionalSaveData(tag);
+    household = tag.getString("Household");
+    firstParent = tag.hasUUID("FirstParent") ? tag.getUUID("FirstParent") : null;
+    secondParent = tag.hasUUID("SecondParent") ? tag.getUUID("SecondParent") : null;
+    hamlet =
+        tag.contains("Hamlet", Tag.TAG_LONG)
+                && level()
+                    .dimension()
+                    .location()
+                    .toString()
+                    .equals(tag.getString("HamletDimension"))
+            ? BlockPos.of(tag.getLong("Hamlet"))
+            : null;
+    nextRescue = tag.getLong("NextRescue");
     equipHunter(
         tag.contains("Hunter") ? tag.getBoolean("Hunter") : getType() == ModResidents.HUNTER.get());
     if (getVillagerData().getProfession() == VillagerProfession.NONE) setOccupation(occupation());

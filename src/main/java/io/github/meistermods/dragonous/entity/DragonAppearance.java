@@ -7,7 +7,16 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.util.RandomSource;
 
 public record DragonAppearance(
-    DragonPalette base, DragonPalette back, DragonPalette markings, DragonPattern pattern) {
+    DragonPalette base,
+    DragonPalette back,
+    DragonPalette markings,
+    DragonPattern pattern,
+    DragonMorph morph) {
+  public DragonAppearance(
+      DragonPalette base, DragonPalette back, DragonPalette markings, DragonPattern pattern) {
+    this(base, back, markings, pattern, DragonMorph.COMMON);
+  }
+
   public static final DragonAppearance DEFAULT =
       new DragonAppearance(
           DragonPalette.TIDE, DragonPalette.JADE, DragonPalette.TIDE, DragonPattern.MACKEREL);
@@ -23,7 +32,7 @@ public record DragonAppearance(
     DragonPattern pattern = Util.getRandom(patterns, family);
     if (individual.nextInt(4) == 0) markings = Util.getRandom(colors, individual);
     if (individual.nextInt(5) == 0) pattern = Util.getRandom(patterns, individual);
-    return new DragonAppearance(base, back, markings, pattern);
+    return new DragonAppearance(base, back, markings, pattern, DragonMorph.spontaneous(individual));
   }
 
   public DragonPalette palette(DragonPart part) {
@@ -41,6 +50,7 @@ public record DragonAppearance(
     }
     tag.put("Palettes", palettes);
     tag.putString("Pattern", pattern.id());
+    tag.putString("Morph", morph.id());
   }
 
   CompoundTag toTag() {
@@ -55,7 +65,8 @@ public record DragonAppearance(
         readPalette(palettes, DragonPart.BASE, "body"),
         readPalette(palettes, DragonPart.BACK, "back_primary"),
         readPalette(palettes, DragonPart.MARKINGS, "back_secondary"),
-        DragonPattern.fromId(tag.getString("Pattern"), DEFAULT.pattern));
+        DragonPattern.fromId(tag.getString("Pattern"), DEFAULT.pattern),
+        DragonMorph.read(tag.getString("Morph")));
   }
 
   private static DragonPalette readPalette(CompoundTag palettes, DragonPart part, String oldKey) {

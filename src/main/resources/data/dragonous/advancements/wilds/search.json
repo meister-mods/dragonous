@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/shed",
+  "display": {
+    "icon": {
+      "item": "minecraft:spyglass"
+    },
+    "title": {
+      "translate": "advancements.dragonous.search.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.search.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,5 +1,7 @@
 package io.github.meistermods.dragonous.nest;
 
+import static io.github.meistermods.dragonous.entity.DragonBondGameTests.setTrust;
+
 import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
@@ -10,6 +12,8 @@ import io.github.meistermods.dragonous.entity.DragonPattern;
 import io.github.meistermods.dragonous.entity.DragonPersonality;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
 import io.github.meistermods.dragonous.entity.ModAnimals;
+import io.github.meistermods.dragonous.item.DragonBookMenu;
+import io.github.meistermods.dragonous.item.ModItems;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
 import io.github.meistermods.dragonous.reputation.DragonReputationGameTests;
 import java.util.BitSet;
@@ -516,6 +520,105 @@ public final class NestEggGameTests {
     } finally {
       guardian.discard();
       level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "territory", batch = "nest_eggs")
+  public static void aCommissionOnlyProtectsOneCourierUntilTheReunion(GameTestHelper test) {
+    var level = test.getLevel();
+    var history = NestHistory.get(level.getServer());
+    var helper = DragonReputationGameTests.player(level, "EggCourier");
+    var rival = DragonReputationGameTests.player(level, "RivalCourier");
+    var thief = UUID.randomUUID();
+    var guardian = test.spawn(ModAnimals.type(DragonSpecies.WYVERN), 5, 2, 4);
+    var home = GlobalPos.of(level.dimension(), guardian.blockPosition().west());
+    var away = GlobalPos.of(level.dimension(), home.pos().east(10));
+    var egg =
+        NestEgg.create(home, DragonSpecies.WYVERN, DragonAppearance.DEFAULT, level.random, true);
+    try {
+      guardian.setNest(home.pos());
+      guardian.setNoAi(true);
+      history.take(egg, thief);
+      test.assertTrue(NestEggs.place(level, away.pos(), egg), "A stolen egg is displaced");
+      history.displaced(egg, away);
+      test.assertTrue(
+          NestRecovery.request(guardian, helper).status() == NestRecovery.Status.WARY,
+          "Untrusted volunteer refused");
+      for (var volunteer : new ServerPlayer[] {helper, rival}) {
+        setTrust(guardian, volunteer, 50);
+        volunteer.setPos(Vec3.atBottomCenterOf(home.pos().east(2)));
+        volunteer.setItemInHand(
+            InteractionHand.MAIN_HAND, new ItemStack(ModItems.DRAGON_BOOK.get()));
+        volunteer.interactOn(guardian, InteractionHand.MAIN_HAND);
+      }
+      var menu = (DragonBookMenu) helper.containerMenu;
+      var other = (DragonBookMenu) rival.containerMenu;
+      test.assertTrue(
+          menu.report() == NestRecovery.Status.OPEN
+              && menu.clickMenuButton(helper, DragonBookMenu.RECOVER)
+              && menu.report() == NestRecovery.Status.CARRY
+              && menu.eggTrail() != null,
+          "The book assigns a specific egg with a trail");
+      test.assertFalse(
+          other.clickMenuButton(rival, DragonBookMenu.RECOVER),
+          "A stale book cannot steal the assignment");
+      helper.closeContainer();
+      rival.closeContainer();
+      var saved = NestHistory.load(history.save(new CompoundTag())).cases(home).get(egg.id());
+      test.assertTrue(
+          helper.getUUID().equals(saved.courier)
+              && saved.assigned(saved.due - 1)
+              && !saved.assigned(saved.due),
+          "Authorization is persistent and has a deadline");
+      helper.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+      helper.setPos(Vec3.atBottomCenterOf(away.pos().east()));
+      clickEgg(level, away.pos(), helper);
+      var eggStack = helper.getMainHandItem();
+      test.assertTrue(
+          eggStack.is(ModItems.NEST_EGG.get()) && !history.wanted(home, helper.getUUID()),
+          "The courier can carry this egg");
+      var wrong =
+          new BlockHitResult(
+              Vec3.atCenterOf(away.pos().below()), Direction.UP, away.pos().below(), false);
+      test.assertFalse(
+          eggStack
+              .useOn(new UseOnContext(helper, InteractionHand.MAIN_HAND, wrong))
+              .consumesAction(),
+          "A courier cannot divert an egg to another nest");
+      helper.setPos(Vec3.atBottomCenterOf(home.pos().west()));
+      var target =
+          new BlockHitResult(
+              Vec3.atCenterOf(home.pos().below()), Direction.UP, home.pos().below(), false);
+      test.assertTrue(
+          eggStack
+                  .useOn(new UseOnContext(helper, InteractionHand.MAIN_HAND, target))
+                  .consumesAction()
+              && history.missing(egg)
+              && NestRecovery.awaitingFamily(level, egg),
+          "Placement must be verified by kin");
+      test.assertFalse(
+          NestEggs.hatch(level, home.pos(), (NestClutch) level.getBlockEntity(home.pos()), egg),
+          "The courier cannot substitute hatching for recovery");
+      var goal = new RecoverNestEggGoal(guardian);
+      test.assertTrue(goal.canUse(), "A family member sees the delivery");
+      goal.start();
+      goal.tick();
+      test.assertTrue(
+          !history.missing(egg)
+              && history.wanted(home, thief)
+              && !history.wanted(home, helper.getUUID()),
+          "Delivery does not clear the thief's death requirement");
+      test.assertTrue(
+          DragonReputation.get(helper.server).score(helper.getUUID()) == 8
+              && helper.getInventory().countItem(ModItems.MANA_CRYSTAL.get()) == 1
+              && rival.getInventory().countItem(ModItems.MANA_CRYSTAL.get()) == 0,
+          "Only the courier is paid");
+      history.died(thief);
+    } finally {
+      guardian.discard();
+      level.removePlayerImmediately(helper, Entity.RemovalReason.DISCARDED);
+      level.removePlayerImmediately(rival, Entity.RemovalReason.DISCARDED);
     }
     test.succeed();
   }

@@ -4,6 +4,7 @@ import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
 import io.github.meistermods.dragonous.entity.HamletResident;
+import io.github.meistermods.dragonous.item.ModRewards;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
@@ -95,10 +96,8 @@ public final class HamletCommissions {
     var notice =
         Component.translatable(
             "commission.dragonous.completed", reward.getHoverName(), reward.getCount());
-    if (!player.getInventory().add(reward)) {
-      var dropped = player.drop(reward, false);
-      if (dropped != null) dropped.setTarget(player.getUUID());
-    }
+    ModRewards.give(player, reward);
+    HamletLedger.get(player.serverLevel()).supply(resident);
     player.serverLevel().onReputationEvent(ReputationEventType.TRADE, player, resident);
     if (job.affinity != 0)
       DragonReputation.get(player.server).adjust(player.getUUID(), job.affinity);

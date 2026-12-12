@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/notice",
+  "display": {
+    "icon": {
+      "item": "minecraft:golden_apple"
+    },
+    "title": {
+      "translate": "advancements.dragonous.defend.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.defend.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

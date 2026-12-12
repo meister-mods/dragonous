@@ -30,7 +30,7 @@ final class DragonModel extends HierarchicalModel<DragonAnimal> {
       float ageInTicks,
       float netHeadYaw,
       float headPitch) {
-    current = frames[animal.getGrowthStage() - 1];
+    current = frames[Math.min(animal.getGrowthStage(), frames.length) - 1];
     DragonAnimation.pose(
         current, animal, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
   }

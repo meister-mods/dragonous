@@ -7,8 +7,10 @@
         "items": [{
           "items": [
             "dragonous:dragon_heart",
+            "dragonous:mana_crystal",
             "dragonous:drake_bone_plate",
             "dragonous:wyvern_venom_gland",
+            "dragonous:wyvern_venom",
             "dragonous:sky_dragon_membrane"
           ]
         }]

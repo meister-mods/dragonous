@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_horn": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["dragonous:dragon_horn"] }] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "dragonous:dragon_focus" }
+    }
+  },
+  "requirements": [["has_horn", "has_the_recipe"]],
+  "rewards": { "recipes": ["dragonous:dragon_focus"] }
+}

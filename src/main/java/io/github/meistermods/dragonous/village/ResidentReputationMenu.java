@@ -48,6 +48,7 @@ public final class ResidentReputationMenu extends AbstractContainerMenu {
   private final SimpleContainerData scores = new SimpleContainerData(AVAILABLE + 1);
   @Nullable private final HamletResident resident;
   private final Player viewer;
+  private final HamletBoard board = new HamletBoard();
 
   public static void register(IEventBus bus) {
     MENUS.register(bus);
@@ -63,6 +64,7 @@ public final class ResidentReputationMenu extends AbstractContainerMenu {
     this.viewer = inventory.player;
     refresh();
     addDataSlots(scores);
+    addDataSlots(board.data);
   }
 
   @SubscribeEvent
@@ -87,7 +89,10 @@ public final class ResidentReputationMenu extends AbstractContainerMenu {
   }
 
   private void refresh() {
-    if (resident == null || !(viewer instanceof ServerPlayer player)) return;
+    if (resident == null
+        || !(viewer instanceof ServerPlayer player)
+        || resident.level() != player.level()) return;
+    board.refresh(player, resident);
     var job = resident.occupation();
     var active = HamletCommissions.active(player);
     scores.set(OFFER, job.ordinal());
@@ -130,6 +135,10 @@ public final class ResidentReputationMenu extends AbstractContainerMenu {
     return scores.get(AVAILABLE) == 1;
   }
 
+  public HamletBoard board() {
+    return board;
+  }
+
   public static final int ACCEPT = HamletCommissions.ACCEPT,
       DELIVER = HamletCommissions.DELIVER,
       CANCEL = HamletCommissions.CANCEL;
@@ -142,7 +151,10 @@ public final class ResidentReputationMenu extends AbstractContainerMenu {
         || !stillValid(player)
         || !player.canReach(resident, 0)
         || !player.hasLineOfSight(resident)) return false;
-    boolean changed = HamletCommissions.act(serverPlayer, resident, action);
+    boolean changed =
+        action >= HamletBoard.PREVIOUS
+            ? board.act(serverPlayer, resident, action)
+            : HamletCommissions.act(serverPlayer, resident, action);
     broadcastChanges();
     return changed;
   }

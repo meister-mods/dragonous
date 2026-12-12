@@ -3,9 +3,9 @@
   "category": "equipment",
   "ingredients": [
     { "item": "minecraft:book" },
-    { "item": "dragonous:dragon_heart" },
+    [{ "item": "dragonous:dragon_heart" }, { "item": "dragonous:mana_crystal" }],
     { "item": "dragonous:drake_bone_plate" },
-    { "item": "dragonous:wyvern_venom_gland" },
+    [{ "item": "dragonous:wyvern_venom_gland" }, { "item": "dragonous:wyvern_venom" }],
     { "item": "dragonous:sky_dragon_membrane" }
   ],
   "result": { "item": "dragonous:dragon_book" }
