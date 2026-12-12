@@ -278,6 +278,10 @@ record DragonNestLayout(BlockPos center, Direction facing, Map<BlockPos, BlockSt
             || block.is(Blocks.CLAY)
             || block.is(Blocks.SNOW_BLOCK)
             || block.is(Blocks.PACKED_ICE)
+            || block.is(Blocks.BASALT)
+            || block.is(Blocks.SMOOTH_BASALT)
+            || block.is(Blocks.BLACKSTONE)
+            || block.is(Blocks.TUFF)
             || block.is(Blocks.CALCITE));
   }
 

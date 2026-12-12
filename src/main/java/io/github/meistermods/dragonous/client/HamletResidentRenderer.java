@@ -29,6 +29,9 @@ public final class HamletResidentRenderer
   private static final ResourceLocation[] WEAVERS = skins("weaver");
   private static final ResourceLocation[] SHEPHERDS = skins("shepherd");
   private static final ResourceLocation[] HUNTERS = skins("hunter");
+  private static final ResourceLocation[] MASONS = skins("mason");
+  private static final ResourceLocation[] CARTOGRAPHERS = skins("cartographer");
+  private static final ResourceLocation[] APOTHECARIES = skins("apothecary");
 
   private HamletResidentRenderer(EntityRendererProvider.Context context) {
     super(context, new ResidentModel(context.bakeLayer(ModelLayers.PLAYER)), 0.45F);
@@ -47,6 +50,9 @@ public final class HamletResidentRenderer
             ? WORKERS
             : switch (resident.occupation()) {
               case HUNTER -> HUNTERS;
+              case MASON -> MASONS;
+              case CARTOGRAPHER -> CARTOGRAPHERS;
+              case APOTHECARY -> APOTHECARIES;
               case FARMER -> FARMERS;
               case BAKER -> BAKERS;
               case WEAVER -> WEAVERS;

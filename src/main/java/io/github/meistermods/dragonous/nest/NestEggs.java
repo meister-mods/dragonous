@@ -4,11 +4,15 @@ import io.github.meistermods.dragonous.DragonProgress;
 import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
+import io.github.meistermods.dragonous.entity.DragonMorph;
 import io.github.meistermods.dragonous.entity.DragonPalette;
 import io.github.meistermods.dragonous.entity.ModAnimals;
+import io.github.meistermods.dragonous.frontier.Chronicle;
+import io.github.meistermods.dragonous.frontier.RegionalEcology;
 import io.github.meistermods.dragonous.item.DragonBook;
 import io.github.meistermods.dragonous.item.ModRewards;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
+import io.github.meistermods.dragonous.world.DragonNests;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -212,9 +216,20 @@ public final class NestEggs {
     ForgeEventFactory.onFinalizeSpawn(
         child, level, level.getCurrentDifficultyAt(pos), MobSpawnType.BREEDING, null, null);
     if (!level.addFreshEntity(child)) return false;
+    if (!egg.wild()
+        || !egg.home().equals(GlobalPos.of(level.dimension(), pos))
+        || history.missing(egg)) child.protectFromOldAge();
+    if (level.dimension().equals(DragonNests.DRAGON_WILDS))
+      RegionalEcology.get(level).born(level, child);
     DragonLineage.get(level.getServer()).remember(child);
     remove(level, pos, clutch, egg);
     history.hatched(egg);
+    Chronicle.record(
+        level,
+        pos,
+        child.getAppearance().morph() == DragonMorph.COMMON
+            ? Chronicle.Event.HATCH
+            : Chronicle.Event.RARE);
     level.playSound(null, pos, SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 1, 1);
     return true;
   }
@@ -333,6 +348,11 @@ public final class NestEggs {
                     && resident.getNest().equals(center)
                     && center.closerToCenterThan(resident.position(), 24));
     int vacancies = LOCAL_FAMILY_LIMIT - residents.size();
+    if (keeper == null && level.dimension().equals(DragonNests.DRAGON_WILDS)) {
+      var region = RegionalEcology.get(level).region(level, center);
+      if (region.forage() < 15 || region.total() >= region.capacity() * 2) vacancies = 0;
+      else if (region.crowded()) vacancies = Math.min(1, vacancies);
+    }
     if (vacancies <= 0) {
       history.resetPair(home);
       return false;

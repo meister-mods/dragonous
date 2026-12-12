@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "dragonous:block/sanctuary_marker_top",
+    "bottom": "dragonous:block/sanctuary_marker_bottom",
+    "side": "dragonous:block/sanctuary_marker"
+  }
+}

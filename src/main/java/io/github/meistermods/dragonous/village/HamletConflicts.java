@@ -5,6 +5,7 @@ import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.MenuNumbers;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.HamletResident;
+import io.github.meistermods.dragonous.frontier.Chronicle;
 import io.github.meistermods.dragonous.item.ModRewards;
 import io.github.meistermods.dragonous.nest.NestEggs;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
@@ -46,6 +47,7 @@ public final class HamletConflicts {
 
   public static boolean atPeace(HamletResident resident, DragonAnimal dragon) {
     var center = resident.hamlet();
+    if (resident.patrolTarget() != null) return true;
     if (center == null || !(resident.level() instanceof ServerLevel level)) return false;
     if (dragon.respectsHamlet(center)) return true;
     var ledger = HamletLedger.get(level);
@@ -70,6 +72,10 @@ public final class HamletConflicts {
     var home = ledger.community(resident);
     long now = level.getGameTime();
     ledger.expire(home, now);
+    if (now >= home.nextHost) {
+      home.nextHost = now + 200;
+      ledger.roads.tick(level, home, now);
+    }
     var rescue = ledger.live(resident.getUUID(), now);
     if (rescue != null && rescue.kind == Kind.RESCUE && !resident.needsAid()) ledger.close(rescue);
     if (!resident.isHunter() && resident.occupation() != HamletOccupation.SHEPHERD) return;
@@ -182,6 +188,7 @@ public final class HamletConflicts {
   public static void injury(LivingDamageEvent event) {
     if (event.getAmount() <= 0 || !(event.getEntity().level() instanceof ServerLevel level)) return;
     if (event.getEntity() instanceof HamletResident resident
+        && resident.patrolTarget() == null
         && event.getSource().getEntity() instanceof DragonAnimal dragon) {
       var ledger = HamletLedger.get(level);
       var home = ledger.community(resident);
@@ -205,6 +212,10 @@ public final class HamletConflicts {
   public static void death(LivingDeathEvent event) {
     if (!(event.getEntity().level() instanceof ServerLevel level)) return;
     if (event.getEntity() instanceof HamletResident resident) {
+      if (resident.patrolTarget() != null) {
+        TownWorks.defended(level, resident, event.getSource().getEntity());
+        return;
+      }
       var ledger = HamletLedger.get(level);
       var aid = ledger.live(resident.getUUID(), level.getGameTime());
       if (aid != null) ledger.close(aid);
@@ -386,7 +397,17 @@ public final class HamletConflicts {
 
   private static void complete(ServerPlayer player, HamletIncident incident, Route route) {
     var level = player.serverLevel();
-    if (!HamletLedger.get(level).resolve(incident, route)) return;
+    var ledger = HamletLedger.get(level);
+    if (!ledger.resolve(incident, route)) return;
+    Chronicle.record(
+        level,
+        incident.center,
+        switch (route) {
+          case HUNT -> Chronicle.Event.HUNT;
+          case DEFEND, MOVE -> Chronicle.Event.TREATY;
+          case AID -> Chronicle.Event.RESCUE;
+        });
+    ledger.roads.outcome(level, ledger.at(incident.center), route);
     notifyOthers(level, incident, player, route);
     for (var resident :
         level.getEntitiesOfClass(HamletResident.class, new AABB(incident.center).inflate(48))) {

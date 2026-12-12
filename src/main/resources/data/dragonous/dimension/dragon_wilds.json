@@ -3,8 +3,20 @@
   "generator": {
     "type": "dragonous:wilds",
     "biome_source": {
-      "type": "minecraft:multi_noise",
-      "preset": "minecraft:overworld"
+      "type": "dragonous:frontier",
+      "delegate": {
+        "type": "minecraft:multi_noise",
+        "preset": "minecraft:overworld"
+      },
+      "regions": [
+        "dragonous:bone_wastes",
+        "dragonous:sky_isles",
+        "dragonous:crystal_rift",
+        "dragonous:primeval_forest",
+        "dragonous:ember_basin",
+        "dragonous:everfrost",
+        "dragonous:forgotten_fen"
+      ]
     },
     "settings": "minecraft:overworld",
     "hamlets": {

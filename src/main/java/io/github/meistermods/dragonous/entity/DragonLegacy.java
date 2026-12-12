@@ -1,6 +1,7 @@
 package io.github.meistermods.dragonous.entity;
 
 import io.github.meistermods.dragonous.DragonProgress;
+import io.github.meistermods.dragonous.frontier.Chronicle;
 import io.github.meistermods.dragonous.item.ModItems;
 import io.github.meistermods.dragonous.item.ModRewards;
 import io.github.meistermods.dragonous.nest.NestEggs;
@@ -48,6 +49,12 @@ final class DragonLegacy {
     if (stage < DragonAnimal.ADULT_STAGE || dragon.hungryForHunt()) return;
     if (stage < DragonAnimal.LEGENDARY_STAGE && ++elderTicks >= duration(stage)) {
       dragon.setGrowthStage(stage + 1);
+      Chronicle.record(
+          level,
+          dragon.blockPosition(),
+          dragon.getGrowthStage() == DragonAnimal.ANCIENT_STAGE
+              ? Chronicle.Event.ANCIENT
+              : Chronicle.Event.LEGENDARY);
       dragon.playSound(SoundEvents.END_PORTAL_SPAWN, .3F, 1.6F);
       level.sendParticles(
           ParticleTypes.END_ROD, dragon.getX(), dragon.getEyeY(), dragon.getZ(), 30, 1, 1, 1, .08);

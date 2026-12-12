@@ -55,6 +55,20 @@ public final class DragonFocus extends Item {
     stack.getOrCreateTag().putInt("Charge", Mth.clamp(charge(stack) + amount, 0, capacity(stack)));
   }
 
+  public static boolean ward(ItemStack stack, DragonBreath element, boolean drain) {
+    if (!stack.is(ModItems.DRAGON_FOCUS.get()) || school(stack) != element || charge(stack) == 0)
+      return false;
+    if (drain) addCharge(stack, -1);
+    return true;
+  }
+
+  public static int refill(ItemStack focus, int available) {
+    if (!focus.is(ModItems.DRAGON_FOCUS.get()) || available <= 0) return 0;
+    int amount = Math.min(available, capacity(focus) - charge(focus));
+    if (amount > 0) addCharge(focus, amount);
+    return amount;
+  }
+
   public static boolean awaken(ItemStack focus) {
     if (!focus.is(ModItems.DRAGON_FOCUS.get()) || awakened(focus)) return false;
     focus.getOrCreateTag().putBoolean("Awakened", true);

@@ -21,6 +21,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class DragonRenderer extends MobRenderer<DragonAnimal, DragonModel> {
   private DragonRenderer(EntityRendererProvider.Context context, DragonSpecies species) {
     super(context, new DragonModel(context.getResourceManager(), species), 0.5F);
+    addLayer(new PannierLayer(this, context.getItemRenderer()));
   }
 
   @SubscribeEvent

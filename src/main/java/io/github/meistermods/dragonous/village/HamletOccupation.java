@@ -33,7 +33,11 @@ public enum HamletOccupation {
       1,
       -4),
   BAKER(VillagerProfession.BUTCHER, "minecraft:wheat", 12, "minecraft:bread", 8, 0),
-  HUNTER(VillagerProfession.FLETCHER, null, 1, "dragonous:venom_fang", 1, -6);
+  HUNTER(VillagerProfession.FLETCHER, null, 1, "dragonous:venom_fang", 1, -6),
+  MASON(VillagerProfession.MASON, "minecraft:stone_bricks", 16, "minecraft:emerald", 2, 0),
+  CARTOGRAPHER(
+      VillagerProfession.CARTOGRAPHER, "dragonous:dragon_horn", 2, "dragonous:wilds_atlas", 1, -3),
+  APOTHECARY(VillagerProfession.CLERIC, "dragonous:sunbloom", 4, "minecraft:golden_carrot", 3, 0);
 
   private static final List<HamletOccupation> CIVILIANS = List.of(FARMER, WEAVER, SHEPHERD, BAKER);
   public final VillagerProfession trades;
@@ -75,7 +79,7 @@ public enum HamletOccupation {
   }
 
   public static HamletOccupation forCivilian(VillagerProfession trades, UUID id) {
-    for (var job : CIVILIANS) if (job.trades == trades) return job;
+    for (var job : values()) if (job != HUNTER && job.trades == trades) return job;
     return civilian(id);
   }
 
@@ -98,6 +102,9 @@ public enum HamletOccupation {
           case WEAVER -> new ItemStack(Items.STRING, 5);
           case SHEPHERD -> new ItemStack(Items.WHITE_WOOL, 2);
           case HUNTER -> new ItemStack(Items.ARROW, 8);
+          case MASON -> new ItemStack(Items.STONE_BRICKS, 8);
+          case CARTOGRAPHER -> new ItemStack(Items.PAPER, 12);
+          case APOTHECARY -> new ItemStack(Items.HONEY_BOTTLE, 1);
         };
     return new MerchantOffer(new ItemStack(Items.EMERALD), supplies, 12, 1, 0.05F);
   }

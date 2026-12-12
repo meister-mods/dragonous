@@ -25,9 +25,19 @@ public final class ResidentRelations {
         || (b instanceof HamletResident && a.getType() == EntityType.VILLAGER);
   }
 
+  /** Residents recognise an invading patrol and do not inherit its hostile view of defenders. */
+  public static boolean invading(Villager soldier, Villager local) {
+    return soldier instanceof HamletResident patrol
+        && patrol.patrolTarget() != null
+        && local instanceof HamletResident resident
+        && patrol.patrolTarget().equals(resident.hamlet())
+        && TownWorks.atWar(patrol);
+  }
+
   // The vanilla conversation behavior searches specifically for minecraft:villager.
   public static void socialize(ServerLevel level, HamletResident resident) {
     if ((resident.tickCount + resident.getId()) % 80 != 0
+        || resident.patrolTarget() != null
         || resident.isSleeping()
         || resident.isTrading()) return;
     var neighbors =
@@ -36,6 +46,7 @@ public final class ResidentRelations {
             resident.getBoundingBox().inflate(3),
             other ->
                 other != resident
+                    && other.patrolTarget() == null
                     && other.isAlive()
                     && !other.isSleeping()
                     && !other.isTrading()

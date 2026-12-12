@@ -8,4 +8,4 @@ Minecraft **1.20.1**, Forge **47.4.10**, Java **17** 환경의 `mods` 폴더에 
 
 나침반, 엔더 진주, 자수정 조각을 하나씩 조합해 **야생의 부적**을 만드세요. 오버월드에서 사용하면 드래곤 야생에 들어가고, 그곳에서 다시 사용하면 돌아옵니다.
 
-[플레이 가이드](docs/GAMEPLAY.kr.md) · [공존과 마법](docs/WILDS.kr.md) · [개발 가이드](docs/DEVELOPMENT.kr.md)
+[플레이 가이드](docs/GAMEPLAY.kr.md) · [탐험과 정착](docs/FRONTIER.kr.md) · [공존과 마법](docs/WILDS.kr.md) · [개발 가이드](docs/DEVELOPMENT.kr.md)

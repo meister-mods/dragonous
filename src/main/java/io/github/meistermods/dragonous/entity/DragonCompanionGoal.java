@@ -43,6 +43,10 @@ final class DragonCompanionGoal extends Goal {
     return id.equals(leaderId);
   }
 
+  boolean travelling() {
+    return order == DragonOrder.FOLLOW || order == DragonOrder.GUARD;
+  }
+
   boolean active() {
     return leader != null
         || assigned() && (order == DragonOrder.STAY || order == DragonOrder.RETURN);

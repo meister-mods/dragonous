@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/root",
+  "display": {
+    "icon": {
+      "item": "dragonous:sanctuary_marker"
+    },
+    "title": {
+      "translate": "advancements.dragonous.sanctuary.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.sanctuary.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

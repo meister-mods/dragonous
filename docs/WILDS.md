@@ -40,7 +40,7 @@ Each hamlet has an outlook from −4 to +4. A raid, a resident's death and a com
 | Trading post | Wary of nearby dragons | Dragon horn · 3 | Greed ≥70 |
 | Dragon shrine | Welcomes dragons until they cause harm | 8 amethyst shards · 4 | Aggression ≤30 |
 
-Raids and deaths deplete supplies. Occupation requests, hunts, rescues, mediation and breeding shows replenish them. Prices and the daily restock vary by up to two units. A purchase costs at least one emerald. Everyone in a hamlet shares the daily stock of two to six bundles.
+Raids and deaths deplete supplies. Occupation requests, hunts, rescues, mediation and breeding shows replenish them. A new hamlet starts with two to six bundles per day, shared by all players. [Building projects and trade routes](FRONTIER.md) increase stock, while embargoes and war reduce it. A purchase costs at least one emerald.
 
 **Enter a breeding show.** Use **Select mate** in the Dragon Field Guide on an adult with two recorded parents. Carry the guide in your offhand. Bring the fed, bonded dragon with you to within 16 blocks of a resident in town. Resolve any open dispute first. Register on the **Breeding** tab for 8 emeralds, +3 dragon affinity and a pact. Keep the dragon and the guide. Each dragon can enter once across all players and villages.
 

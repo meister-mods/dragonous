@@ -75,3 +75,11 @@ DragonReputation.get(server).adjust(player.getUUID(), reward);
 - `HamletBoard`와 `DragonBookMenu`는 서버에서 요청을 검증합니다. `MenuNumbers`는 좌표와 표시용 번호를 16비트씩 나누어 동기화합니다. 서버에서는 항상 전체 UUID를 대조하세요. 수색과 관계 판정은 로드된 개체만 조회합니다.
 - `DragonFocus`는 스택에 `Charge`, `School`, `Source`, `Awakened`를 저장합니다. 시전할 때 `DragonSpells`가 대상과 권한을 확인합니다. `DragonProgress`가 행동한 플레이어에게 `data/dragonous/advancements/wilds`의 달성 조건을 부여합니다.
 - `WildsChunkGenerator`가 산촌과 고대 유적을 드래곤 야생에 한정합니다. 구조물 생성을 켜고 새 청크에서 확인하세요. 조작·보상·유적 위치 찾기는 [공존과 마법](WILDS.kr.md)을 참고하세요.
+
+## 야생 지역과 정착지
+
+- `FrontierSource`가 야생의 생물군계 선택을 담당합니다. `dimension/dragon_wilds.json`의 지역 순서를 `Frontier`와 맞추고 샘플링 전에 `WildsChunkGenerator.createState`에서 시드를 연결합니다. `FrontierTerrain`은 현재 청크에만 기록합니다. 지형을 바꾼 뒤에는 새로 생성한 땅에서 확인하세요.
+- 차원마다 `dragonous_surveys`에 UUID별 표식과 탐사 기록, `dragonous_chronicle`에 공용 사건, `dragonous_ecology`에 개체군을 저장합니다. 개인 목적지는 `Survey`에, 구역 단위 사건은 `Chronicle`에 둡니다. 메뉴 입력은 서버가 보낸 목록과 열람자를 기준으로 검증합니다.
+- `DragonLife`는 로드된 개체를 담당합니다. 개체군은 드래곤 UUID 하나를 둥지 구역 하나에 배정합니다. 청크 언로드와 사망·제거·차원 이동을 구별하세요. 먹이는 200틱마다 최대 8개 구역씩 청크를 불러오지 않고 갱신합니다.
+- `Sanctuary`에 설치자, 마력, 보급품을 저장합니다. `DragonWork`가 도착 시 개체와 설치자, 시설을 다시 확인합니다. `DragonCargo`는 가방 장착자와 화물을 개체에 저장합니다. 블록을 변경하기 전에 생존 모드 권한과 Forge 이벤트를 확인합니다.
+- 마을 단계와 교역로, 플레이어별 출발지는 `dragonous_hamlets`에 저장합니다. `TradeRoutes`가 양방향에서 같은 길을 참조합니다. `TownPlan`은 부지를 검사하고 취소 시 기존 블록을 복원합니다. 거래와 정착지 건설은 플레이어 UUID 둘로 서버 재시작까지 확인하세요. 조작법은 [탐험과 정착](FRONTIER.kr.md)에 있습니다.

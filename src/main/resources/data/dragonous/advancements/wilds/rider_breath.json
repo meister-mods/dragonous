@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/root",
+  "display": {
+    "icon": {
+      "item": "dragonous:command_horn"
+    },
+    "title": {
+      "translate": "advancements.dragonous.rider_breath.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.rider_breath.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

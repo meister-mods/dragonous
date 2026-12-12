@@ -1,6 +1,7 @@
 package io.github.meistermods.dragonous.village;
 
 import io.github.meistermods.dragonous.entity.HamletResident;
+import io.github.meistermods.dragonous.frontier.Chronicle;
 import io.github.meistermods.dragonous.village.HamletIncident.Kind;
 import io.github.meistermods.dragonous.village.HamletIncident.Route;
 import java.util.ArrayList;
@@ -21,10 +22,12 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /** Dimension-local settlements. A subject can have only one live notice, even across hamlets. */
 public final class HamletLedger extends SavedData {
+  static final String DATA_NAME = "dragonous_hamlets";
   static final int DAY = 24000;
   private static final int MAX_NOTICES = 12;
   private final Map<BlockPos, Hamlet> villages = new HashMap<>();
   private final Map<UUID, HamletIncident> active = new HashMap<>();
+  final TradeRoutes roads = new TradeRoutes(this);
 
   static final class Hamlet {
     final BlockPos center;
@@ -38,6 +41,35 @@ public final class HamletLedger extends SavedData {
     int deaths;
     int treaties;
     int hunts;
+    int tier = 1;
+    int progress;
+    int links;
+    int blocked;
+    long festivalUntil;
+    long nextFestival;
+    long nextHost;
+    boolean charter;
+
+    void grow(int amount) {
+      progress = Mth.clamp(progress + amount, 0, 9999);
+    }
+
+    int goal() {
+      return switch (tier) {
+        case 1 -> 2;
+        case 2 -> 6;
+        case 3 -> 12;
+        default -> 0;
+      };
+    }
+
+    int refreshedStock() {
+      return Math.max(1, 4 + stores + 2 * (tier - 1) + links - blocked);
+    }
+
+    void provision() {
+      stock = Math.min(20, stock + 1);
+    }
 
     Hamlet(BlockPos center, HamletPolicy tradition) {
       this.center = center;
@@ -52,7 +84,14 @@ public final class HamletLedger extends SavedData {
     }
 
     int price() {
-      return Math.max(1, policy().basePrice - stores);
+      return Mth.clamp(
+          policy().basePrice
+              - stores
+              + (blocked > 0 ? 1 : 0)
+              - (links > 0 ? 1 : 0)
+              - (tier == 4 ? 1 : 0),
+          1,
+          9);
     }
 
     int stock() {
@@ -84,6 +123,11 @@ public final class HamletLedger extends SavedData {
       tag.putInt("Deaths", deaths);
       tag.putInt("Treaties", treaties);
       tag.putInt("Hunts", hunts);
+      tag.putInt("Tier", tier);
+      tag.putInt("Progress", progress);
+      tag.putLong("Festival", festivalUntil);
+      tag.putLong("NextFestival", nextFestival);
+      tag.putBoolean("Chartered", charter);
       var list = new ListTag();
       for (var incident : notices) list.add(incident.save());
       tag.put("Notices", list);
@@ -92,9 +136,7 @@ public final class HamletLedger extends SavedData {
   }
 
   public static HamletLedger get(ServerLevel level) {
-    return level
-        .getDataStorage()
-        .computeIfAbsent(HamletLedger::load, HamletLedger::new, "dragonous_hamlets");
+    return level.getDataStorage().computeIfAbsent(HamletLedger::load, HamletLedger::new, DATA_NAME);
   }
 
   Hamlet community(HamletResident resident) {
@@ -129,6 +171,19 @@ public final class HamletLedger extends SavedData {
       setDirty();
     }
     return village;
+  }
+
+  @Nullable
+  Hamlet at(BlockPos center) {
+    return villages.get(center);
+  }
+
+  @Nullable
+  Hamlet nearby(BlockPos pos, int radius) {
+    return villages.values().stream()
+        .filter(h -> h.center.closerThan(pos, radius))
+        .min(java.util.Comparator.comparingDouble(h -> h.center.distSqr(pos)))
+        .orElse(null);
   }
 
   @Nullable
@@ -182,6 +237,10 @@ public final class HamletLedger extends SavedData {
     if (newAttack) {
       home.raids++;
       home.adjust(-1, -1);
+      if (target.level() instanceof ServerLevel world) {
+        Chronicle.record(world, home.center, Chronicle.Event.RAID);
+        roads.dispute(world, home, 1);
+      }
     }
     setDirty();
     return old;
@@ -203,6 +262,7 @@ public final class HamletLedger extends SavedData {
   boolean resolve(HamletIncident incident, Route route) {
     if (!close(incident)) return false;
     var home = villages.get(incident.center);
+    home.grow(3);
     switch (route) {
       case HUNT -> {
         home.hunts++;
@@ -223,7 +283,7 @@ public final class HamletLedger extends SavedData {
       if (incident.expires <= now) close(incident);
     }
     if (now >= home.restock) {
-      home.stock = 4 + home.stores;
+      home.stock = home.refreshedStock();
       home.restock = now + DAY;
       setDirty();
     }
@@ -232,6 +292,7 @@ public final class HamletLedger extends SavedData {
   boolean sell(Hamlet home) {
     if (home.stock <= 0) return false;
     home.stock--;
+    home.grow(1);
     setDirty();
     return true;
   }
@@ -239,6 +300,7 @@ public final class HamletLedger extends SavedData {
   void supply(HamletResident resident) {
     var home = community(resident);
     home.adjust(0, 1);
+    home.grow(2);
     setDirty();
   }
 
@@ -247,6 +309,7 @@ public final class HamletLedger extends SavedData {
     var list = new ListTag();
     villages.values().forEach(home -> list.add(home.save()));
     output.put("Hamlets", list);
+    roads.save(output);
     return output;
   }
 
@@ -265,12 +328,17 @@ public final class HamletLedger extends SavedData {
       }
       home.outlook = Mth.clamp(entry.getInt("Outlook"), -4, 4);
       home.stores = Mth.clamp(entry.getInt("Stores"), -2, 2);
-      home.stock = Mth.clamp(entry.getInt("Stock"), 0, 6);
+      home.stock = Mth.clamp(entry.getInt("Stock"), 0, 20);
       home.restock = entry.getLong("Restock");
       home.raids = entry.getInt("Raids");
       home.deaths = entry.getInt("Deaths");
       home.hunts = entry.getInt("Hunts");
       home.treaties = entry.getInt("Treaties");
+      home.tier = Mth.clamp(entry.getInt("Tier"), 1, 4);
+      home.progress = Mth.clamp(entry.getInt("Progress"), 0, 9999);
+      home.festivalUntil = entry.getLong("Festival");
+      home.nextFestival = entry.getLong("NextFestival");
+      home.charter = entry.getBoolean("Chartered");
       ledger.villages.put(center, home);
       for (var notice : entry.getList("Notices", Tag.TAG_COMPOUND)) {
         var incident = HamletIncident.read(center, (CompoundTag) notice);
@@ -278,6 +346,7 @@ public final class HamletLedger extends SavedData {
           home.notices.add(incident);
       }
     }
+    ledger.roads.load(tag);
     return ledger;
   }
 }

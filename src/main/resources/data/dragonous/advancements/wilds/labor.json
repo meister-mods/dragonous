@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/sanctuary",
+  "display": {
+    "icon": {
+      "item": "dragonous:dragon_panniers"
+    },
+    "title": {
+      "translate": "advancements.dragonous.labor.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.labor.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

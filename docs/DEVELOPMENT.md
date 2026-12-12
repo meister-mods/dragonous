@@ -75,3 +75,11 @@ Combat baselines and stage multipliers live in `DragonCombatStats`. Pass a stage
 - `HamletBoard` and `DragonBookMenu` authorize actions on the server. `MenuNumbers` splits positions and display IDs into signed shorts. Always look up the full UUID on the server. Keep searches and relationship checks within loaded entities.
 - `DragonFocus` stores `Charge`, `School`, `Source` and `Awakened` on the stack. `DragonSpells` checks targets and permissions at cast time. `DragonProgress` awards criteria in `data/dragonous/advancements/wilds` to the acting player.
 - `WildsChunkGenerator` restricts hamlets and elder ruins to the Wilds. Test structure changes in fresh chunks with structures enabled. Use the [coexistence guide](WILDS.md) for controls, rewards and the ruin locator.
+
+## Wilds regions and settlements
+
+- `FrontierSource` wraps the Wilds biome sampler. The order in `dimension/dragon_wilds.json` matches `Frontier`. Bind the seed in `WildsChunkGenerator.createState` before sampling. `FrontierTerrain` writes only the current chunk. Generate fresh terrain when testing landmarks.
+- Each dimension stores UUID-keyed pins and discoveries in `dragonous_surveys`, a shared event history in `dragonous_chronicle` and population data in `dragonous_ecology`. Use `Survey` for private destinations and `Chronicle` for sector-level events. Validate menu actions against the server snapshot and viewer.
+- `DragonLife` handles loaded animals. A population member belongs to one home sector per UUID. Keep unloads distinct from death, discard and dimension transfers. Process up to eight sectors every 200 ticks for forage updates without loading chunks.
+- `Sanctuary` stores the keeper, energy and inventory. `DragonWork` rechecks the animal, keeper and facility on arrival. `DragonCargo` stores the harness owner and slots on the animal. Check survival permissions and Forge events before changing blocks.
+- Town tiers, roads and delivery origins share `dragonous_hamlets`. `TradeRoutes` indexes a single road in both directions. `TownPlan` validates plots and restores snapshots on cancellation. Test purchases and settlement projects with two player UUIDs and a restart. See [Exploration and settlements](FRONTIER.md).

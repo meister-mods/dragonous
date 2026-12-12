@@ -4,6 +4,8 @@
 
 See [Coexistence and magic](WILDS.md) for hamlet disputes, gathering from living dragons, bloodlines, spells and elder ruins.
 
+Start [Exploration and settlements](FRONTIER.md) with a compass and four sheets of paper. The atlas leads to seven regions, including the Sky Isles and Crystal Rift.
+
 ## The Dragon Wilds
 
 Craft a **Wilds Charm** with a compass, an ender pearl and an amethyst shard in any arrangement. Use it in the Overworld to enter the Dragon Wilds, then use the same charm in the Wilds to return to your departure point.
@@ -12,13 +14,13 @@ The charm checks for safe footing within 16 blocks of the destination. If it fin
 
 If you have Just Enough Items (JEI) installed, search for `@dragonous` in your inventory. Hover over the charm and press **R** (default) to see its recipe. The **Information** tab explains how to use the charm, spawn eggs, nest eggs and Dragon Field Guide. Look up a dropped material there to see which dragons provide it.
 
-The Dragon Wilds (`dragonous:dragon_wilds`) use Overworld terrain and biomes. The sky has a soft pink tint on clear days that fades with rain and nightfall. When new land generates, groups of two to four dragons of the same species can settle on dry ground. Each group remembers a spot as the center of its territory. The adults share a base color and a back color, with individual differences in the markings. Stripes and spots follow the flanks and upper legs. The wings draw from the same colors. Horns and claws keep their ivory color all the way to the edge of the skin. The eyes have pale ivory irises and dark pupils.
+The Dragon Wilds (`dragonous:dragon_wilds`) mix familiar Overworld terrain with seven local biomes. The sky has a soft pink tint on clear days that fades with rain and nightfall. When new land generates, groups of two to four dragons of the same species can settle on dry ground. Each group remembers a spot as the center of its territory. The adults share a base color and a back color, with individual differences in the markings. Stripes and spots follow the flanks and upper legs. The wings draw from the same colors. Horns and claws keep their ivory color all the way to the edge of the skin. The eyes have pale ivory irises and dark pupils.
 
 ![A group of Sky Dragons from the same nest on a hillside in the Dragon Wilds](images/dragon-wilds.png)
 
 ## Around a nest
 
-Each new chunk in the Dragon Wilds has a 1 in 18 chance to be checked for a nest. A family settles only if the terrain suits its species and there is room for the group.
+Each ordinary chunk in the Dragon Wilds has a 1 in 18 chance to be checked for a nest. Each of the seven regions also has a sheltered site for its native species. A family settles only if the terrain suits its species and there is room for the group.
 
 Drakes occupy open stone burrows and Wyverns nest among branches and leaves. Sky Dragons build wooden shelves that hang from steep cliffs. An ordinary Dragon's breath determines its nest design. Look for a black crater for fire, ice crystals for ice, a crescent of moss for poison, or standing stones capped with crying obsidian for curse.
 
@@ -75,7 +77,11 @@ Craft a **Dragon Command Horn** from a horn, a copper ingot and any dragon hide.
 
 Follow and Guard suspend when the player logs out or leaves the dimension and resume for that player when they return. Wait and Return continue while the dragon is loaded.
 
+To bring one partner, dismount and sneak-use the Wilds Charm in the air. Exactly one willing dragon on **Follow** or **Guard** must be visible within 6 blocks and meet its normal boarding trust requirement. Each dragon remembers a nest in each world. Only the player who fitted [Dragon Panniers](FRONTIER.md) can take that dragon across.
+
 Use your movement keys to steer and your sneak key to dismount. Drakes walk on land. When riding an ordinary Dragon in open space, look up and move forward to take off. In flight, move forward and look up to climb or down to descend. After you dismount, the dragon resumes its life around its nest.
+
+While riding an ordinary Dragon, aim at a visible hostile mob within 12 blocks and use the **Dragon Command Horn** to breathe the nest’s element. This requires a calm dragon with at least 9 hunger, costs 2 hunger and shares an 8-second cooldown with its own breath.
 
 **A dragon can throw its rider during a trip.** A loyal dragon may keep carrying you even if your trust drops up to 20 points below its boarding threshold. An aggressive dragon loses more trust when struck by its rider. Starting another ride still requires the original threshold.
 
@@ -120,6 +126,8 @@ Wild nests start with **one to three eggs**. Their shape and size depend on the 
 
 A placed egg hatches naturally after **one Minecraft day (about 20 minutes)** of simulation at its location. Each egg has its own timer. Picking it up pauses incubation, and placing it again resumes it. A mature egg waits for clear, dry space above it before hatching. The **stage-one hatchling** makes that spot its nest. Stand and use a clutch with an empty hand to pick up one egg, or **crouch and use it with both hands empty** to hatch one immediately.
 
+An egg entrusted to a [sanctuary](FRONTIER.md) builder takes half as long to hatch on that sanctuary’s hatchery.
+
 Young dragons grow while their chunk is ticking. At 7 food or more, **stage 1 to 2 takes one day, 2 to 3 takes three, 3 to 4 takes five, and 4 to 5 takes seven**. Growth runs at half speed at 1–6 food and pauses at zero until the dragon eats. Greet or feed a juvenile to see its progress through the current stage and its food level. Progress survives chunk unloads and server restarts. Stage 5 adults count only ticks with at least 7 food. After 30 such days they become stage 6 ancients. A further 60 days brings them to stage 7, legendary.
 
 You can help a mature pair breed near an empty nest. Both must be opposite-sex adults of the same species, within 24 blocks of their shared nest, and trust you enough to ride or escort. Each needs at least 14 food and 75% health, with no target, rider or leash. **Crouch and use cooked beef on one parent**. A successful clutch consumes one serving and respects the local family limit. Both adults need two loaded days before another assisted clutch. Mark a mate in the Dragon Field Guide and keep the guide in your offhand to require that partner.
@@ -137,6 +145,8 @@ Taking a wild egg without permission costs **40 affinity per egg** and immediate
 **If a stolen egg hatches before its family recovers it, the grudge for that theft becomes permanent.** A dragon hatched elsewhere remembers its birth family. When it meets family within eight blocks and has line of sight, they exchange the egg-theft grudges they know. Global affinity and individual trust are tracked separately.
 
 At a crafting table, combine a book, a Dragon Heart, a Drake Bone Plate, a Wyvern Venom Gland and a Sky Dragon Membrane in any arrangement to make one **Dragon Field Guide**. A Mana Crystal can replace the heart, and Wyvern Venom can replace the gland. Collect any species material or either substitute to unlock the recipe.
+
+You can also earn a Dragon Field Guide by completing a [wildlife study](FRONTIER.md) of all four species.
 
 Use the guide on a dragon to inspect its sex, growth stage, current and maximum health, hunger, combat attributes and resistances. Ordinary Dragons also show their breath element. Health and hunger update while you read. The guide also tracks combat genes, parents, grandparents, offspring, nest coordinates and egg recovery requests. Use a marked guide in the air to track a dragon.
 
@@ -169,6 +179,11 @@ Look for the baker's white coif and crossed apron ties, the weaver's striped sas
 | Shepherd | Deliver 1 Drake Bone Plate | Drake Plate Shield | −4 |
 | Hunter | Personally slay 1 Wyvern after accepting | Wyvern Fang Knife | −6 |
 | Baker | Deliver 12 Wheat | 8 Bread | 0 |
+| Mason | Deliver 16 Stone Bricks | 2 Emeralds | 0 |
+| Cartographer | Deliver 2 Dragon Horns | Wilds Atlas | −3 |
+| Apothecary | Deliver 4 Sunblooms | 3 Golden Carrots | 0 |
+
+The last three specialists arrive when you complete [town projects](FRONTIER.md).
 
 You can take one occupational request at a time alongside any hamlet notices. Any hamlet resident of the same occupation can accept delivery or confirm the kill. Select **Claim reward** to collect the item and gain 2 points of trade reputation with that resident, subject to vanilla gossip caps. The affinity change in the table applies on turn-in. Attacking and killing dragons also carry their usual penalties.
 

@@ -21,7 +21,10 @@ abstract class VillagerGossipMixin {
       remap = false)
   private void dragonous$checkLanguage(
       ServerLevel level, Villager speaker, long time, CallbackInfo ci) {
-    if (ResidentRelations.differentCultures((Villager) (Object) this, speaker)) ci.cancel();
+    Villager listener = (Villager) (Object) this;
+    if (ResidentRelations.differentCultures(listener, speaker)
+        || ResidentRelations.invading(listener, speaker)
+        || ResidentRelations.invading(speaker, listener)) ci.cancel();
   }
 
   // Vanilla selects murder witnesses from the victim's brain. Foreign witnesses must personally
@@ -38,7 +41,8 @@ abstract class VillagerGossipMixin {
     Villager victim = (Villager) (Object) this;
     return witness -> {
       if (!(witness instanceof Villager villager)
-          || !ResidentRelations.differentCultures(victim, villager)) {
+          || (!ResidentRelations.differentCultures(victim, villager)
+              && !ResidentRelations.invading(victim, villager))) {
         notifyWitness.accept(witness);
       }
     };

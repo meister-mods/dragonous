@@ -5,7 +5,10 @@ import io.github.meistermods.dragonous.nest.DragonFamilyMemory;
 import io.github.meistermods.dragonous.nest.NestEggs;
 import io.github.meistermods.dragonous.nest.RecoverNestEggGoal;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
+import io.github.meistermods.dragonous.sanctuary.Facility;
+import io.github.meistermods.dragonous.sanctuary.Sanctuary;
 import io.github.meistermods.dragonous.village.HamletConflicts;
+import io.github.meistermods.dragonous.world.DragonNests;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -84,11 +87,18 @@ public class DragonAnimal extends Animal {
       SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.INT);
   private static final EntityDataAccessor<Boolean> FEMALE =
       SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.BOOLEAN);
+  private static final EntityDataAccessor<Boolean> PACKED =
+      SynchedEntityData.defineId(DragonAnimal.class, EntityDataSerializers.BOOLEAN);
+  final DragonCargo cargo = new DragonCargo(this);
   private final DragonHunger diet = new DragonHunger(this);
   private final DragonMolt molt = new DragonMolt();
   private final DragonLegacy legacy = new DragonLegacy();
   final DragonBonds bonds = new DragonBonds(this);
   final DragonCompanionGoal companion;
+  final DragonWork work = new DragonWork(this);
+  @Nullable private GlobalPos otherHome;
+  long nextBreath;
+  final DragonLife life = new DragonLife();
   @Nullable private DragonPersonality personality;
   @Nullable private DragonCombatTraits combatTraits;
   private final DragonFamilyMemory family = new DragonFamilyMemory();
@@ -108,6 +118,7 @@ public class DragonAnimal extends Animal {
     this.species = species;
     companion = new DragonCompanionGoal(this);
     goalSelector.addGoal(2, companion);
+    goalSelector.addGoal(2, work);
     if (!level.isClientSide) {
       entityData.set(FEMALE, random.nextBoolean());
       DragonCombatStats.applyStage(this);
@@ -123,6 +134,30 @@ public class DragonAnimal extends Animal {
     return companion.active();
   }
 
+  public boolean hasPanniers() {
+    return entityData.get(PACKED);
+  }
+
+  public boolean freeRanging() {
+    return isAlive()
+        && !isNoAi()
+        && !isLeashed()
+        && !isVehicle()
+        && !isPassenger()
+        && !hasPanniers()
+        && !companion.assigned()
+        && !hasCustomName()
+        && (getTarget() == null || isHunting(getTarget()));
+  }
+
+  void setPanniers(boolean packed) {
+    entityData.set(PACKED, packed);
+  }
+
+  public boolean inviteTo(Sanctuary post, ServerPlayer owner, Map<Facility, BlockPos> sites) {
+    return work.invite(post, owner, sites);
+  }
+
   public boolean giveOrder(ServerPlayer player, DragonOrder order) {
     return bonds.order(player, order);
   }
@@ -134,6 +169,30 @@ public class DragonAnimal extends Animal {
         && getTarget() == null;
   }
 
+  public boolean canTravelWith(ServerPlayer player) {
+    return level() == player.level()
+        && isAlive()
+        && canChangeDimensions()
+        && companion.travelling()
+        && cargo.canTravelWith(player)
+        && canSettleWith(player)
+        && distanceToSqr(player) <= 36
+        && player.hasLineOfSight(this);
+  }
+
+  /** The arrival copy remembers both the previous dimension's nest and unresolved family thefts. */
+  public void arriveFrom(DragonAnimal from, BlockPos landing) {
+    var previous = (ServerLevel) from.level();
+    setNest(from.getNest());
+    family.leavingNest(previous, this);
+    setNest(
+        otherHome != null && otherHome.dimension().equals(level().dimension())
+            ? otherHome.pos()
+            : landing);
+    otherHome = GlobalPos.of(previous.dimension(), from.getNest());
+    life.protect();
+  }
+
   public void settleAt(ServerPlayer player, BlockPos center) {
     if (!canSettleWith(player)) return;
     var previous = getNest();
@@ -141,6 +200,22 @@ public class DragonAnimal extends Animal {
     setNest(center);
     companion.command(player, DragonOrder.RETURN);
     HamletConflicts.relocated(player, this, previous);
+  }
+
+  public void protectFromOldAge() {
+    life.protect();
+  }
+
+  public boolean releaseAt(ServerPlayer player, BlockPos center) {
+    if (!canSettleWith(player)
+        || !player.serverLevel().dimension().equals(DragonNests.DRAGON_WILDS)
+        || !center.closerToCenterThan(position(), 6)
+        || !center.closerToCenterThan(player.position(), 8)
+        || !player.serverLevel().isEmptyBlock(center)) return false;
+    settleAt(player, center);
+    companion.dismiss();
+    life.release(player.serverLevel(), this);
+    return true;
   }
 
   public boolean respectsHamlet(BlockPos center) {
@@ -235,6 +310,12 @@ public class DragonAnimal extends Animal {
   @Override
   public InteractionResult mobInteract(Player player, InteractionHand hand) {
     var held = player.getItemInHand(hand);
+    if (held.is(ModItems.PANNIERS.get()) || (hasPanniers() && held.is(Items.STRING))) {
+      if (!player.canReach(this, 0) || !player.hasLineOfSight(this) || player.isSpectator())
+        return InteractionResult.PASS;
+      if (player instanceof ServerPlayer owner) cargo.use(owner, held);
+      return InteractionResult.sidedSuccess(level().isClientSide);
+    }
     if (held.is(Items.COOKED_BEEF)
         && player instanceof ServerPlayer keeper
         && diet.divert(keeper, held)) return InteractionResult.CONSUME;
@@ -381,6 +462,7 @@ public class DragonAnimal extends Animal {
     entityData.define(APPEARANCE, DragonAppearance.DEFAULT.toTag());
     entityData.define(HUNGER, MAX_HUNGER);
     entityData.define(FEMALE, false);
+    entityData.define(PACKED, false);
   }
 
   public int getHunger() {
@@ -476,6 +558,10 @@ public class DragonAnimal extends Animal {
     if (level() instanceof ServerLevel server && isAlive()) {
       // Old saves and commands with explicit NBT can skip finalizeSpawn.
       initializeHabitat(server);
+      if (server.dimension().equals(DragonNests.DRAGON_WILDS)) {
+        life.tick(server, this);
+        if (!isAlive()) return;
+      }
       int stage = getGrowthStage();
       if (stage < ADULT_STAGE
           && getHunger() > 0
@@ -524,6 +610,7 @@ public class DragonAnimal extends Animal {
     var target = getTarget();
     boolean outsideBoundary =
         !withinTerritory(position()) || (target != null && !withinTerritory(target.position()));
+    if (!outsideBoundary && work.pursuing(target)) return;
     if (target instanceof Player player && canDefendAgainst(player)) {
       int score = reputation.score(player.getUUID());
       if (score < TOLERATE_ATTACK && (!outsideBoundary || score <= PURSUE_OUTSIDE_NEST)) {
@@ -746,9 +833,20 @@ public class DragonAnimal extends Animal {
   }
 
   @Override
+  protected void dropEquipment() {
+    super.dropEquipment();
+    cargo.drop();
+  }
+
+  @Override
   public void addAdditionalSaveData(CompoundTag tag) {
     super.addAdditionalSaveData(tag);
     tag.putInt("GrowthStage", getGrowthStage());
+    if (otherHome != null)
+      GlobalPos.CODEC
+          .encodeStart(NbtOps.INSTANCE, otherHome)
+          .result()
+          .ifPresent(value -> tag.put("OtherHome", value));
     if (!treaties.isEmpty()) {
       var signed = new ListTag();
       for (var village : treaties)
@@ -766,6 +864,10 @@ public class DragonAnimal extends Animal {
     legacy.save(tag);
     bonds.save(tag);
     companion.save(tag);
+    work.save(tag);
+    cargo.save(tag);
+    life.save(tag);
+    if (nextBreath > level().getGameTime()) tag.putLong("NextBreath", nextBreath);
     appearance.writeTo(tag);
     if (nest != null) {
       tag.putLong("Nest", nest.asLong());
@@ -788,6 +890,13 @@ public class DragonAnimal extends Animal {
             ? 0
             : Mth.clamp(tag.getInt("StageTicks"), 0, GROWTH_INTERVAL_TICKS[stage - 1] - 1);
     super.readAdditionalSaveData(tag);
+    otherHome =
+        tag.contains("OtherHome", Tag.TAG_COMPOUND)
+            ? GlobalPos.CODEC
+                .parse(NbtOps.INSTANCE, tag.getCompound("OtherHome"))
+                .result()
+                .orElse(null)
+            : null;
     treaties.clear();
     for (var village : tag.getList("Treaties", Tag.TAG_COMPOUND))
       GlobalPos.CODEC.parse(NbtOps.INSTANCE, village).result().ifPresent(treaties::add);
@@ -796,6 +905,10 @@ public class DragonAnimal extends Animal {
     family.load(tag);
     bonds.load(tag);
     companion.load(tag);
+    work.load(tag);
+    cargo.load(tag);
+    life.load(tag);
+    nextBreath = tag.getLong("NextBreath");
     if (tag.contains("Female", Tag.TAG_BYTE)) entityData.set(FEMALE, tag.getBoolean("Female"));
     diet.load(tag);
     molt.load(tag);

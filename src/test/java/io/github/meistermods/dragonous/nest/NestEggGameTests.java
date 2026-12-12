@@ -16,7 +16,9 @@ import io.github.meistermods.dragonous.item.DragonBookMenu;
 import io.github.meistermods.dragonous.item.ModItems;
 import io.github.meistermods.dragonous.reputation.DragonReputation;
 import io.github.meistermods.dragonous.reputation.DragonReputationGameTests;
+import io.github.meistermods.dragonous.sanctuary.Sanctuary;
 import java.util.BitSet;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -203,6 +205,43 @@ public final class NestEggGameTests {
     dragon.addAdditionalSaveData(saved);
     saved.putBoolean("Female", female);
     dragon.readAdditionalSaveData(saved);
+  }
+
+  @GameTest(template = "territory", batch = "nest_eggs", timeoutTicks = 150)
+  public static void hatcheryHelpsOnlyAnEggEntrustedToItsKeeper(GameTestHelper test) {
+    var w = test.getLevel();
+    var owner = DragonReputationGameTests.player(w, "BroodKeeper");
+    var pos = test.absolutePos(new BlockPos(10, 2, 4));
+    var station = pos.below().east(2);
+    w.setBlockAndUpdate(station, ModItems.SANCTUARY_MARKER.get().defaultBlockState());
+    Sanctuary.at(w, station).claim(owner);
+    w.setBlockAndUpdate(pos.below(), Blocks.HONEYCOMB_BLOCK.defaultBlockState());
+    var home = GlobalPos.of(w.dimension(), pos);
+    var ward =
+        NestEgg.create(home, DragonSpecies.DRAKE, DragonAppearance.DEFAULT, w.random, true)
+            .entrustedTo(owner.getUUID());
+    var visitor =
+        NestEgg.create(home, DragonSpecies.DRAKE, DragonAppearance.DEFAULT, w.random, true)
+            .entrustedTo(UUID.randomUUID());
+    var wild = NestEgg.create(home, DragonSpecies.DRAKE, DragonAppearance.DEFAULT, w.random, true);
+    for (var egg : List.of(ward, visitor))
+      test.assertTrue(NestEggs.place(w, pos, egg), "Egg placement");
+    var other = pos.east(4);
+    w.setBlockAndUpdate(other.below(), Blocks.HONEYCOMB_BLOCK.defaultBlockState());
+    test.assertTrue(
+        NestEggs.place(w, other, wild), "Wild and entrusted eggs occupy separate clutches");
+    var unmanaged = (NestClutch) w.getBlockEntity(other);
+    var clutch = (NestClutch) w.getBlockEntity(pos);
+    clutch.load(clutch.saveWithoutMetadata());
+    test.succeedWhen(
+        () -> {
+          test.assertTrue(clutch.eggs.get(0).incubationSeconds() == 2, "Accelerated incubation");
+          test.assertTrue(
+              clutch.eggs.get(1).incubationSeconds() == 1
+                  && unmanaged.eggs.get(0).incubationSeconds() == 1,
+              "Normal rate for another keeper's and wild eggs");
+          w.removePlayerImmediately(owner, Entity.RemovalReason.DISCARDED);
+        });
   }
 
   @GameTest(template = "territory", batch = "nest_eggs", timeoutTicks = 150)

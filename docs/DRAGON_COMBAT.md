@@ -37,6 +37,8 @@ Spawn eggs produce stage 5 adults. With cheats enabled, use `/summon dragonous:d
 
 **Dragons** from the same nest share one breath element. Up to 12 blocks from their target, they gather particles at their mouth before releasing a breath. Taking cover before release blocks the attack. All four breaths deal direct damage based on the caster's magic damage attribute, then apply an effect to the living target they hit.
 
+In the [Wilds regions](FRONTIER.md), nests in the Ember Basin use fire, Everfrost uses ice, the Primeval Forest uses poison and the Forgotten Fen uses curse. Other areas vary by nest. Riders can use the Dragon Command Horn to direct the same breath at a visible hostile mob. It requires at least 9 hunger, costs 2 and shares an 8-second cooldown with the dragon’s own breath.
+
 | Breath | Effect on hit |
 | --- | --- |
 | Fire | Sets the target on fire for 3 seconds. Trees and terrain do not catch fire. |

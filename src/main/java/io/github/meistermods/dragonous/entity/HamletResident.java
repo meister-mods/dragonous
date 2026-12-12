@@ -3,6 +3,7 @@ package io.github.meistermods.dragonous.entity;
 import io.github.meistermods.dragonous.village.HamletConflicts;
 import io.github.meistermods.dragonous.village.HamletOccupation;
 import io.github.meistermods.dragonous.village.ResidentRelations;
+import io.github.meistermods.dragonous.village.TownWorks;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -47,6 +48,8 @@ public class HamletResident extends Villager {
   @Nullable private UUID firstParent;
   @Nullable private UUID secondParent;
   private long nextRescue;
+  @Nullable private BlockPos patrolTarget;
+  private long patrolEnd;
   @Nullable private LivingEntity threat;
   private int lastSighting;
   private int nextPathTick;
@@ -158,6 +161,7 @@ public class HamletResident extends Villager {
 
   public boolean canDiscussIncident(Player player) {
     return isAlive()
+        && patrolTarget == null
         && !isBaby()
         && !isSleeping()
         && !player.isSpectator()
@@ -177,6 +181,7 @@ public class HamletResident extends Villager {
 
   private boolean isThreat(LivingEntity other) {
     if (!other.isAlive() || other.level() != level()) return false;
+    if (other instanceof HamletResident soldier) return TownWorks.adversaries(this, soldier);
     if (other instanceof DragonAnimal dragon) return !HamletConflicts.atPeace(this, dragon);
     return other instanceof Player player
         && !player.isCreative()
@@ -188,7 +193,7 @@ public class HamletResident extends Villager {
 
   @Nullable
   private LivingEntity findThreat() {
-    if (isHunter() && !isBaby() && hamlet != null) {
+    if (isHunter() && !isBaby() && hamlet != null && patrolTarget == null) {
       var quarry = HamletConflicts.quarry(this);
       if (quarry != null) return quarry;
     }
@@ -200,7 +205,11 @@ public class HamletResident extends Villager {
             .getEntitiesOfClass(
                 LivingEntity.class,
                 area,
-                entity -> entity instanceof DragonAnimal || entity instanceof Player)) {
+                entity ->
+                    entity instanceof DragonAnimal
+                        || entity instanceof Player
+                        || entity instanceof HamletResident r
+                            && (patrolTarget != null || r.patrolTarget != null))) {
       double next = distanceToSqr(other);
       if (next <= distance && isThreat(other) && hasLineOfSight(other)) {
         closest = other;
@@ -210,9 +219,23 @@ public class HamletResident extends Villager {
     return closest;
   }
 
+  public void dispatch(BlockPos target, long until) {
+    patrolTarget = target.immutable();
+    patrolEnd = until;
+  }
+
+  @Nullable
+  public BlockPos patrolTarget() {
+    return patrolTarget;
+  }
+
   @Override
   protected void customServerAiStep() {
-    if (hamlet != null && !isBaby() && (tickCount + getId()) % 200 == 0)
+    if (patrolTarget != null && (level().getGameTime() >= patrolEnd || !TownWorks.atWar(this))) {
+      discard();
+      return;
+    }
+    if (hamlet != null && patrolTarget == null && !isBaby() && (tickCount + getId()) % 200 == 0)
       HamletConflicts.survey(this);
     if (threat != null
         && (!isThreat(threat)
@@ -238,6 +261,15 @@ public class HamletResident extends Villager {
       }
     }
     if (threat == null) {
+      if (patrolTarget != null) {
+        if (tickCount % 40 == 0
+            && level().hasChunkAt(patrolTarget)
+            && !patrolTarget.closerToCenterThan(position(), 5))
+          getNavigation()
+              .moveTo(
+                  patrolTarget.getX() + .5, patrolTarget.getY() + 1, patrolTarget.getZ() + .5, .8);
+        return;
+      }
       super.customServerAiStep();
       ResidentRelations.socialize((ServerLevel) level(), this);
     } else if (isHunter() && !isBaby()) {
@@ -308,8 +340,9 @@ public class HamletResident extends Villager {
 
   @Override
   public boolean hurt(DamageSource source, float damage) {
-    if (source.getEntity() instanceof HamletResident && source.getDirectEntity() instanceof Arrow)
-      return false;
+    if (source.getEntity() instanceof HamletResident r
+        && source.getDirectEntity() instanceof Arrow
+        && (!isHunter() || !TownWorks.adversaries(this, r))) return false;
     return super.hurt(source, source.getEntity() instanceof DragonAnimal ? damage * 0.85F : damage);
   }
 
@@ -346,6 +379,10 @@ public class HamletResident extends Villager {
   public void addAdditionalSaveData(CompoundTag tag) {
     super.addAdditionalSaveData(tag);
     tag.putBoolean("Hunter", isHunter());
+    if (patrolTarget != null) {
+      tag.putLong("Patrol", patrolTarget.asLong());
+      tag.putLong("Recall", patrolEnd);
+    }
     if (!household.isEmpty()) tag.putString("Household", household);
     if (firstParent != null) tag.putUUID("FirstParent", firstParent);
     if (secondParent != null) tag.putUUID("SecondParent", secondParent);
@@ -363,6 +400,8 @@ public class HamletResident extends Villager {
   @Override
   public void readAdditionalSaveData(CompoundTag tag) {
     super.readAdditionalSaveData(tag);
+    patrolTarget = tag.contains("Patrol", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("Patrol")) : null;
+    patrolEnd = tag.getLong("Recall");
     household = tag.getString("Household");
     firstParent = tag.hasUUID("FirstParent") ? tag.getUUID("FirstParent") : null;
     secondParent = tag.hasUUID("SecondParent") ? tag.getUUID("SecondParent") : null;

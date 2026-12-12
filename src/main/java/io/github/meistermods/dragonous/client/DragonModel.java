@@ -22,6 +22,10 @@ final class DragonModel extends HierarchicalModel<DragonAnimal> {
     return current.root();
   }
 
+  ModelPart body() {
+    return current.bones().get("body");
+  }
+
   @Override
   public void setupAnim(
       DragonAnimal animal,

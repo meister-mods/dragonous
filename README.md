@@ -8,4 +8,4 @@ Install the Dragonous JAR in the `mods` folder for Minecraft **1.20.1** with For
 
 To visit the Wilds, craft a **Wilds Charm** from a compass, an ender pearl and an amethyst shard. Use it in the Overworld to enter and again in the Wilds to return.
 
-[Gameplay guide](docs/GAMEPLAY.md) · [Coexistence and magic](docs/WILDS.md) · [Development guide](docs/DEVELOPMENT.md)
+[Gameplay guide](docs/GAMEPLAY.md) · [Exploration and settlements](docs/FRONTIER.md) · [Coexistence and magic](docs/WILDS.md) · [Development guide](docs/DEVELOPMENT.md)

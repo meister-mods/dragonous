@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/builder",
+  "display": {
+    "icon": {
+      "item": "minecraft:stone_bricks"
+    },
+    "title": {
+      "translate": "advancements.dragonous.citadel.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.citadel.description"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

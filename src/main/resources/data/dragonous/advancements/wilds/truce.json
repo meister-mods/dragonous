@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/trade",
+  "display": {
+    "icon": {
+      "item": "minecraft:golden_apple"
+    },
+    "title": {
+      "translate": "advancements.dragonous.truce.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.truce.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

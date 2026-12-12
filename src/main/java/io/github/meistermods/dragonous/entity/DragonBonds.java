@@ -37,7 +37,7 @@ final class DragonBonds {
 
   private static final int MIN_PARTNER_STAGE = 4;
   private static final Memory STRANGER = new Memory(0, 0);
-  private static final TagKey<Item> FOOD =
+  static final TagKey<Item> FOOD =
       TagKey.create(
           Registries.ITEM,
           ResourceLocation.fromNamespaceAndPath(Dragonous.MOD_ID, "dragon_offerings"));
@@ -50,6 +50,10 @@ final class DragonBonds {
 
   int trust(UUID player) {
     return players.getOrDefault(player, STRANGER).trust();
+  }
+
+  boolean hasTrust() {
+    return players.values().stream().anyMatch(memory -> memory.trust > 0);
   }
 
   void harmedBy(ServerPlayer player) {
@@ -67,10 +71,12 @@ final class DragonBonds {
   }
 
   void imprint(UUID keeper) {
+    dragon.protectFromOldAge();
     players.putIfAbsent(keeper, new Memory(25, 0));
   }
 
   void defended(UUID keeper) {
+    dragon.protectFromOldAge();
     var memory = players.getOrDefault(keeper, STRANGER);
     players.put(keeper, new Memory(Math.min(100, memory.trust() + 8), memory.nextCare()));
   }
@@ -120,6 +126,10 @@ final class DragonBonds {
         Component.translatable("order.dragonous.accepted", dragon.getDisplayName(), order.label()),
         true);
     return true;
+  }
+
+  boolean fitToBreathe() {
+    return distress() == null && dragon.getTarget() == null && dragon.getMainHandItem().isEmpty();
   }
 
   @Nullable
@@ -263,6 +273,7 @@ final class DragonBonds {
         id,
         new Memory(
             Math.min(100, trust(id) + gain), now + 600 - 3 * temperament.value(Trait.SOCIABILITY)));
+    dragon.protectFromOldAge();
     DragonReputation.get(player.server).adjust(id, fame);
     player
         .serverLevel()

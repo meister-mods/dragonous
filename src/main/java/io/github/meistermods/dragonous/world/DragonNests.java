@@ -3,8 +3,10 @@ package io.github.meistermods.dragonous.world;
 import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonAppearance;
+import io.github.meistermods.dragonous.entity.DragonBreath;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
 import io.github.meistermods.dragonous.entity.ModAnimals;
+import io.github.meistermods.dragonous.frontier.Frontier;
 import io.github.meistermods.dragonous.nest.NestEggs;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +44,7 @@ public final class DragonNests extends Feature<NoneFeatureConfiguration> {
   public static void register(IEventBus bus) {
     FEATURES.register("dragon_nest", DragonNests::new);
     FEATURES.register(bus);
+    DragonNestPlacement.register(bus);
   }
 
   private DragonNests() {
@@ -67,7 +70,31 @@ public final class DragonNests extends Feature<NoneFeatureConfiguration> {
                     && entry.getKey().step() == GenerationStep.Decoration.SURFACE_STRUCTURES))
       return false;
     RandomSource random = context.random();
-    var species = Util.getRandom(DragonSpecies.values(), random);
+    var region = Frontier.of(level.getBiome(chunk.getMiddleBlockPosition(80)));
+    // Both ground and cliff layouts can flatten part of a landmark's central platform.
+    if (region != null) {
+      var cell = Frontier.at(level.getSeed(), chunk.getMiddleBlockX(), chunk.getMiddleBlockZ());
+      if (Math.abs(chunk.getMiddleBlockX() - cell.x()) <= 16
+          && Math.abs(chunk.getMiddleBlockZ() - cell.z()) <= 16) return false;
+      var refuge = cell.roost();
+      if (region == cell.region() && new ChunkPos(refuge).equals(chunk)) {
+        var facing = cell.roostFacing();
+        var layout =
+            region.species == DragonSpecies.SKY_DRAGON
+                ? DragonNestLayout.shelf(level, refuge, facing)
+                : DragonNestLayout.ground(
+                    level,
+                    refuge,
+                    region.species,
+                    DragonBreath.forNest(level.getLevel(), refuge),
+                    facing);
+        return layout != null && populate(level, chunk, layout, region.species, random);
+      }
+    }
+    var species =
+        region != null && random.nextInt(4) != 0
+            ? region.species
+            : Util.getRandom(DragonSpecies.values(), random);
     var layout = DragonNestLayout.plan(level, chunk, species, random);
     return layout != null && populate(level, chunk, layout, species, random);
   }

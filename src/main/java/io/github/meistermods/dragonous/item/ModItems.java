@@ -5,12 +5,16 @@ import io.github.meistermods.dragonous.entity.DragonPalette;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
 import io.github.meistermods.dragonous.entity.ModAnimals;
 import io.github.meistermods.dragonous.entity.ModResidents;
+import io.github.meistermods.dragonous.frontier.FieldJournal;
 import io.github.meistermods.dragonous.nest.NestEggItem;
+import io.github.meistermods.dragonous.sanctuary.SanctuaryMarker;
 import java.util.Collection;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.BlockItem;
@@ -19,6 +23,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -30,8 +37,41 @@ public final class ModItems {
       DeferredRegister.create(ForgeRegistries.BLOCKS, Dragonous.MOD_ID);
   public static final RegistryObject<ElderRunestone> ELDER_RUNESTONE =
       BLOCKS.register("elder_runestone", ElderRunestone::new);
+  public static final RegistryObject<Block> FOSSIL_BED =
+      BLOCKS.register(
+          "fossil_bed",
+          () ->
+              new Block(
+                  BlockBehaviour.Properties.copy(Blocks.TERRACOTTA)
+                      .strength(2.5F)
+                      .requiresCorrectToolForDrops()));
+  public static final RegistryObject<Block> MANA_GEODE =
+      BLOCKS.register(
+          "mana_geode",
+          () ->
+              new Block(
+                  BlockBehaviour.Properties.copy(Blocks.AMETHYST_BLOCK)
+                      .strength(3.5F)
+                      .requiresCorrectToolForDrops()
+                      .lightLevel(s -> 12)));
+  public static final RegistryObject<Block> SUNBLOOM =
+      BLOCKS.register(
+          "sunbloom",
+          () ->
+              new FlowerBlock(
+                  () -> MobEffects.REGENERATION,
+                  6,
+                  BlockBehaviour.Properties.copy(Blocks.POPPY).lightLevel(s -> 5)));
   private static final DeferredRegister<Item> ITEMS =
       DeferredRegister.create(ForgeRegistries.ITEMS, Dragonous.MOD_ID);
+  public static final RegistryObject<Block> SANCTUARY_MARKER =
+      BLOCKS.register("sanctuary_marker", SanctuaryMarker::new);
+  public static final RegistryObject<Item> ATLAS =
+      ITEMS.register("wilds_atlas", () -> new FieldJournal(true));
+  public static final RegistryObject<Item> CHRONICLE =
+      ITEMS.register("wilds_chronicle", () -> new FieldJournal(false));
+  public static final RegistryObject<Item> PANNIERS =
+      ITEMS.register("dragon_panniers", () -> new Item(new Item.Properties().stacksTo(1)));
   private static final DeferredRegister<CreativeModeTab> TABS =
       DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Dragonous.MOD_ID);
   public static final RegistryObject<Item> WILDS_CHARM =
@@ -77,6 +117,10 @@ public final class ModItems {
 
   public static void register(IEventBus bus) {
     BLOCKS.register(bus);
+    for (var block : List.of(FOSSIL_BED, MANA_GEODE, SUNBLOOM, SANCTUARY_MARKER)) {
+      ITEMS.register(
+          block.getId().getPath(), () -> new BlockItem(block.get(), new Item.Properties()));
+    }
     ITEMS.register(
         "elder_runestone", () -> new BlockItem(ELDER_RUNESTONE.get(), new Item.Properties()));
     for (var species : DragonSpecies.values()) {

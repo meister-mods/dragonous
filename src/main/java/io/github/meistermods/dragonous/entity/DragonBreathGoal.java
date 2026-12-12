@@ -9,11 +9,9 @@ import net.minecraft.world.entity.ai.goal.Goal;
 /** A brief, interruptible ranged attack. Melee resumes when the stream has been released. */
 final class DragonBreathGoal extends Goal {
   private static final int WINDUP = 12;
-  private static final int COOLDOWN = 160;
   private final DragonAnimal dragon;
   @Nullable private LivingEntity target;
   private DragonBreath element;
-  private int nextCast;
   private int windup;
 
   DragonBreathGoal(DragonAnimal dragon) {
@@ -24,7 +22,8 @@ final class DragonBreathGoal extends Goal {
   @Override
   public boolean canUse() {
     var enemy = dragon.getTarget();
-    return dragon.tickCount >= nextCast
+    return dragon.level().getGameTime() >= dragon.nextBreath
+        && !dragon.isVehicle()
         && enemy != null
         && dragon.distanceToSqr(enemy) >= 9
         && DragonBreath.canReach(dragon, enemy);
@@ -34,14 +33,17 @@ final class DragonBreathGoal extends Goal {
   public void start() {
     target = dragon.getTarget();
     windup = WINDUP;
-    nextCast = dragon.tickCount + WINDUP + COOLDOWN;
+    dragon.nextBreath = dragon.level().getGameTime() + WINDUP + DragonBreath.COOLDOWN;
     element = DragonBreath.forNest((ServerLevel) dragon.level(), dragon.getNest());
     dragon.getNavigation().stop();
   }
 
   @Override
   public boolean canContinueToUse() {
-    return windup > 0 && target != null && DragonBreath.canReach(dragon, target);
+    return windup > 0
+        && !dragon.isVehicle()
+        && target != null
+        && DragonBreath.canReach(dragon, target);
   }
 
   @Override

@@ -3,6 +3,7 @@ package io.github.meistermods.dragonous.item;
 import io.github.meistermods.dragonous.entity.DragonAnimal;
 import io.github.meistermods.dragonous.entity.DragonBreath;
 import io.github.meistermods.dragonous.entity.HamletResident;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -22,6 +23,8 @@ import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -32,11 +35,13 @@ import net.minecraftforge.event.ForgeEventFactory;
 final class DragonSpells {
   private DragonSpells() {}
 
-  static boolean cast(ServerPlayer caster, DragonBreath school, ItemStack off, boolean awakened) {
+  private record Aim(BlockHitResult block, @Nullable EntityHitResult entity) {}
+
+  private static Aim aim(ServerPlayer caster, int distance, boolean includeWater) {
     var level = caster.serverLevel();
     Vec3 from = caster.getEyePosition();
-    Vec3 point = from.add(caster.getLookAngle().scale(awakened ? 24 : 16));
-    var fluid = school == DragonBreath.ICE ? ClipContext.Fluid.SOURCE_ONLY : ClipContext.Fluid.NONE;
+    Vec3 point = from.add(caster.getLookAngle().scale(distance));
+    var fluid = includeWater ? ClipContext.Fluid.SOURCE_ONLY : ClipContext.Fluid.NONE;
     var block = level.clip(new ClipContext(from, point, ClipContext.Block.COLLIDER, fluid, caster));
     var hit =
         ProjectileUtil.getEntityHitResult(
@@ -51,6 +56,23 @@ final class DragonSpells {
                     && e.isPickable()
                     && !e.isSpectator()
                     && !caster.isPassengerOfSameVehicle(e));
+    return new Aim(block, hit);
+  }
+
+  static boolean directBreath(ServerPlayer rider, DragonAnimal dragon) {
+    var hit = aim(rider, DragonBreath.RANGE, false).entity();
+    return DragonBreath.direct(
+        rider,
+        dragon,
+        hit != null && hit.getEntity() instanceof LivingEntity target ? target : null);
+  }
+
+  static boolean cast(ServerPlayer caster, DragonBreath school, ItemStack off, boolean awakened) {
+    var level = caster.serverLevel();
+    var from = caster.getEyePosition();
+    var aim = aim(caster, awakened ? 24 : 16, school == DragonBreath.ICE);
+    var block = aim.block();
+    var hit = aim.entity();
     Vec3 end = caster.position().add(0, 1, 0);
     if (school == DragonBreath.FIRE
         && (off.is(Tags.Items.RAW_MATERIALS) || off.is(Tags.Items.ORES))) {

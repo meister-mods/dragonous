@@ -1,0 +1,21 @@
+{
+  "parent": "dragonous:wilds/root",
+  "display": {
+    "icon": {
+      "item": "dragonous:wilds_atlas"
+    },
+    "title": {
+      "translate": "advancements.dragonous.trade.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.trade.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "earned": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

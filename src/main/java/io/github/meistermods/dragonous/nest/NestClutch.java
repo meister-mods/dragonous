@@ -1,5 +1,6 @@
 package io.github.meistermods.dragonous.nest;
 
+import io.github.meistermods.dragonous.sanctuary.Sanctuary;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -27,6 +28,10 @@ public final class NestClutch extends BlockEntity {
       var egg = clutch.eggs.get(i);
       if (egg.incubationSeconds() < NestEgg.HATCH_SECONDS) {
         egg = egg.incubate();
+        if (egg.keeper() != null
+            && !egg.wild()
+            && egg.incubationSeconds() < NestEgg.HATCH_SECONDS
+            && Sanctuary.hatchery((ServerLevel) level, pos, egg.keeper())) egg = egg.incubate();
         clutch.eggs.set(i, egg);
         advanced = true;
       }

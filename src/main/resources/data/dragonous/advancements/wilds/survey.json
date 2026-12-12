@@ -1,0 +1,39 @@
+{
+  "parent": "dragonous:wilds/root",
+  "display": {
+    "icon": {
+      "item": "dragonous:wilds_atlas"
+    },
+    "title": {
+      "translate": "advancements.dragonous.survey.title"
+    },
+    "description": {
+      "translate": "advancements.dragonous.survey.description"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "bone_wastes": {
+      "trigger": "minecraft:impossible"
+    },
+    "sky_isles": {
+      "trigger": "minecraft:impossible"
+    },
+    "crystal_rift": {
+      "trigger": "minecraft:impossible"
+    },
+    "primeval_forest": {
+      "trigger": "minecraft:impossible"
+    },
+    "ember_basin": {
+      "trigger": "minecraft:impossible"
+    },
+    "everfrost": {
+      "trigger": "minecraft:impossible"
+    },
+    "forgotten_fen": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

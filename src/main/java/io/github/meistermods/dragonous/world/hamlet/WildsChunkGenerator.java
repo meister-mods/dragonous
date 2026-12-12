@@ -3,16 +3,23 @@ package io.github.meistermods.dragonous.world.hamlet;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.Lifecycle;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.github.meistermods.dragonous.frontier.FrontierSource;
+import io.github.meistermods.dragonous.frontier.FrontierTerrain;
 import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -66,6 +73,21 @@ final class WildsChunkGenerator extends NoiseBasedChunkGenerator {
   }
 
   @Override
+  public void applyCarvers(
+      WorldGenRegion region,
+      long seed,
+      RandomState random,
+      BiomeManager biomes,
+      StructureManager structures,
+      ChunkAccess chunk,
+      GenerationStep.Carving step) {
+    super.applyCarvers(region, seed, random, biomes, structures, chunk, step);
+    // Retain the cave system beneath the landmarks without opening sinkholes in a nesting bed.
+    if (step == GenerationStep.Carving.AIR && getBiomeSource() instanceof FrontierSource)
+      FrontierTerrain.build(region.getSeed(), chunk);
+  }
+
+  @Override
   protected Codec<? extends ChunkGenerator> codec() {
     return CODEC;
   }
@@ -73,6 +95,7 @@ final class WildsChunkGenerator extends NoiseBasedChunkGenerator {
   @Override
   public ChunkGeneratorStructureState createState(
       HolderLookup<StructureSet> sets, RandomState random, long seed) {
+    if (getBiomeSource() instanceof FrontierSource source) source.bind(seed);
     // Keep the normal noise generator's seed-dependent stronghold rings and other structure sets.
     // This registry is local to generation in the Wilds and never published to other dimensions.
     var local = new MappedRegistry<StructureSet>(Registries.STRUCTURE_SET, Lifecycle.stable());
