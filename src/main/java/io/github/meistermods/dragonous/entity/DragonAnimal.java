@@ -482,6 +482,8 @@ public class DragonAnimal extends Animal {
   }
 
   private int roamRadius() {
+    // The return ends inside the ordinary nest radius, even for hungry dragons and elders.
+    if (returningHome) return ROAM_RADIUS;
     return (diet.isHungry() ? DragonHunger.ROAM_RADIUS : ROAM_RADIUS) + 8 * elderRanks();
   }
 

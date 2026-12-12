@@ -13,12 +13,69 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(Dragonous.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class DragonLifeGameTests {
+  @GameTest(template = "territory", batch = "homing", timeoutTicks = 420)
+  public static void anEmptyStomachDoesNotCancelTheReturnTrip(GameTestHelper test) {
+    for (int x = 3; x <= 53; x++) for (int z = 2; z <= 6; z++) test.setBlock(x, 1, z, Blocks.STONE);
+    var dragon = test.spawn(ModAnimals.type(DragonSpecies.DRAKE), 50, 2, 4);
+    var home = dragon.blockPosition().west(44);
+    dragon.setNest(home);
+    dragon.setHunger(0);
+    dragon.setNoAi(false);
+    dragon.getRandom().setSeed(126540L);
+    test.startSequence()
+        .thenWaitUntil(
+            () ->
+                test.assertTrue(
+                    home.closerToCenterThan(dragon.position(), 24),
+                    "Finish coming home after an unsuccessful hunt"))
+        .thenWaitUntil(
+            () ->
+                test.assertTrue(
+                    dragon.getRestrictRadius() == DragonHunger.ROAM_RADIUS,
+                    "Resume hunting after returning home"))
+        .thenExecute(dragon::discard)
+        .thenSucceed();
+  }
+
+  @GameTest(template = "territory", batch = "kin", timeoutTicks = 300)
+  public static void anAdultForagesOnlyAfterExhaustingItsFood(GameTestHelper test) {
+    var w = test.getLevel().getServer().getLevel(DragonNests.DRAGON_WILDS);
+    var home = Frontier.BONE_WASTES.nearest(w.getSeed(), new BlockPos(-17825, 80, 19891)).roost();
+    w.getChunkAt(home);
+    var adult = ModAnimals.type(DragonSpecies.DRAKE).create(w);
+    adult.moveTo(home.getX() + .5, home.getY(), home.getZ() + .5);
+    adult.setGrowthStage(DragonAnimal.ADULT_STAGE);
+    adult.setNest(home);
+    adult.setHunger(0);
+    w.addFreshEntity(adult);
+    var region = RegionalEcology.get(w).region(w, home);
+    try {
+      int start = region.forage();
+      adult.life.consider(w, adult);
+      test.assertTrue(
+          adult.getHunger() == 5 && adult.hungryForHunt() && region.forage() == start - 1,
+          "An idle wild adult can forage without losing interest in prey");
+      adult.life.consider(w, adult);
+      test.assertTrue(region.forage() == start - 1, "No second serving while still digesting");
+      adult.setHunger(0);
+      adult.imprint(java.util.UUID.randomUUID());
+      adult.life.consider(w, adult);
+      test.assertTrue(
+          adult.getHunger() == 0 && region.forage() == start - 1,
+          "Cared-for adults rely on hunting and feeding");
+    } finally {
+      adult.discard();
+    }
+    test.succeed();
+  }
+
   @GameTest(template = "territory", batch = "kin")
   public static void movingDoesNotTurnCloseFamilyIntoPrey(GameTestHelper test) {
     var level = test.getLevel();

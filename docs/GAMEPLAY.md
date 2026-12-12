@@ -93,7 +93,7 @@ Less courageous dragons also buck sooner when badly wounded. A timid dragon can 
 
 Dragons have **0–20 food points** and normally spend one per minute while loaded. At 20 food, natural regeneration restores one health point every four seconds when enabled and consumes food faster. Empty food alone causes no starvation damage.
 
-At **6 food or less**, a dragon can roam 48 blocks from its nest, spot prey within 24 blocks and pursue it within 64 blocks of home. It can hunt other creatures and survival players with affinity below +50. A dragon is eligible prey only if it belongs to **another nest and is at least two growth stages younger**. Dragons avoid hunting their parents, offspring and siblings even after moving nests. Killing its prey restores the hunter to 20 food. If a nearby family sounds the alarm during a hunt, give steak to the named intruder to save its prey.
+At **6 food or less**, a dragon can roam 48 blocks from its nest, spot prey within 24 blocks and pursue it within 64 blocks of home. When a chase ends outside its territory, it returns within 24 blocks of the nest before roaming again. It can hunt other creatures and survival players with affinity below +50. A dragon is eligible prey only if it belongs to **another nest and is at least two growth stages younger**. Dragons avoid hunting their parents, offspring and siblings even after moving nests. Killing its prey restores the hunter to 20 food. If a nearby family sounds the alarm during a hunt, give steak to the named intruder to save its prey.
 
 Dragons and Wyverns walk on land, take off in open spaces to patrol or pursue elevated targets, then land and resume walking. Sky Dragons fly and Drakes travel on the ground.
 

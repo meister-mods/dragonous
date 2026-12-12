@@ -75,7 +75,7 @@ Fit panniers to any calm stage 4+ dragon at 70 trust for nine cargo slots. The p
 
 In the Wilds, **sneak-use the chronicle in the air** to see forage, carrying capacity and population by species. Counts reflect observed dragons grouped by nest. Habitat and food supply affect growth and natural breeding. After at least one adult day, wild offspring may leave home. Crowding, hunger and territorial competition can prompt a move to a nearby nest.
 
-A wild stage 1–4 dragon with 0–1 food can forage within 24 blocks of its nest while out of combat. In a native habitat with at least 60 forage and room to spare, it spends 1 regional forage for 4 food. It still hunts and grows at half speed on these small meals. Dragons cared for by players rely on their normal food sources.
+Wild dragons can forage within 24 blocks of their nest while out of combat in an uncrowded native habitat. Each meal costs 1 regional forage. **Stages 1–4** gain 4 food at 0–1 food if the region has at least 60 forage. **Stages 5–7** gain 5 food only at 0 food with at least 70 forage, leaving a reserve for the young. Dragons still hunt after these meals, and juveniles grow at half speed. Dragons cared for by players rely on feeding or hunting.
 
 Wild lifespans range from 180 to 240 active days. Dragons raised or cared for by players are protected from old age. Inactive regions update their food supply only. To **release a dragon**, bring one bonded companion within 6 blocks of a moss block in the Wilds. Leave the space above clear and sneak-use the command horn on the moss. The dragon settles there and ends its orders while retaining trust and old-age protection.
 

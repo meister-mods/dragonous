@@ -79,6 +79,10 @@ public final class RegionalEcology extends SavedData {
       return demand > capacity * 5 || forage < 25;
     }
 
+    public boolean canFeed(int stage) {
+      return !crowded() && forage >= (stage >= DragonAnimal.ADULT_STAGE ? 70 : 60);
+    }
+
     private void change(Member m, int sign) {
       total += sign;
       bySpecies[m.species.ordinal()] += sign;
@@ -129,10 +133,10 @@ public final class RegionalEcology extends SavedData {
     return region;
   }
 
-  /** Reserve one share of plentiful forage without advancing any unloaded animals. */
-  public boolean feedYoung(ServerLevel w, BlockPos home) {
+  /** Adults can only draw from surplus, leaving the last ten shares for juveniles. */
+  public boolean takeWildMeal(ServerLevel w, BlockPos home, int stage) {
     var local = region(w, home);
-    if (local.forage < 60 || local.crowded()) return false;
+    if (!local.canFeed(stage)) return false;
     local.forage--;
     setDirty();
     return true;

@@ -24,15 +24,21 @@ public final class FrontierGameTests {
     var region = census.region(level, home);
     int original = region.forage();
     for (int remaining = original; remaining >= 60; remaining--) {
+      if (remaining < 70) {
+        test.assertFalse(
+            census.takeWildMeal(level, home, 5), "Adults leave ten shares for hatchlings");
+      }
       test.assertTrue(
-          census.feedYoung(level, home) && region.forage() == remaining - 1,
+          census.takeWildMeal(level, home, remaining >= 70 ? 5 : 1)
+              && region.forage() == remaining - 1,
           "Only one share is spent per wild meal");
     }
     var reopened = RegionalEcology.load(census.save(new net.minecraft.nbt.CompoundTag()));
-    test.assertFalse(reopened.feedYoung(level, home), "Reloading cannot refill the reserve");
+    test.assertFalse(reopened.takeWildMeal(level, home, 1), "Reloading cannot refill the reserve");
     reopened.update(Chronicle.day(level) + 1);
+    test.assertFalse(reopened.takeWildMeal(level, home, 7), "Elders cannot bypass the reserve");
     test.assertTrue(
-        reopened.feedYoung(level, home) && reopened.region(level, home).forage() == 66,
+        reopened.takeWildMeal(level, home, 1) && reopened.region(level, home).forage() == 66,
         "One day of regeneration less one ration");
     test.assertFalse(level.hasChunkAt(home), "Food bookkeeping cannot wake remote nests");
     test.succeed();
