@@ -106,6 +106,29 @@ public final class DrakeChargeGameTests {
   }
 
   @GameTest(template = "territory", batch = "drake_charge", timeoutTicks = 180)
+  public static void drakeLeavesItsOldWanderRouteToWalkAroundAPost(GameTestHelper test) {
+    var drake = buildArena(test, Blocks.AIR);
+    for (int y = 2; y <= 4; y++) test.setBlock(10, y, 4, Blocks.OAK_LOG);
+    drake.setOnGround(true);
+    var nav = drake.getNavigation();
+    for (int x = 1; x <= 3; x++) for (int z = 2; z <= 5; z++) test.setBlock(x, 1, z, Blocks.STONE);
+    var wander = test.absolutePos(new BlockPos(1, 2, 3));
+    test.assertTrue(
+        nav.moveTo(wander.getX() + .5, wander.getY(), wander.getZ() + .5, 1), "Start walking away");
+    var previous = nav.getPath();
+    var pursuit = nav.createPath(drake.getTarget(), 0);
+    test.assertTrue(
+        pursuit != null && pursuit.canReach() && previous != pursuit && previous == nav.getPath(),
+        "Previewing a chase doesn't replace the active path");
+    walkWithoutBreaking(
+        test,
+        drake,
+        () -> {
+          for (int y = 2; y <= 4; y++) test.assertBlockPresent(Blocks.OAK_LOG, 10, y, 4);
+        });
+  }
+
+  @GameTest(template = "territory", batch = "drake_charge", timeoutTicks = 180)
   public static void drakeWalksAroundAShortWall(GameTestHelper test) {
     var drake = buildArena(test, Blocks.AIR);
     for (int y = 2; y <= 4; y++) test.setBlock(10, y, 4, Blocks.OAK_LOG);

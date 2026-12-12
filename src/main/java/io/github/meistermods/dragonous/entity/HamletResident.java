@@ -51,6 +51,7 @@ public class HamletResident extends Villager {
   @Nullable private BlockPos patrolTarget;
   private long patrolEnd;
   @Nullable private LivingEntity threat;
+  private boolean occupationChanged;
   private int lastSighting;
   private int nextPathTick;
   private int nextShot;
@@ -83,6 +84,9 @@ public class HamletResident extends Villager {
 
   public void setOccupation(HamletOccupation occupation) {
     equipHunter(occupation == HamletOccupation.HUNTER);
+    // The initial villager brain was built for an unemployed villager. A template can
+    // assign its final trade on a world generation worker, before the first server tick.
+    occupationChanged |= getVillagerData().getProfession() != occupation.trades;
     setVillagerData(getVillagerData().setProfession(occupation.trades));
     // Trained villagers keep their trade when they temporarily lose their job site.
     setVillagerXp(Math.max(1, getVillagerXp()));
@@ -231,6 +235,10 @@ public class HamletResident extends Villager {
 
   @Override
   protected void customServerAiStep() {
+    if (occupationChanged) {
+      refreshBrain((ServerLevel) level());
+      occupationChanged = false;
+    }
     if (patrolTarget != null && (level().getGameTime() >= patrolEnd || !TownWorks.atWar(this))) {
       discard();
       return;
@@ -319,7 +327,7 @@ public class HamletResident extends Villager {
       if (tickCount >= nextMeleeHit) {
         swing(InteractionHand.MAIN_HAND);
         enemy.hurt(damageSources().mobAttack(this), 1.25F);
-        nextMeleeHit = tickCount + (enemy instanceof DragonAnimal ? 64 : 68);
+        nextMeleeHit = tickCount + (enemy instanceof DragonAnimal ? 45 : 68);
       }
       return;
     }
@@ -335,7 +343,7 @@ public class HamletResident extends Villager {
     level().addFreshEntity(arrow);
     playSound(SoundEvents.ARROW_SHOOT, 0.8F, 0.9F + random.nextFloat() * 0.2F);
     stopUsingItem();
-    nextShot = tickCount + (enemy instanceof DragonAnimal ? 135 : 145) + random.nextInt(15);
+    nextShot = tickCount + (enemy instanceof DragonAnimal ? 85 : 145) + random.nextInt(15);
   }
 
   @Override
@@ -400,6 +408,8 @@ public class HamletResident extends Villager {
   @Override
   public void readAdditionalSaveData(CompoundTag tag) {
     super.readAdditionalSaveData(tag);
+    // Vanilla rebuilds the brain with the saved profession during load.
+    occupationChanged = false;
     patrolTarget = tag.contains("Patrol", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("Patrol")) : null;
     patrolEnd = tag.getLong("Recall");
     household = tag.getString("Household");

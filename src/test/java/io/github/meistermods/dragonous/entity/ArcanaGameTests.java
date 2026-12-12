@@ -23,12 +23,103 @@ import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(Dragonous.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class ArcanaGameTests {
+  @GameTest(template = "territory", batch = "arcana")
+  public static void vetoedSpellsKeepTheirChargeAndCooldown(GameTestHelper test) {
+    var level = test.getLevel();
+    var player = DragonReputationGameTests.player(level, "Warden");
+    var focus = new ItemStack(ModItems.DRAGON_FOCUS.get());
+    player.setItemInHand(InteractionHand.MAIN_HAND, focus);
+    player.setPos(Vec3.atBottomCenterOf(test.absolutePos(new BlockPos(4, 2, 4))));
+    var cow = test.spawn(EntityType.COW, 11, 2, 4);
+    var guard =
+        new Object() {
+          @SubscribeEvent
+          public void preventDamage(LivingAttackEvent event) {
+            if (event.getEntity() == cow) event.setCanceled(true);
+          }
+
+          @SubscribeEvent
+          public void preventWard(MobEffectEvent.Applicable event) {
+            if (event.getEntity() == player) event.setResult(Event.Result.DENY);
+          }
+        };
+    MinecraftForge.EVENT_BUS.register(guard);
+    try {
+      DragonFocus.awaken(focus);
+      player.lookAt(EntityAnchorArgument.Anchor.EYES, cow.getBoundingBox().getCenter());
+      boolean hit = cast(player, false);
+      cow.discard();
+      boolean paid = charge(focus) != 48 || player.getCooldowns().isOnCooldown(focus.getItem());
+      player.getCooldowns().removeCooldown(focus.getItem());
+      boolean ward = cast(player, false);
+      test.assertTrue(
+          !hit
+              && !paid
+              && !ward
+              && charge(focus) == 48
+              && !player.getCooldowns().isOnCooldown(focus.getItem()),
+          "Rejected hit " + hit + ", ward " + ward + ", charge " + charge(focus));
+    } finally {
+      MinecraftForge.EVENT_BUS.unregister(guard);
+      cow.discard();
+      level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "territory", batch = "arcana")
+  public static void protectedWaterStaysLiquidWhenFrostIsDenied(GameTestHelper test) {
+    var level = test.getLevel();
+    var player = DragonReputationGameTests.player(level, "IceWalker");
+    var focus = new ItemStack(ModItems.DRAGON_FOCUS.get());
+    player.setItemInHand(InteractionHand.MAIN_HAND, focus);
+    player.setPos(Vec3.atBottomCenterOf(test.absolutePos(new BlockPos(4, 2, 4))));
+    DragonFocus.awaken(focus);
+    var water = test.absolutePos(new BlockPos(9, 2, 4));
+    level.setBlockAndUpdate(water, Blocks.WATER.defaultBlockState());
+    player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(water));
+    var guard =
+        new Object() {
+          boolean denied;
+
+          @SubscribeEvent
+          public void preventIce(BlockEvent.EntityPlaceEvent event) {
+            if (event.getEntity() == player && event.getPlacedBlock().is(Blocks.FROSTED_ICE)) {
+              denied = true;
+              event.setCanceled(true);
+            }
+          }
+        };
+    MinecraftForge.EVENT_BUS.register(guard);
+    try {
+      cast(player, true);
+      boolean effect = cast(player, false);
+      test.assertTrue(
+          guard.denied
+              && !effect
+              && level.getBlockState(water).is(Blocks.WATER)
+              && level.getFluidState(water).isSource()
+              && charge(focus) == 48,
+          "A denied ice placement must restore the water and charge");
+    } finally {
+      MinecraftForge.EVENT_BUS.unregister(guard);
+      level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
+  }
+
   private static boolean cast(ServerPlayer player, boolean sneak) {
     player.setShiftKeyDown(sneak);
     return player

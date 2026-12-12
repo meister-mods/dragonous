@@ -16,6 +16,28 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Dragonous.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class FrontierGameTests {
+  @GameTest(template = "territory", batch = "frontier")
+  public static void wildMealsAreLimitedByActualRegionalFood(GameTestHelper test) {
+    var level = test.getLevel();
+    var home = new BlockPos(-94134, 85, 212554);
+    var census = new RegionalEcology();
+    var region = census.region(level, home);
+    int original = region.forage();
+    for (int remaining = original; remaining >= 60; remaining--) {
+      test.assertTrue(
+          census.feedYoung(level, home) && region.forage() == remaining - 1,
+          "Only one share is spent per wild meal");
+    }
+    var reopened = RegionalEcology.load(census.save(new net.minecraft.nbt.CompoundTag()));
+    test.assertFalse(reopened.feedYoung(level, home), "Reloading cannot refill the reserve");
+    reopened.update(Chronicle.day(level) + 1);
+    test.assertTrue(
+        reopened.feedYoung(level, home) && reopened.region(level, home).forage() == 66,
+        "One day of regeneration less one ration");
+    test.assertFalse(level.hasChunkAt(home), "Food bookkeeping cannot wake remote nests");
+    test.succeed();
+  }
+
   @GameTest(template = "territory", batch = "frontier", timeoutTicks = 600)
   public static void sevenLandmarksWithNaturalBiomes(GameTestHelper test) {
     var server = test.getLevel().getServer();

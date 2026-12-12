@@ -106,7 +106,7 @@ HOUSES = {
     "baker": ("bricks", "oak", "spruce", "brown", "smoker", 1),
     "farm": ("packed_mud", "spruce", "mud_brick", "yellow", "composter", 2),
     "hunter": ("spruce_planks", "dark_oak", "deepslate_tile", "green", "fletching_table", 2),
-    "shepherd": ("calcite", "spruce", "spruce", "light_gray", "loom", 1),
+    "shepherd": ("calcite", "spruce", "spruce", "light_gray", "cauldron", 1),
 }
 
 
@@ -164,9 +164,12 @@ def cottage(p, style):
         # Residents share a household by their cottage entrance, even across chunk borders.
         b(u, 1, d - 3, "structure_block", mode="data",
           data={"id": "minecraft:structure_block", "mode": "DATA", "metadata": f"{role}@{p.x},{p.z}"})
-    b(-w + 1, 1, 1, job, **({"facing": "east"} if job != "composter" and job != "fletching_table" else {}))
-    b(w - 1, 1, 1, "barrel", facing="up")
-    b(w - 1, 2, 1, "flower_pot")
+        # One reachable workstation per resident so both can restock on their own.
+        facing = "east" if u < 0 else "west"
+        b(u, 1, 1, job, **({"facing": facing} if job in ("loom", "smoker") else {}))
+    shelf = w - 2 if beds == 2 else w - 1
+    b(shelf, 1, 1, "barrel", facing="up")
+    b(shelf, 2, 1, "flower_pot")
     b(0, 1, d - 1, "oak_stairs", facing="south")
     if style == "baker":
         for y in range(1, 9):
@@ -188,7 +191,7 @@ def cottage(p, style):
         b(w + 1, 2, 3, "target")
         b(-w, 1, -1, "grindstone", facing="north", face="floor")
     elif style == "shepherd":
-        b(-w, 1, -1, "cauldron")
+        b(-w, 1, -1, "barrel", facing="up")
         b(w, 1, -1, "white_wool")
         b(w - 1, 1, -1, "light_gray_wool")
     else:

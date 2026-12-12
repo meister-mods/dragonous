@@ -17,6 +17,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.gossip.GossipType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -24,6 +25,37 @@ import net.minecraftforge.registries.ForgeRegistries;
 @GameTestHolder(Dragonous.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class HamletCommissionGameTests {
+  @GameTest(template = "territory", batch = "hamlet_access")
+  public static void anOccludedResidentCannotOpenTheVillageBoard(GameTestHelper test) {
+    var level = test.getLevel();
+    var guest = DragonReputationGameTests.player(level, "TownGuest");
+    var farmer = resident(test, HamletOccupation.FARMER);
+    try {
+      guest.setPos(farmer.getX() + 3, farmer.getY(), farmer.getZ());
+      guest.setShiftKeyDown(true);
+      for (int y = 2; y <= 4; y++) test.setBlock(6, y, 4, Blocks.STONE);
+      test.assertTrue(
+          guest.canReach(farmer, 0) && !guest.hasLineOfSight(farmer), "Wall inside talking range");
+      guest.interactOn(farmer, InteractionHand.MAIN_HAND);
+      test.assertFalse(
+          guest.containerMenu instanceof ResidentReputationMenu || farmer.hamlet() != null,
+          "A hidden resident cannot open the board or create a settlement");
+      for (int y = 2; y <= 4; y++) test.setBlock(6, y, 4, Blocks.AIR);
+      var board = open(guest, farmer);
+      test.assertTrue(board.stillValid(guest), "Visible villager answers");
+      guest.setPos(farmer.getX() + 3, farmer.getY(), farmer.getZ());
+      for (int y = 2; y <= 4; y++) test.setBlock(6, y, 4, Blocks.STONE);
+      test.assertFalse(
+          board.stillValid(guest) || board.clickMenuButton(guest, ResidentReputationMenu.ACCEPT),
+          "Rebuilding the wall ends the conversation");
+    } finally {
+      guest.closeContainer();
+      farmer.discard();
+      level.removePlayerImmediately(guest, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
+  }
+
   private static HamletResident resident(GameTestHelper test, HamletOccupation role) {
     var resident = test.spawn(ModResidents.RESIDENT.get(), 5, 2, 4);
     resident.setNoAi(true);

@@ -170,7 +170,16 @@ final class Drake extends DragonAnimal {
     }
 
     private boolean canWalkPast(Obstacle hit, LivingEntity target) {
-      var path = getNavigation().createPath(target, 0);
+      // A path preview updates the navigator's cached target even when the mob is still
+      // following its old route. Never use that route to measure the detour to this quarry.
+      var navigation = getNavigation();
+      var active = navigation.getPath();
+      if (active != null
+          && !active.isDone()
+          && !target.blockPosition().equals(active.getTarget())) {
+        navigation.stop();
+      }
+      var path = navigation.createPath(target, 0);
       if (path == null || path.isDone()) return false;
       Vec3 start = position();
       Vec3 cursor = start;

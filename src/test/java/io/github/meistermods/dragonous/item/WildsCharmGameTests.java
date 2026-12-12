@@ -116,53 +116,64 @@ public final class WildsCharmGameTests {
                   && animal.getRemovalReason() == Entity.RemovalReason.CHANGED_DIMENSION,
               "Cross together");
         });
-    test.runAfterDelay(
-        52,
-        () -> {
-          try {
-            var moved = (DragonAnimal) wilds.getEntity(animal.getUUID());
-            test.assertTrue(
-                moved != null
-                    && moved.hasPanniers()
-                    && moved.getNest().closerThan(moved.blockPosition(), 3)
-                    && moved.trust(p.getUUID()) == 100,
-                "Same bonded dragon at temporary home. Moved="
-                    + moved
-                    + " at "
-                    + p.position()
-                    + " status="
-                    + wilds.getChunkAt(p.blockPosition()).getFullStatus()
-                    + " nearby="
-                    + wilds.getEntitiesOfClass(DragonAnimal.class, p.getBoundingBox().inflate(10))
-                    + (moved == null
-                        ? ""
-                        : " pack "
-                            + moved.hasPanniers()
-                            + " nest "
-                            + moved.getNest()
-                            + " trust "
-                            + moved.trust(p.getUUID())));
-            p.setShiftKeyDown(true);
-            travel(p);
-            test.assertTrue(p.level() == source && moved.isRemoved(), "Cross back");
-            var returned = (DragonAnimal) source.getEntity(animal.getUUID());
-            test.assertTrue(
-                returned != null && returned.getNest().equals(nest) && returned.hasPanniers(),
-                "Original nest restored");
-            p.setShiftKeyDown(false);
-            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STRING));
-            p.interactOn(returned, InteractionHand.MAIN_HAND);
-            test.assertTrue(
-                p.containerMenu instanceof ChestMenu m && m.getSlot(6).getItem().getCount() == 3,
-                "No lost or duplicated cargo");
-            p.closeContainer();
-            returned.discard();
-            test.succeed();
-          } finally {
-            p.serverLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED);
-            wilds.setChunkForced(chunk.x, chunk.z, false);
-          }
-        });
+    // The destination's chunk can be ticking before its asynchronous entity section is visible.
+    // Still enforce a finite deadline and run the original cargo and return assertions exactly
+    // once.
+    test.startSequence()
+        .thenIdle(52)
+        .thenWaitUntil(
+            () ->
+                test.assertTrue(
+                    wilds.getEntity(animal.getUUID()) != null || test.getTick() >= 380,
+                    "Waiting for the destination entity section"))
+        .thenExecute(
+            () -> {
+              try {
+                var moved = (DragonAnimal) wilds.getEntity(animal.getUUID());
+                test.assertTrue(
+                    moved != null
+                        && moved.hasPanniers()
+                        && moved.getNest().closerThan(moved.blockPosition(), 3)
+                        && moved.trust(p.getUUID()) == 100,
+                    "Same bonded dragon at temporary home. Moved="
+                        + moved
+                        + " at "
+                        + p.position()
+                        + " status="
+                        + wilds.getChunkAt(p.blockPosition()).getFullStatus()
+                        + " nearby="
+                        + wilds.getEntitiesOfClass(
+                            DragonAnimal.class, p.getBoundingBox().inflate(10))
+                        + (moved == null
+                            ? ""
+                            : " pack "
+                                + moved.hasPanniers()
+                                + " nest "
+                                + moved.getNest()
+                                + " trust "
+                                + moved.trust(p.getUUID())));
+                p.setShiftKeyDown(true);
+                travel(p);
+                test.assertTrue(p.level() == source && moved.isRemoved(), "Cross back");
+                var returned = (DragonAnimal) source.getEntity(animal.getUUID());
+                test.assertTrue(
+                    returned != null && returned.getNest().equals(nest) && returned.hasPanniers(),
+                    "Original nest restored");
+                p.setShiftKeyDown(false);
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STRING));
+                p.interactOn(returned, InteractionHand.MAIN_HAND);
+                test.assertTrue(
+                    p.containerMenu instanceof ChestMenu m
+                        && m.getSlot(6).getItem().getCount() == 3,
+                    "No lost or duplicated cargo");
+                p.closeContainer();
+                returned.discard();
+              } finally {
+                p.serverLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED);
+                wilds.setChunkForced(chunk.x, chunk.z, false);
+              }
+            })
+        .thenSucceed();
   }
 
   @GameTest(template = "territory")

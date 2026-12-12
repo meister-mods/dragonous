@@ -11,7 +11,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +25,120 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Dragonous.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class ExpeditionGameTests {
+  @GameTest(template = "empty", batch = "expedition")
+  public static void atlasRoutesStayInsideTheWorldBorder(GameTestHelper test) {
+    var world = test.getLevel().getServer().getLevel(DragonNests.DRAGON_WILDS);
+    var player = DragonReputationGameTests.player(world, "BorderScout");
+    var survey = Survey.get(world);
+    var border = world.getWorldBorder();
+    var original = border.createSettings();
+    try {
+      border.setCenter(0, 0);
+      border.setSize(4096);
+      player.setPos(2045, 75, -2045);
+      var choices = survey.entries(player);
+      test.assertTrue(
+          choices.size() == 7 && choices.stream().allMatch(e -> border.isWithinBounds(e.pos())),
+          "An edge player needs reachable alternatives for all seven regions");
+      var first = choices.get(0);
+      player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.ATLAS.get()));
+      test.assertTrue(survey.select(player, first), "Select an accessible landmark");
+      border.setCenter(player.getX(), player.getZ());
+      border.setSize(96);
+      survey.tick(player);
+      test.assertTrue(
+          survey.entries(player).isEmpty()
+              && !survey.stopGuiding(player)
+              && !survey.select(player, first),
+          "A border change invalidates open menus and active directions");
+    } finally {
+      border.applySettings(original);
+      world.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "territory", batch = "expedition")
+  public static void waypointsRespectTheVerticalAxisAndTheMapCompass(GameTestHelper test) {
+    var pos = new BlockPos(-81, 75, 42);
+    test.assertTrue(
+        Survey.directions(pos, pos.above(12))
+                .equals(Component.translatable("atlas.dragonous.above", 12))
+            && Survey.directions(pos, pos.below(35))
+                .equals(Component.translatable("atlas.dragonous.below", 35)),
+        "An island or a canyon directly overhead or below cannot be north");
+    var targets =
+        java.util.List.of(
+            pos.north(8),
+            pos.north(8).east(8),
+            pos.east(8),
+            pos.east(8).south(8),
+            pos.south(8),
+            pos.south(8).west(8),
+            pos.west(8),
+            pos.west(8).north(8));
+    for (int i = 0; i < targets.size(); i++) {
+      var expected =
+          Component.translatable(
+              "atlas.dragonous.trail",
+              Component.translatable("atlas.dragonous.direction." + i),
+              i % 2 == 0 ? 8L : 11L,
+              -4);
+      test.assertTrue(
+          expected.equals(Survey.directions(pos, targets.get(i).below(4))),
+          "Incorrect bearing or distance for heading " + i);
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "territory", batch = "expedition")
+  public static void activeCampRemainsSelectableWhenTheMapFills(GameTestHelper test) {
+    var level = test.getLevel();
+    var player = DragonReputationGameTests.player(level, "Trailblazer");
+    var survey = Survey.get(level);
+    try {
+      var id = player.getUUID();
+      var camp = player.blockPosition().east(200);
+      survey.pin(id, Survey.Site.CAMP, camp);
+      survey.guide(player, camp);
+      for (int i = 1; i <= 35; i++) survey.pin(id, Survey.Site.CAMP, camp.north(8 * i));
+      var saved = Survey.load(survey.save(new CompoundTag()));
+      test.assertTrue(
+          saved.pins(id).size() == 28
+              && saved.pins(id).contains(new Survey.Pin(Survey.Site.CAMP, camp)),
+          "Keep an active destination when replacing old map pins");
+      test.assertTrue(
+          saved.pins(id).get(0).point().equals(camp.north(280)), "Keep the newest camp");
+      test.succeed();
+    } finally {
+      level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+    }
+  }
+
+  @GameTest(template = "territory", batch = "expedition")
+  public static void aTravelerCanStopGuidanceAwayFromTheOriginalRegion(GameTestHelper test) {
+    var level = test.getLevel();
+    var player = DragonReputationGameTests.player(level, "MapReader");
+    var survey = Survey.get(level);
+    try {
+      var map = new ItemStack(ModItems.ATLAS.get());
+      player.setItemInHand(InteractionHand.MAIN_HAND, map);
+      survey.guide(player, player.blockPosition().east(1000));
+      player.setShiftKeyDown(true);
+      map.use(level, player, InteractionHand.MAIN_HAND);
+      test.assertTrue(
+          player.containerMenu == player.inventoryMenu, "Sneak-use in air cancels guidance");
+      map.use(level, player, InteractionHand.MAIN_HAND);
+      test.assertTrue(
+          player.containerMenu instanceof JournalMenu,
+          "With no active destination the atlas opens normally");
+      player.closeContainer();
+      test.succeed();
+    } finally {
+      level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+    }
+  }
+
   @GameTest(template = "territory", batch = "expedition", timeoutTicks = 300)
   public static void visitsArePersonalAndCannotBeFarmed(GameTestHelper test) {
     var w = test.getLevel().getServer().getLevel(DragonNests.DRAGON_WILDS);
@@ -69,6 +185,8 @@ public final class ExpeditionGameTests {
           "Delete by snapshot identity, not live list position");
       test.assertFalse(
           menu.clickMenuButton(player, JournalMenu.REMOVE_PIN + 7), "No stale deletion");
+      test.assertFalse(
+          menu.clickMenuButton(player, 7), "A deleted camp cannot become the destination again");
       player.closeContainer();
       test.assertFalse(menu.clickMenuButton(player, 0), "Expired menu");
       test.succeed();
@@ -122,8 +240,42 @@ public final class ExpeditionGameTests {
           player.getTicksFrozen() == 0 && focus.getTag().getInt("Charge") == 1,
           "An attuned focus pays for warmth");
       player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+      player.setOnGround(false);
+      player.setDeltaMovement(.2, .4, -.1);
+      player.fallDistance = 0;
       FrontierWeather.updraft(player);
-      test.assertTrue(player.getDeltaMovement().y > .7, "Vanilla elytra can climb");
+      test.assertTrue(
+          player.getDeltaMovement().y == .4 && !player.hasEffect(MobEffects.LEVITATION),
+          "A jump or a rising gust completes its arc");
+      player.fallDistance = .1f;
+      player.setDeltaMovement(.2, -.1, -.1);
+      FrontierWeather.updraft(player);
+      test.assertTrue(
+          player.getDeltaMovement().y > .7
+              && player.fallDistance == 0
+              && player.getDeltaMovement().x == .2
+              && player.getDeltaMovement().z == -.1,
+          "Vanilla elytra catch the next gust and keep horizontal movement");
+      test.assertTrue(
+          player.getEffect(MobEffects.LEVITATION).getDuration() == 6,
+          "A gust is a short vanilla lift");
+      player.setDeltaMovement(0, -.2, 0);
+      player.fallDistance = .2f;
+      FrontierWeather.updraft(player);
+      test.assertTrue(
+          player.getDeltaMovement().y < 0, "An existing levitation effect has priority");
+      player.removeEffect(MobEffects.LEVITATION);
+      player.setShiftKeyDown(true);
+      FrontierWeather.updraft(player);
+      test.assertTrue(
+          player.getDeltaMovement().y < 0 && !player.hasEffect(MobEffects.LEVITATION),
+          "Crouching releases the updraft");
+      player.setShiftKeyDown(false);
+      player.getItemBySlot(EquipmentSlot.CHEST).setDamageValue(Items.ELYTRA.getMaxDamage() - 1);
+      FrontierWeather.updraft(player);
+      test.assertTrue(
+          player.getDeltaMovement().y < 0 && !player.hasEffect(MobEffects.LEVITATION),
+          "A broken glider cannot catch the wind");
       test.succeed();
     } finally {
       w.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);

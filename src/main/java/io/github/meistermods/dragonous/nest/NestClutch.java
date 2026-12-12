@@ -1,6 +1,7 @@
 package io.github.meistermods.dragonous.nest;
 
 import io.github.meistermods.dragonous.sanctuary.Sanctuary;
+import io.github.meistermods.dragonous.world.PlacementCommit;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class NestClutch extends BlockEntity {
   final List<NestEgg> eggs = new ArrayList<>(3);
+  final PlacementCommit placement = new PlacementCommit();
 
   public NestClutch(BlockPos pos, BlockState state) {
     super(NestEggs.CLUTCH.get(), pos, state);
@@ -35,7 +37,9 @@ public final class NestClutch extends BlockEntity {
         clutch.eggs.set(i, egg);
         advanced = true;
       }
-      if (ready == null && egg.incubationSeconds() == NestEgg.HATCH_SECONDS) ready = egg;
+      if (ready == null
+          && egg.incubationSeconds() == NestEgg.HATCH_SECONDS
+          && !NestRecovery.awaitingFamily((ServerLevel) level, egg)) ready = egg;
     }
     if (advanced) clutch.setChanged();
     if (ready != null) NestEggs.hatch((ServerLevel) level, pos, clutch, ready);
@@ -52,6 +56,7 @@ public final class NestClutch extends BlockEntity {
   @Override
   public void load(CompoundTag tag) {
     super.load(tag);
+    placement.clear();
     eggs.clear();
     for (var raw : tag.getList("Eggs", Tag.TAG_COMPOUND)) {
       var egg = NestEgg.read((CompoundTag) raw);

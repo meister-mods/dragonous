@@ -10,6 +10,7 @@ import io.github.meistermods.dragonous.item.DragonFocus;
 import io.github.meistermods.dragonous.item.DragonHorn;
 import io.github.meistermods.dragonous.item.ModItems;
 import io.github.meistermods.dragonous.nest.DragonLineage;
+import io.github.meistermods.dragonous.world.PlacementCommit;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -45,6 +46,7 @@ import net.minecraft.world.phys.AABB;
 public final class Sanctuary extends BlockEntity {
   public static final int RADIUS = 24, CAPACITY = 96;
   @Nullable private UUID keeper;
+  final PlacementCommit placement = new PlacementCommit();
   private boolean working;
   private int energy, visits, projects;
   private long alarm;
@@ -302,6 +304,7 @@ public final class Sanctuary extends BlockEntity {
   @Override
   public void load(CompoundTag tag) {
     super.load(tag);
+    placement.clear();
     keeper = tag.hasUUID("Keeper") ? tag.getUUID("Keeper") : null;
     working = tag.getBoolean("Work");
     energy = Mth.clamp(tag.getInt("Energy"), 0, CAPACITY);

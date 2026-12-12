@@ -75,8 +75,10 @@ public final class ResidentReputationMenu extends AbstractContainerMenu {
         || !player.getMainHandItem().isEmpty()
         || !player.isShiftKeyDown()
         || player.isSpectator()
+        || !player.isAlive()
         || !resident.isAlive()
-        || !player.canReach(resident, 0)) return;
+        || !player.canReach(resident, 0)
+        || !player.hasLineOfSight(resident)) return;
     if (player instanceof ServerPlayer serverPlayer) {
       serverPlayer.openMenu(
           new SimpleMenuProvider(
@@ -149,8 +151,7 @@ public final class ResidentReputationMenu extends AbstractContainerMenu {
         || resident == null
         || player.containerMenu != this
         || !stillValid(player)
-        || !player.canReach(resident, 0)
-        || !player.hasLineOfSight(resident)) return false;
+        || !player.canReach(resident, 0)) return false;
     boolean changed =
         action >= HamletBoard.PREVIOUS
             ? board.act(serverPlayer, resident, action)
@@ -177,8 +178,11 @@ public final class ResidentReputationMenu extends AbstractContainerMenu {
     return player == viewer
         && (resident == null
             ? player.level().isClientSide
-            : resident.isAlive()
+            : player.isAlive()
+                && !player.isSpectator()
+                && resident.isAlive()
                 && resident.level() == player.level()
-                && player.distanceToSqr(resident) <= 64);
+                && player.distanceToSqr(resident) <= 64
+                && player.hasLineOfSight(resident));
   }
 }

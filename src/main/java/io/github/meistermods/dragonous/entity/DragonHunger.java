@@ -123,6 +123,7 @@ final class DragonHunger {
       return false;
     return !(candidate instanceof DragonAnimal other)
         || (!other.getNest().equals(dragon.getNest())
+            && !DragonLife.related(dragon, other)
             && dragon.getGrowthStage() - other.getGrowthStage() >= 2);
   }
 

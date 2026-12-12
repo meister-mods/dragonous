@@ -33,6 +33,8 @@ public final class FieldJournal extends Item {
       var origin = player.blockPosition();
       if (atlas) {
         var survey = Survey.get(player.serverLevel());
+        if (player.isShiftKeyDown() && survey.stopGuiding(player))
+          return InteractionResultHolder.consume(stack);
         survey.observe(player);
         survey.tick(player);
         JournalMenu.open(

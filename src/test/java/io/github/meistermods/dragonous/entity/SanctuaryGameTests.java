@@ -24,6 +24,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingHealEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -31,6 +36,107 @@ import net.minecraftforge.registries.ForgeRegistries;
 @GameTestHolder(Dragonous.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class SanctuaryGameTests {
+  @GameTest(template = "territory", batch = "treatment")
+  public static void interruptedTreatmentKeepsTheLastSunbloom(GameTestHelper test) {
+    var world = test.getLevel();
+    var owner = DragonReputationGameTests.player(world, "Orderly");
+    var post = place(test, owner);
+    var bed = post.getBlockPos().west(2);
+    world.setBlockAndUpdate(bed, Blocks.BREWING_STAND.defaultBlockState());
+    var herb = ModItems.SUNBLOOM.get().asItem();
+    post.supplies().setItem(6, new ItemStack(herb));
+    var d = test.spawn(ModAnimals.type(DragonSpecies.DRAKE), 10, 1, 4);
+    var monitor =
+        new Object() {
+          boolean blocked = true;
+          int attempts;
+
+          @SubscribeEvent
+          public void onHeal(LivingHealEvent event) {
+            if (event.getEntity() == d) {
+              attempts++;
+              if (blocked) event.setCanceled(true);
+            }
+          }
+        };
+    MinecraftForge.EVENT_BUS.register(monitor);
+    try {
+      d.setNoAi(false);
+      d.setNest(d.blockPosition());
+      setTrust(d, owner, 75);
+      float health = d.getMaxHealth() - 12;
+      d.setHealth(health);
+      var visit = new DragonWork(d);
+      test.assertTrue(
+          visit.invite(post, owner, post.facilities()), "A wounded dragon chooses treatment");
+      for (int i = 0; i < 12; i++) visit.tick();
+      test.assertTrue(
+          monitor.attempts == 1 && d.getHealth() == health, "Forge canceled the actual heal");
+      test.assertTrue(
+          post.visits() == 0 && post.supplies().getItem(6).is(herb),
+          "Denied healing must preserve the original supply slot");
+      monitor.blocked = false;
+      var next = new DragonWork(d);
+      test.assertTrue(
+          next.invite(post, owner, post.facilities()), "Subsequent treatment remains possible");
+      for (int i = 0; i < 12; i++) next.tick();
+      test.assertTrue(
+          post.visits() == 1 && post.supplies().isEmpty() && d.getHealth() == health + 8,
+          "Only successful treatment consumes a flower");
+    } finally {
+      MinecraftForge.EVENT_BUS.unregister(monitor);
+      d.discard();
+      leave(owner);
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "territory", batch = "treatment")
+  public static void runwayRequiresFallProtection(GameTestHelper test) {
+    var world = test.getLevel();
+    var pad = test.absolutePos(new BlockPos(14, 1, 4)).atY(world.getMaxBuildHeight() - 6);
+    var original = world.getBlockState(pad);
+    world.setBlockAndUpdate(pad, Blocks.SMOOTH_STONE.defaultBlockState());
+    test.runAfterDelay(
+        6,
+        () -> {
+          var pilot = DragonReputationGameTests.player(world, "Pilot");
+          var monitor =
+              new Object() {
+                boolean blocked = true;
+
+                @SubscribeEvent
+                public void onEffect(MobEffectEvent.Applicable event) {
+                  if (blocked
+                      && event.getEntity() == pilot
+                      && event.getEffectInstance().getEffect() == MobEffects.SLOW_FALLING)
+                    event.setResult(Event.Result.DENY);
+                }
+              };
+          MinecraftForge.EVENT_BUS.register(monitor);
+          try {
+            pilot.setPos(pad.getX() + .5, pad.getY() + 1, pad.getZ() + .5);
+            pilot.setOnGround(true);
+            var previous = pilot.getDeltaMovement();
+            test.assertTrue(SanctuaryLabor.readyForLaunch(pilot, pad), "A clear runway");
+            test.assertTrue(
+                !SanctuaryLabor.launch(pilot, pad) && previous.equals(pilot.getDeltaMovement()),
+                "Do not launch a player who cannot receive Slow Falling");
+            monitor.blocked = false;
+            test.assertTrue(
+                SanctuaryLabor.launch(pilot, pad)
+                    && pilot.hasEffect(MobEffects.SLOW_FALLING)
+                    && pilot.getDeltaMovement().y > 1,
+                "Launch with protection after the restriction ends");
+          } finally {
+            MinecraftForge.EVENT_BUS.unregister(monitor);
+            world.setBlockAndUpdate(pad, original);
+            leave(pilot);
+          }
+          test.succeed();
+        });
+  }
+
   private static final BlockPos POST = new BlockPos(14, 1, 4);
 
   private static Sanctuary place(GameTestHelper test, ServerPlayer player) {

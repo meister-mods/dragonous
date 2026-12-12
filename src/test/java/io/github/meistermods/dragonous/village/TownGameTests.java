@@ -238,7 +238,12 @@ public final class TownGameTests {
           "Shared state survives reload");
       routes.tick(w, b, today + 2L * HamletLedger.DAY);
       test.assertTrue(TradeRoutes.enemies(w, start, end), "Prolonged embargo starts war");
-      test.assertTrue(TownWorks.patrol(w, b, a), "A threatened border with a hunter is patrolled");
+      long due = road.nextPatrol;
+      routes.tick(w, a, due);
+      routes.tick(w, b, due + 1);
+      test.assertTrue(
+          road.nextPatrol >= due + HamletLedger.DAY,
+          "An empty border cannot prevent a patrol at the other end of the road");
       var visitors =
           w.getEntitiesOfClass(
               HamletResident.class, new AABB(end).inflate(32), x -> end.equals(x.patrolTarget()));

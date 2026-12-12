@@ -135,7 +135,6 @@ public final class JournalMenu extends AbstractContainerMenu {
     var target = data.entries.get(slot);
     var survey = Survey.get(reader.serverLevel());
     if (remove) return survey.forget(reader, target);
-    survey.guide(reader, target.pos);
-    return true;
+    return survey.select(reader, target);
   }
 }

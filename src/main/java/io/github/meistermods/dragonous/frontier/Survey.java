@@ -39,7 +39,11 @@ public final class Survey extends SavedData {
     CAMP
   }
 
-  public record Pin(Site type, BlockPos point) {}
+  public record Pin(Site type, BlockPos point) {
+    boolean matches(JournalMenu.Entry entry) {
+      return point.equals(entry.pos()) && 2 + type.ordinal() == entry.value();
+    }
+  }
 
   private static final class Log {
     final EnumSet<Frontier> visited = EnumSet.noneOf(Frontier.class);
@@ -88,10 +92,18 @@ public final class Survey extends SavedData {
   }
 
   public boolean pin(UUID owner, Site site, BlockPos pos) {
-    var pins = log(owner).pins;
+    var log = log(owner);
+    var pins = log.pins;
     if (pins.stream().anyMatch(p -> p.type == site && p.point.closerThan(pos, 6))) return false;
     pins.add(0, new Pin(site, pos.immutable()));
-    if (pins.size() > PIN_LIMIT) pins.remove(pins.size() - 1);
+    if (pins.size() > PIN_LIMIT) {
+      for (int i = pins.size() - 1; i >= 0; i--) {
+        if (!pins.get(i).point.equals(log.waypoint)) {
+          pins.remove(i);
+          break;
+        }
+      }
+    }
     setDirty();
     return true;
   }
@@ -118,8 +130,12 @@ public final class Survey extends SavedData {
     if (player.serverLevel().dimension().equals(DragonNests.DRAGON_WILDS)
         && player.serverLevel().getChunkSource().getGenerator().getBiomeSource()
             instanceof FrontierSource) {
-      for (var region : REGIONS) {
-        var site = region.nearest(player.serverLevel().getSeed(), player.blockPosition());
+      var level = player.serverLevel();
+      for (var site :
+          Frontier.landmarks(
+                  level.getSeed(), player.blockPosition(), level.getWorldBorder()::isWithinBounds)
+              .values()) {
+        var region = site.region();
         result.add(
             new JournalMenu.Entry(
                 site.center(),
@@ -141,23 +157,42 @@ public final class Survey extends SavedData {
 
   boolean forget(ServerPlayer player, JournalMenu.Entry target) {
     var log = log(player.getUUID());
-    if (target.value() < 2
-        || !log.pins.removeIf(
-            p -> p.point.equals(target.pos()) && 2 + p.type.ordinal() == target.value()))
-      return false;
+    if (target.value() < 2 || !log.pins.removeIf(p -> p.matches(target))) return false;
     if (target.pos().equals(log.waypoint)) log.waypoint = null;
     setDirty();
     player.displayClientMessage(Component.translatable("atlas.dragonous.removed"), true);
     return true;
   }
 
+  boolean select(ServerPlayer player, JournalMenu.Entry target) {
+    if (target.value() >= 2
+        && log(player.getUUID()).pins.stream().noneMatch(p -> p.matches(target))) return false;
+    if (!player.serverLevel().getWorldBorder().isWithinBounds(target.pos())) {
+      player.displayClientMessage(Component.translatable("atlas.dragonous.outside"), true);
+      return false;
+    }
+    guide(player, target.pos());
+    return true;
+  }
+
+  boolean stopGuiding(ServerPlayer player) {
+    var log = log(player.getUUID());
+    if (log.waypoint == null) return false;
+    log.waypoint = null;
+    setDirty();
+    player.displayClientMessage(Component.translatable("atlas.dragonous.cleared"), true);
+    return true;
+  }
+
   void guide(ServerPlayer player, BlockPos target) {
     var log = log(player.getUUID());
-    log.waypoint = target.equals(log.waypoint) ? null : target.immutable();
+    if (target.equals(log.waypoint)) {
+      stopGuiding(player);
+      return;
+    }
+    log.waypoint = target.immutable();
     setDirty();
-    player.displayClientMessage(
-        Component.translatable("atlas.dragonous." + (log.waypoint == null ? "cleared" : "guiding")),
-        true);
+    player.displayClientMessage(Component.translatable("atlas.dragonous.guiding"), true);
   }
 
   public void tick(ServerPlayer player) {
@@ -184,21 +219,32 @@ public final class Survey extends SavedData {
     }
     var dest = log.waypoint;
     if (dest == null) return;
+    if (!level.getWorldBorder().isWithinBounds(dest)) {
+      log.waypoint = null;
+      setDirty();
+      player.displayClientMessage(Component.translatable("atlas.dragonous.outside"), true);
+      return;
+    }
     if (dest.closerThan(pos, 6)) {
       log.waypoint = null;
       setDirty();
       player.displayClientMessage(Component.translatable("atlas.dragonous.arrived"), true);
       return;
     }
-    int dx = dest.getX() - pos.getX(), dz = dest.getZ() - pos.getZ();
+    player.displayClientMessage(directions(pos, dest), true);
+  }
+
+  static Component directions(BlockPos pos, BlockPos dest) {
+    int dx = dest.getX() - pos.getX(), dz = dest.getZ() - pos.getZ(), dy = dest.getY() - pos.getY();
+    if (dx == 0 && dz == 0)
+      return Component.translatable(
+          dy > 0 ? "atlas.dragonous.above" : "atlas.dragonous.below", Math.abs(dy));
     int bearing = Math.floorMod((int) Math.round(Math.atan2(dx, -dz) * 4 / Math.PI), 8);
-    player.displayClientMessage(
-        Component.translatable(
-            "atlas.dragonous.trail",
-            Component.translatable("atlas.dragonous.direction." + bearing),
-            Math.round(Math.hypot(dx, dz)),
-            dest.getY() - pos.getY()),
-        true);
+    return Component.translatable(
+        "atlas.dragonous.trail",
+        Component.translatable("atlas.dragonous.direction." + bearing),
+        Math.round(Math.hypot(dx, dz)),
+        dy);
   }
 
   @Override

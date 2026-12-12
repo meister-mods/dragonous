@@ -73,7 +73,15 @@ public final class SanctuaryMarker extends BaseEntityBlock {
       Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
     super.setPlacedBy(level, pos, state, placer, stack);
     if (placer instanceof ServerPlayer owner && level.getBlockEntity(pos) instanceof Sanctuary post)
-      post.claim(owner);
+      post.placement.submit(level, () -> post.claim(owner));
+  }
+
+  @Override
+  public void onPlace(
+      BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
+    super.onPlace(state, level, pos, previous, moving);
+    if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof Sanctuary post)
+      post.placement.onPlace(level);
   }
 
   @Override
@@ -106,6 +114,7 @@ public final class SanctuaryMarker extends BaseEntityBlock {
       BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
     if (!state.is(next.getBlock())
         && level instanceof ServerLevel server
+        && !server.restoringBlockSnapshots
         && level.getBlockEntity(pos) instanceof Sanctuary post)
       Containers.dropContents(server, pos, post.supplies());
     super.onRemove(state, level, pos, next, moving);

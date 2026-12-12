@@ -162,6 +162,20 @@ public final class DragonAffinityBehaviorTests {
 
   // Survival players also attract ordinary zombies when a reused test world reaches night.
   static void isolateArena(GameTestHelper test) {
+    // In a reused non-flat GameTest world, water from exposed aquifers can push a
+    // grounded combatant off the track or float it out of breath range mid-test.
+    for (int x = 0; x < 58; x++) {
+      for (int z = 0; z < 9; z++) {
+        test.setBlock(x, 5, z, Blocks.BARRIER);
+        boolean edge = x == 0 || x == 57 || z == 0 || z == 8;
+        for (int y = 2; y <= 4; y++) {
+          var pos = new BlockPos(x, y, z);
+          if (edge) test.setBlock(pos, Blocks.BARRIER);
+          else if (!test.getBlockState(pos).getFluidState().isEmpty())
+            test.setBlock(pos, Blocks.AIR);
+        }
+      }
+    }
     var area =
         new AABB(test.absolutePos(BlockPos.ZERO), test.absolutePos(new BlockPos(58, 5, 9)))
             .inflate(5);

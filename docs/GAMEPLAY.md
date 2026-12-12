@@ -10,7 +10,7 @@ Start [Exploration and settlements](FRONTIER.md) with a compass and four sheets 
 
 Craft a **Wilds Charm** with a compass, an ender pearl and an amethyst shard in any arrangement. Use it in the Overworld to enter the Dragon Wilds, then use the same charm in the Wilds to return to your departure point.
 
-The charm checks for safe footing within 16 blocks of the destination. If it finds none, as in open ocean, it places **nine dirt blocks in a 3×3 platform** above the surface and lands you in the center. The platform stays in the world for other players to use.
+The charm searches within 16 blocks for a safe landing. When traveling with a companion it checks for room for both of you. If no site works, it builds a **3×3 platform of nine dirt blocks** above the terrain or water. A large dragon and its companion can land on opposite edges. The platform remains available to other travelers.
 
 If you have Just Enough Items (JEI) installed, search for `@dragonous` in your inventory. Hover over the charm and press **R** (default) to see its recipe. The **Information** tab explains how to use the charm, spawn eggs, nest eggs and Dragon Field Guide. Look up a dropped material there to see which dragons provide it.
 
@@ -93,7 +93,7 @@ Less courageous dragons also buck sooner when badly wounded. A timid dragon can 
 
 Dragons have **0–20 food points** and normally spend one per minute while loaded. At 20 food, natural regeneration restores one health point every four seconds when enabled and consumes food faster. Empty food alone causes no starvation damage.
 
-At **6 food or less**, a dragon can roam 48 blocks from its nest, spot prey within 24 blocks and pursue it within 64 blocks of home. It can hunt other creatures and survival players with affinity below +50. A dragon is eligible prey only if it belongs to **another nest and is at least two growth stages younger**. Killing its prey restores the hunter to 20 food. If a nearby family sounds the alarm during a hunt, give steak to the named intruder to save its prey.
+At **6 food or less**, a dragon can roam 48 blocks from its nest, spot prey within 24 blocks and pursue it within 64 blocks of home. It can hunt other creatures and survival players with affinity below +50. A dragon is eligible prey only if it belongs to **another nest and is at least two growth stages younger**. Dragons avoid hunting their parents, offspring and siblings even after moving nests. Killing its prey restores the hunter to 20 food. If a nearby family sounds the alarm during a hunt, give steak to the named intruder to save its prey.
 
 Dragons and Wyverns walk on land, take off in open spaces to patrol or pursue elevated targets, then land and resume walking. Sky Dragons fly and Drakes travel on the ground.
 
@@ -124,7 +124,7 @@ Collecting a recipe's key material unlocks it in the crafting book. In JEI, hove
 
 Wild nests start with **one to three eggs**. Their shape and size depend on the species, and their shells take their colors from the family. A mature male and female of the same species sharing an empty nest can lay another clutch after about two loaded Minecraft days. New clutches bring the total to at most eight, counting same-nest dragons of that species within 24 blocks of the center and the eggs being laid.
 
-A placed egg hatches naturally after **one Minecraft day (about 20 minutes)** of simulation at its location. Each egg has its own timer. Picking it up pauses incubation, and placing it again resumes it. A mature egg waits for clear, dry space above it before hatching. The **stage-one hatchling** makes that spot its nest. Stand and use a clutch with an empty hand to pick up one egg, or **crouch and use it with both hands empty** to hatch one immediately.
+A placed egg hatches naturally after **one Minecraft day (about 20 minutes)** of simulation at its location. Each egg has its own timer. An egg awaiting family recovery at its home nest does not delay its siblings. Picking it up pauses incubation, and placing it again resumes it. A mature egg waits for clear, dry space above it before hatching. The **stage-one hatchling** makes that spot its nest. Stand and use a clutch with an empty hand to pick up one egg, or **crouch and use it with both hands empty** to hatch one immediately.
 
 An egg entrusted to a [sanctuary](FRONTIER.md) builder takes half as long to hatch on that sanctuary’s hatchery.
 
@@ -148,7 +148,7 @@ At a crafting table, combine a book, a Dragon Heart, a Drake Bone Plate, a Wyver
 
 You can also earn a Dragon Field Guide by completing a [wildlife study](FRONTIER.md) of all four species.
 
-Use the guide on a dragon to inspect its sex, growth stage, current and maximum health, hunger, combat attributes and resistances. Ordinary Dragons also show their breath element. Health and hunger update while you read. The guide also tracks combat genes, parents, grandparents, offspring, nest coordinates and egg recovery requests. Use a marked guide in the air to track a dragon.
+Use the guide on a dragon to inspect its sex, growth stage, current and maximum health, hunger, combat attributes and resistances. Hover over a shortened name to read it in full. Ordinary Dragons also show their breath element. Health and hunger update while you read. The guide also tracks combat genes, parents, grandparents, offspring, nest coordinates and egg recovery requests. Use a marked guide in the air to track a dragon.
 
 ## Hamlets and their residents
 
@@ -164,7 +164,7 @@ Hostile dragons hunt residents on sight. Local policy, accompanying a player and
 
 ### Occupations and requests
 
-Use an adult resident to trade. **Sneak and interact with an empty main hand, then select Requests** to preview the objective, reward and reputation cost. Each new hamlet has two farmers, two weavers, two hunters, one shepherd and one baker.
+Right-click an adult resident to trade. Residents restock at their workstations during work hours. Keep the resident in sight while reading the notebook. **Sneak and interact with an empty main hand, then select Requests** to preview the objective, reward and reputation cost. A naturally generated hamlet starts with two farmers, two weavers, two hunters, one shepherd and one baker.
 
 Open the same notebook for [notices, markets and breeding requests](WILDS.md). Attacks and sightings create notices. Players may take different sides in the same dispute.
 
@@ -172,16 +172,16 @@ Look for the baker's white coif and crossed apron ties, the weaver's striped sas
 
 ![Baker, weaver and shepherd from left to right. Front views above, back views below.](images/hamlet-workwear.png)
 
-| Occupation | Request | Reward | Dragon affinity |
-| --- | --- | --- | ---: |
-| Farmer | Deliver 2 Dragon Bones | Dragonbone Hoe | −3 |
-| Weaver | Deliver 3 Dragon Hides in any mix of colors | Dragon Hide Jerkin | −4 |
-| Shepherd | Deliver 1 Drake Bone Plate | Drake Plate Shield | −4 |
-| Hunter | Personally slay 1 Wyvern after accepting | Wyvern Fang Knife | −6 |
-| Baker | Deliver 12 Wheat | 8 Bread | 0 |
-| Mason | Deliver 16 Stone Bricks | 2 Emeralds | 0 |
-| Cartographer | Deliver 2 Dragon Horns | Wilds Atlas | −3 |
-| Apothecary | Deliver 4 Sunblooms | 3 Golden Carrots | 0 |
+| Occupation | Workstation | Request | Reward | Dragon affinity |
+| --- | --- | --- | --- | ---: |
+| Farmer | Composter | Deliver 2 Dragon Bones | Dragonbone Hoe | −3 |
+| Weaver | Loom | Deliver 3 Dragon Hides in any mix of colors | Dragon Hide Jerkin | −4 |
+| Shepherd | Cauldron | Deliver 1 Drake Bone Plate | Drake Plate Shield | −4 |
+| Hunter | Fletching Table | Personally slay 1 Wyvern after accepting | Wyvern Fang Knife | −6 |
+| Baker | Smoker | Deliver 12 Wheat | 8 Bread | 0 |
+| Mason | Stonecutter | Deliver 16 Stone Bricks | 2 Emeralds | 0 |
+| Cartographer | Cartography Table | Deliver 2 Dragon Horns | Wilds Atlas | −3 |
+| Apothecary | Brewing Stand | Deliver 4 Sunblooms | 3 Golden Carrots | 0 |
 
 The last three specialists arrive when you complete [town projects](FRONTIER.md).
 
@@ -199,7 +199,7 @@ Hamlet residents and vanilla villagers cannot understand each other's gossip. Ei
 
 ## Spawn eggs
 
-The **Dragonous** creative tab has four dragon spawn eggs and separate eggs for ordinary hamlet residents and bow-carrying hunters. A dragon spawned from an egg treats its spawn point as its nest.
+The **Dragonous** creative tab has four dragon spawn eggs and separate eggs for ordinary hamlet residents and bow-carrying hunters. A dragon spawned from an egg treats its spawn point as its nest. Newly spawned residents and hunters can join a hamlet within 40 blocks and share its policy and notices.
 
 | Species | Spawn egg | Summon command |
 | --- | --- | --- |

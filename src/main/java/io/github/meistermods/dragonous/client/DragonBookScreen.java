@@ -38,6 +38,8 @@ public final class DragonBookScreen extends AbstractContainerScreen<DragonBookMe
   }
 
   private Page page = Page.COMBAT;
+  private String displayName;
+  private boolean shortened;
   private Button pin;
   private Button recover;
   private Button previousChild;
@@ -57,6 +59,9 @@ public final class DragonBookScreen extends AbstractContainerScreen<DragonBookMe
   @Override
   protected void init() {
     super.init();
+    displayName = title.getString();
+    shortened = font.width(displayName) > 120;
+    if (shortened) displayName = font.plainSubstrByWidth(displayName, 120 - font.width("…")) + "…";
     button(Component.literal("<"), 242, 8, 18, () -> turn(-1));
     button(Component.literal(">"), 263, 8, 18, () -> turn(1));
     pin = button(text("pin"), 13, 176, 119, () -> send(DragonBookMenu.PIN));
@@ -90,6 +95,8 @@ public final class DragonBookScreen extends AbstractContainerScreen<DragonBookMe
     previousChild.visible = nextChild.visible = page == Page.LINEAGE && menu.childCount() > 1;
     renderBackground(graphics);
     super.render(graphics, mouseX, mouseY, partialTick);
+    if (shortened && isHovering(13, 38, 120, 10, mouseX, mouseY))
+      graphics.renderTooltip(font, font.split(title, width / 2 - 16), mouseX, mouseY);
   }
 
   @Override
@@ -107,7 +114,7 @@ public final class DragonBookScreen extends AbstractContainerScreen<DragonBookMe
   protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
     g.drawString(font, ModItems.DRAGON_BOOK.get().getDescription(), 32, 14, GREEN, false);
     g.hLine(13, 132, 30, RULE);
-    g.drawString(font, font.plainSubstrByWidth(title.getString(), 120), 13, 38, INK, false);
+    g.drawString(font, displayName, 13, 38, INK, false);
     var species = Component.translatable("entity.dragonous." + menu.species().id);
     g.drawString(font, menu.fieldId(), 13, 50, GREEN, false);
     if (!title.getString().equals(species.getString()))

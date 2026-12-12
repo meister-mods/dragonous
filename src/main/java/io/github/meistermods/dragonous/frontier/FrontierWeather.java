@@ -29,6 +29,8 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = Dragonous.MOD_ID)
 public final class FrontierWeather {
+  private static final int UPDRAFT_CEILING = 160;
+
   private FrontierWeather() {}
 
   private static boolean exposed(ServerPlayer player) {
@@ -47,10 +49,8 @@ public final class FrontierWeather {
         || player.isCreative()
         || !player.level().dimension().equals(DragonNests.DRAGON_WILDS)) return;
     boolean lift =
-        player.tickCount % 6 == 0
-            && !player.onGround()
-            && !player.isPassenger()
-            && !player.isShiftKeyDown()
+        player.tickCount % 2 == 0
+            && player.fallDistance > 0
             && player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ElytraItem;
     if (!lift && player.tickCount % 20 != 0) return;
     var region = Frontier.of(player.serverLevel().getBiome(player.blockPosition()));
@@ -64,13 +64,25 @@ public final class FrontierWeather {
 
   static void updraft(ServerPlayer player) {
     var glider = player.getItemBySlot(EquipmentSlot.CHEST);
-    if (player.getY() >= 160
+    if (player.getY() >= UPDRAFT_CEILING
+        || player.fallDistance <= 0
+        || player.onGround()
+        || player.isPassenger()
+        || player.isShiftKeyDown()
         || player.isInWaterOrBubble()
         || player.isFallFlying()
+        || player.hasEffect(MobEffects.LEVITATION)
+        || !(glider.getItem() instanceof ElytraItem)
         || !ElytraItem.isFlyEnabled(glider)
         || !exposed(player)) return;
+    // A short vanilla lift followed by a free arc leaves time to open the glider
+    // between gusts. Long runs of raw upward velocity disconnect survival players.
+    double lift = Math.min(1, Math.max(.24, (UPDRAFT_CEILING - player.getY()) * .12));
+    if (!player.addEffect(
+        new MobEffectInstance(MobEffects.LEVITATION, 6, (int) (lift * 10), true, false, false)))
+      return;
     var v = player.getDeltaMovement();
-    player.setDeltaMovement(v.x, Math.max(v.y, .79), v.z);
+    player.setDeltaMovement(v.x, Math.max(v.y, lift), v.z);
     player.hurtMarked = true;
     player.fallDistance = 0;
     player

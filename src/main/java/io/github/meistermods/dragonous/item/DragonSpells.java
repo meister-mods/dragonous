@@ -22,6 +22,7 @@ import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -81,16 +82,17 @@ final class DragonSpells {
       off.shrink(1);
       ModRewards.give(caster, PotionUtils.setPotion(new ItemStack(Items.POTION), Potions.POISON));
     } else if (hit != null && hit.getEntity() instanceof LivingEntity target) {
-      if (!allowed(caster, target)) return false;
+      if (!allowed(caster, target) || !strike(caster, target, school, awakened)) return false;
       end = hit.getLocation();
-      strike(caster, target, school, awakened);
     } else if (school == DragonBreath.ICE && block.getType() == HitResult.Type.BLOCK) {
       if (!freeze(caster, block.getBlockPos(), awakened ? 2 : 1)) return false;
       end = block.getLocation();
     } else if (school == DragonBreath.FIRE) {
-      caster.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, awakened ? 600 : 300));
+      if (!ward(caster, new MobEffectInstance(MobEffects.FIRE_RESISTANCE, awakened ? 600 : 300)))
+        return false;
     } else if (school == DragonBreath.CURSE) {
-      caster.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, awakened ? 240 : 120));
+      if (!ward(caster, new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, awakened ? 240 : 120)))
+        return false;
     } else return false;
     int steps = Math.max(2, (int) Math.ceil(from.distanceTo(end) * 1.4));
     for (int i = 1; i <= steps; i++) {
@@ -117,7 +119,14 @@ final class DragonSpells {
     return !(target instanceof DragonAnimal dragon && dragon.trust(caster.getUUID()) >= 50);
   }
 
-  private static void strike(
+  private static boolean ward(ServerPlayer caster, MobEffectInstance effect) {
+    var current = caster.getEffect(effect.getEffect());
+    // A weaker effect can become a hidden fallback even when addEffect returns false.
+    return (current == null || current.getAmplifier() <= effect.getAmplifier())
+        && caster.addEffect(effect);
+  }
+
+  private static boolean strike(
       ServerPlayer caster, LivingEntity target, DragonBreath school, boolean awakened) {
     var source = caster.damageSources().indirectMagic(caster, caster);
     float damage =
@@ -128,11 +137,11 @@ final class DragonSpells {
           case CURSE -> 4;
         };
     float before = target.getHealth();
-    if (!target.hurt(source, damage + (awakened ? 2 : 0))) return;
+    if (!target.hurt(source, damage + (awakened ? 2 : 0))) return false;
     if (target.isAlive()) school.afflict(caster, target);
     if (school == DragonBreath.CURSE)
       caster.heal(Math.min(awakened ? 3 : 2, Math.max(0, before - target.getHealth()) * .5F));
-    if (school != DragonBreath.POISON) return;
+    if (school != DragonBreath.POISON) return true;
     var level = caster.serverLevel();
     level.sendParticles(
         school.particle(), target.getX(), target.getY() + .5, target.getZ(), 48, 1.0, .4, 1.0, .01);
@@ -147,6 +156,7 @@ final class DragonSpells {
         near.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80), caster);
       }
     }
+    return true;
   }
 
   private static boolean smelt(ServerPlayer caster, ItemStack ingredient) {
@@ -177,13 +187,25 @@ final class DragonSpells {
           || !level.getBlockState(pos).is(Blocks.WATER)
           || !level.getFluidState(pos).isSource()
           || !level.isEmptyBlock(pos.above())
-          || !level.isUnobstructed(ice, pos, CollisionContext.empty())
-          || ForgeEventFactory.onBlockPlace(
-              caster, BlockSnapshot.create(level.dimension(), level, pos), Direction.UP)) continue;
-      if (level.setBlockAndUpdate(pos, ice)) {
-        level.scheduleTick(pos, Blocks.FROSTED_ICE, 60 + level.random.nextInt(61));
-        changed = true;
+          || !level.isUnobstructed(ice, pos, CollisionContext.empty())) continue;
+      // The player placement event reads the proposed state from the world. Keep neighbors
+      // and clients on the old state until the server accepts this particular ice block.
+      var before = BlockSnapshot.create(level.dimension(), level, pos);
+      if (!level.setBlock(pos, ice, Block.UPDATE_KNOWN_SHAPE)) continue;
+      if (ForgeEventFactory.onBlockPlace(caster, before, Direction.UP)) {
+        before.restore(true, false);
+        continue;
       }
+      if (!level.getBlockState(pos).is(Blocks.FROSTED_ICE)) continue;
+      level.markAndNotifyBlock(
+          pos,
+          level.getChunkAt(pos),
+          before.getReplacedBlock(),
+          ice,
+          Block.UPDATE_ALL,
+          Block.UPDATE_LIMIT);
+      level.scheduleTick(pos, Blocks.FROSTED_ICE, 60 + level.random.nextInt(61));
+      changed = true;
     }
     return changed;
   }

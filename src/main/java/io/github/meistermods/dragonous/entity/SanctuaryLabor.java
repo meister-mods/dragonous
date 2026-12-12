@@ -166,8 +166,8 @@ final class SanctuaryLabor {
   }
 
   static boolean launch(ServerPlayer owner, BlockPos pad) {
-    if (!readyForLaunch(owner, pad)) return false;
-    owner.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 500));
+    if (!readyForLaunch(owner, pad)
+        || !owner.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 500))) return false;
     owner.setDeltaMovement(owner.getDeltaMovement().add(0, 1.2, 0));
     owner.hurtMarked = true;
     return true;

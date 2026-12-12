@@ -46,6 +46,73 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Dragonous.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class NestEggGameTests {
+  @GameTest(template = "territory", batch = "nest_eggs")
+  public static void aReturnedEggWaitsForFamilyWithoutDelayingItsSiblings(GameTestHelper test) {
+    var level = test.getLevel();
+    var pos = test.absolutePos(new BlockPos(8, 2, 4));
+    // Check the block tick before the newly hatched family member can confirm the delivery.
+    test.startSequence()
+        .thenWaitUntil(
+            () ->
+                test.assertTrue(
+                    Math.floorMod(level.getGameTime() + pos.asLong(), 20) == 0,
+                    "Waiting for the incubation tick"))
+        .thenExecute(
+            () -> {
+              var home = GlobalPos.of(level.dimension(), pos);
+              var first =
+                  NestEgg.create(
+                      home, DragonSpecies.DRAKE, DragonAppearance.DEFAULT, level.random, true);
+              var returned =
+                  new NestEgg(
+                      first.id(),
+                      home,
+                      first.species(),
+                      first.shell(),
+                      first.bands(),
+                      true,
+                      null,
+                      NestEgg.HATCH_SECONDS,
+                      null);
+              var sibling =
+                  new NestEgg(
+                      UUID.randomUUID(),
+                      home,
+                      first.species(),
+                      first.shell(),
+                      first.bands(),
+                      true,
+                      null,
+                      NestEgg.HATCH_SECONDS - 1,
+                      null);
+              var history = NestHistory.get(level.getServer());
+              history.take(returned, UUID.randomUUID());
+              history.displaced(returned, home);
+              var delivery = history.cases(home).get(returned.id());
+              delivery.courier = UUID.randomUUID();
+              delivery.delivered = true;
+              delivery.due = level.getGameTime() + 24000;
+              test.assertTrue(
+                  NestEggs.place(level, pos, returned) && NestEggs.place(level, pos, sibling),
+                  "Two eggs at the home nest");
+              var clutch = (NestClutch) level.getBlockEntity(pos);
+              NestClutch.tick(level, pos, clutch.getBlockState(), clutch);
+              var children =
+                  level.getEntitiesOfClass(
+                      DragonAnimal.class, new AABB(pos).inflate(5), d -> d.getNest().equals(pos));
+              test.assertTrue(
+                  children.size() == 1
+                      && clutch.eggs.size() == 1
+                      && clutch.eggs.get(0).id().equals(returned.id()),
+                  "Only the courier's egg waits for family");
+              test.assertTrue(
+                  NestRecovery.awaitingFamily(level, returned),
+                  "Its sibling hatching does not confirm the delivery");
+              children.forEach(Entity::discard);
+            })
+        .thenSucceed();
+  }
+
   @GameTest(template = "empty", batch = "nest_eggs")
   public static void deathAndRecoveryBelongToEachThiefAndEachEgg(GameTestHelper test) {
     var level = test.getLevel();

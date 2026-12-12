@@ -129,6 +129,15 @@ public final class RegionalEcology extends SavedData {
     return region;
   }
 
+  /** Reserve one share of plentiful forage without advancing any unloaded animals. */
+  public boolean feedYoung(ServerLevel w, BlockPos home) {
+    var local = region(w, home);
+    if (local.forage < 60 || local.crowded()) return false;
+    local.forage--;
+    setDirty();
+    return true;
+  }
+
   public Region observe(ServerLevel w, DragonAnimal d) {
     var p = d.getNest();
     var target = region(w, p);

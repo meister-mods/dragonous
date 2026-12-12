@@ -6,17 +6,17 @@ Start with a **Wilds Atlas** and a stone pickaxe. In the Dragon Wilds, open the 
 
 ## The atlas and chronicle
 
-| Craft | Arrangement on the crafting table |
-| --- | --- |
-| Wilds Atlas | Compass in the center with paper above, below, left and right |
-| Wilds Chronicle | Book in the center, feather above, ink sac below and a gold nugget on either side |
-| Sanctuary Marker | Top row of copper ingot, Mana Crystal, copper ingot. Middle row of planks, hay bale, planks. Bottom row of three stone bricks. |
-| Dragon Panniers | Top row of leather, gold ingot, leather. Middle row of leather, chest, leather. Bottom row of string, empty, string. |
+| Craft | Unlock in the recipe book | Arrangement on the crafting table |
+| --- | --- | --- |
+| Wilds Atlas | Compass | Compass in the center with paper above, below, left and right |
+| Wilds Chronicle | Book | Book in the center, feather above, ink sac below and a gold nugget on either side |
+| Sanctuary Marker | Mana Crystal | Top row of copper ingot, Mana Crystal, copper ingot. Middle row of planks, hay bale, planks. Bottom row of three stone bricks. |
+| Dragon Panniers | Leather | Top row of leather, gold ingot, leather. Middle row of leather, chest, leather. Bottom row of string, empty, string. |
 
-Open the **atlas** and left-click a destination. Hold it to see the compass direction, distance and elevation difference. Select it again or arrive to stop guidance. Hold the atlas within 7 blocks of a four-pillar waystone to earn one Mana Crystal per region. A `+` marks each surveyed region.
+Open the **atlas** and left-click a destination. Hold it to see the compass direction, distance and elevation difference. For each region, the atlas shows the closest landmark inside the world border. Guidance ends when you arrive, select the same location again or **sneak-use the atlas in the air**. Hold the atlas within 7 blocks of a four-pillar waystone to earn one Mana Crystal per region. A `+` marks each surveyed region.
 
 - Open the atlas near a dragon at its nest or a resident in their hamlet to record the location. Use the atlas directly on an Elder Runestone or Sanctuary Marker to mark it.
-- Sneak-use the atlas on a block to mark a camp. Right-click a saved entry to remove it. Each player keeps their last 28 pins per dimension.
+- Sneak-use the atlas on a block to mark a camp. Right-click a saved entry to remove it. Each player can save 28 pins per dimension. The oldest pin outside your active destination is replaced first.
 - The **chronicle** displays the latest 96 records of births, migrations, conflicts, festivals and other events in the current dimension. It groups matching events by day and 512×512-block sector. Public records show only the sector. A day lasts 24,000 server ticks.
 
 ## Seven regions
@@ -24,7 +24,7 @@ Open the **atlas** and left-click a destination. Hold it to see the compass dire
 | Region | Landmarks and resources | Travel tips |
 | --- | --- | --- |
 | Bone Wastes | Dragon Fossil Beds under giant ribs | Mine Dragon Bones with a stone pickaxe or better. Look for Drake nests. |
-| Sky Isles | Waterfalls and Mana Geodes on the undersides of islands | Ride a dragon or jump under open sky wearing elytra or a Sky Dragon Glider. Sneak or start gliding to leave the updraft. |
+| Sky Isles | Waterfalls and Mana Geodes on the undersides of islands | Ride a dragon or jump under open sky with usable elytra or a Sky Dragon Glider. Short gusts carry you to about Y 160. Sneak to descend, then press jump as you fall to glide. |
 | Crystal Rift | Crystal spires, a river and a tunnel | Mine geodes for Mana Crystals with an iron pickaxe or better. Riding a Drake below Y 72 gives night vision. |
 | Primeval Forest | Sunblooms and Wyvern nests among old trees | Stock an infirmary or make suspicious stew with regeneration. |
 | Ember Basin | Basalt caldera and a volcanic forge | Fire resistance or ice magic prevents heat exhaustion. Use raw iron, gold or copper on the central chiseled stone brick to smelt one piece at a time without fuel. |
@@ -75,6 +75,8 @@ Fit panniers to any calm stage 4+ dragon at 70 trust for nine cargo slots. The p
 
 In the Wilds, **sneak-use the chronicle in the air** to see forage, carrying capacity and population by species. Counts reflect observed dragons grouped by nest. Habitat and food supply affect growth and natural breeding. After at least one adult day, wild offspring may leave home. Crowding, hunger and territorial competition can prompt a move to a nearby nest.
 
+A wild stage 1–4 dragon with 0–1 food can forage within 24 blocks of its nest while out of combat. In a native habitat with at least 60 forage and room to spare, it spends 1 regional forage for 4 food. It still hunts and grows at half speed on these small meals. Dragons cared for by players rely on their normal food sources.
+
 Wild lifespans range from 180 to 240 active days. Dragons raised or cared for by players are protected from old age. Inactive regions update their food supply only. To **release a dragon**, bring one bonded companion within 6 blocks of a moss block in the Wilds. Leave the space above clear and sneak-use the command horn on the moss. The dragon settles there and ends its orders while retaining trust and old-age protection.
 
 ### Wildlife study
@@ -101,7 +103,7 @@ For a **building project**, place a crafting table on level ground within 40 blo
 | Town | 6 | Guild hall 7×7×8 | 32 stone bricks, 4 glass | Cartographer |
 | Citadel | 12 | Gatehouse 7×7×9 | 64 stone bricks, 4 copper blocks | Apothecary |
 
-**Found a settlement** in the Wilds at least 96 blocks from a town center and 64 from nearby hamlet residents. Place two vacant beds within 6 blocks of a bell. Bring 12 bread and 8 emeralds. Sneak-use the chronicle twice on the bell to welcome a farmer and baker.
+**Found a settlement** in the Wilds at least 96 blocks from a town center and 64 from nearby hamlet residents. Place two vacant beds within 6 blocks of a bell. Bring 12 bread and 8 emeralds. Sneak-use the chronicle twice on the bell to welcome a farmer and baker. To let them restock their trades, place a **composter** for the farmer and a **smoker** for the baker.
 
 ![The mason, cartographer and apothecary from left to right, in front of the three town projects](images/town-specialists.png)
 

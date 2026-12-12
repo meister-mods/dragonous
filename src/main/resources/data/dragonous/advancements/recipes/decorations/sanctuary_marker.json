@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_mana_crystal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": ["dragonous:mana_crystal"] }] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "dragonous:sanctuary_marker" }
+    }
+  },
+  "requirements": [["has_mana_crystal", "has_the_recipe"]],
+  "rewards": { "recipes": ["dragonous:sanctuary_marker"] }
+}

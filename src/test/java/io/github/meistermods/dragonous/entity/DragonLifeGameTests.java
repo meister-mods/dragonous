@@ -3,7 +3,9 @@ package io.github.meistermods.dragonous.entity;
 import static io.github.meistermods.dragonous.entity.DragonBondGameTests.setTrust;
 
 import io.github.meistermods.dragonous.Dragonous;
+import io.github.meistermods.dragonous.frontier.Frontier;
 import io.github.meistermods.dragonous.frontier.RegionalEcology;
+import io.github.meistermods.dragonous.reputation.DragonReputation;
 import io.github.meistermods.dragonous.reputation.DragonReputationGameTests;
 import io.github.meistermods.dragonous.world.DragonNests;
 import net.minecraft.core.BlockPos;
@@ -17,8 +19,100 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Dragonous.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class DragonLifeGameTests {
+  @GameTest(template = "territory", batch = "kin")
+  public static void movingDoesNotTurnCloseFamilyIntoPrey(GameTestHelper test) {
+    var level = test.getLevel();
+    var mother = test.spawn(ModAnimals.type(DragonSpecies.DRAKE), 4, 2, 4);
+    var child = test.spawn(ModAnimals.type(DragonSpecies.DRAKE), 10, 2, 4);
+    try {
+      child.setGrowthStage(2);
+      child.setNest(child.blockPosition());
+      mother.setGrowthStage(5);
+      mother.setNest(mother.blockPosition().west(36));
+      mother.setHunger(0);
+      var diet = new DragonHunger(mother);
+      var rep = DragonReputation.get(level.getServer());
+      mother.tickCount = Math.floorMod(1 - mother.getId(), 10);
+      mother.setTarget(child);
+      test.assertTrue(
+          diet.pursuePrey(level, rep),
+          "Unrelated animals in different nests remain potential prey");
+      var origin = new CompoundTag();
+      origin.putUUID("Mother", mother.getUUID());
+      origin.putString("Dimension", level.dimension().location().toString());
+      origin.putLong("Pos", child.getNest().asLong());
+      var saved = new CompoundTag();
+      saved.put("BirthFamily", origin);
+      child.family().load(saved);
+      test.assertFalse(
+          diet.pursuePrey(level, rep) || diet.isHunting(child),
+          "A parent must not hunt their own child after moving");
+      origin.putUUID("Mother", java.util.UUID.randomUUID());
+      mother.family().load(saved);
+      child.family().load(saved);
+      mother.setTarget(child);
+      test.assertFalse(diet.pursuePrey(level, rep), "Siblings can live in different nests");
+    } finally {
+      mother.discard();
+      child.discard();
+    }
+    test.succeed();
+  }
+
+  @GameTest(template = "territory", batch = "kin", timeoutTicks = 300)
+  public static void youngForageOnlyAtAProductiveWildHome(GameTestHelper test) {
+    var w = test.getLevel().getServer().getLevel(DragonNests.DRAGON_WILDS);
+    var home = Frontier.CRYSTAL_RIFT.nearest(w.getSeed(), new BlockPos(9152, 80, -7936)).roost();
+    w.getChunkAt(home);
+    var pup = ModAnimals.type(DragonSpecies.DRAKE).create(w);
+    pup.moveTo(home.getX() + .5, home.getY(), home.getZ() + .5);
+    pup.setGrowthStage(2);
+    pup.setNest(home);
+    pup.setHunger(0);
+    w.addFreshEntity(pup);
+    var region = RegionalEcology.get(w).region(w, home);
+    try {
+      int start = region.forage();
+      pup.life.consider(w, pup);
+      test.assertTrue(
+          pup.getHunger() == 4 && pup.hungryForHunt() && region.forage() == start - 1,
+          "A hungry juvenile can grow slowly on the local reserve and still hunt");
+      pup.life.consider(w, pup);
+      test.assertTrue(region.forage() == start - 1, "A recently fed juvenile cannot draw twice");
+      pup.setPos(pup.position().add(36, 0, 0));
+      pup.setHunger(0);
+      pup.life.consider(w, pup);
+      test.assertTrue(region.forage() == start - 1, "Foraging is local to the nest");
+      pup.setPos(pup.position().subtract(36, 0, 0));
+      pup.setHunger(0);
+      pup.imprint(java.util.UUID.randomUUID());
+      pup.life.consider(w, pup);
+      test.assertTrue(
+          pup.getHunger() == 0 && region.forage() == start - 1,
+          "Keeper feeding and growth rules remain intact");
+    } finally {
+      pup.discard();
+    }
+    test.succeed();
+  }
+
   @GameTest(template = "territory", batch = "age")
   public static void protectedLivesAndCompetition(GameTestHelper test) {
+    // An arena near the edge of the active area may expose blocks a few ticks
+    // before the server indexes its entities. Dispersal searches that index.
+    test.startSequence()
+        .thenWaitUntil(
+            () -> {
+              for (int x : new int[] {8, 15, 24, 55})
+                test.assertTrue(
+                    test.getLevel()
+                        .isPositionEntityTicking(test.absolutePos(new BlockPos(x, 2, 4))),
+                    "Wait for the migration arena to tick");
+            })
+        .thenExecute(() -> testDispersal(test));
+  }
+
+  private static void testDispersal(GameTestHelper test) {
     var w = test.getLevel();
     var p = DragonReputationGameTests.player(w, "OldFriend");
     var wild = test.spawn(ModAnimals.type(DragonSpecies.DRAKE), 8, 2, 4);
@@ -52,6 +146,9 @@ public final class DragonLifeGameTests {
         d.setNest(d.blockPosition());
       }
       partner.setNest(younger.getNest().east(34));
+      test.assertTrue(
+          w.getEntity(partner.getUUID()) == partner,
+          "The potential mate is tracked by this server");
       age.putInt("LifeTicks", 2 * DragonLife.DAY);
       age.putInt("MatureTicks", DragonLife.DAY);
       younger.life.load(age);

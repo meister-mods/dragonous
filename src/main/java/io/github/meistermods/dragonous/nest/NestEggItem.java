@@ -85,14 +85,21 @@ public final class NestEggItem extends Item {
             NestEgg.create(at, DragonSpecies.DRAGON, DragonAppearance.DEFAULT, level.random, false);
       if (player instanceof ServerPlayer user && !NestRecovery.mayPlace(user, egg, at))
         return InteractionResult.FAIL;
-      if (!NestEggs.place(server, pos, egg)) return InteractionResult.FAIL;
-      if (player instanceof ServerPlayer user) NestEggs.take(user, egg);
-      NestHistory.get(server.getServer()).displaced(egg, at);
-      if (player instanceof ServerPlayer user) NestRecovery.placed(user, egg, at);
+      if (!NestEggs.place(server, pos, egg)
+          || !(server.getBlockEntity(pos) instanceof NestClutch clutch))
+        return InteractionResult.FAIL;
+      var placed = egg;
+      clutch.placement.submit(
+          server,
+          () -> {
+            if (player instanceof ServerPlayer user) NestEggs.take(user, placed);
+            NestHistory.get(server.getServer()).displaced(placed, at);
+            if (player instanceof ServerPlayer user) NestRecovery.placed(user, placed, at);
+            server.playSound(null, at.pos(), SoundEvents.TURTLE_LAY_EGG, SoundSource.BLOCKS, 1, 1);
+            server.gameEvent(player, GameEvent.BLOCK_PLACE, at.pos());
+          });
       if (egg.wild() || egg.keeper() != null || player == null || !player.getAbilities().instabuild)
         context.getItemInHand().shrink(1);
-      level.playSound(null, pos, SoundEvents.TURTLE_LAY_EGG, SoundSource.BLOCKS, 1, 1);
-      level.gameEvent(player, GameEvent.BLOCK_PLACE, pos);
     }
     return InteractionResult.sidedSuccess(level.isClientSide);
   }

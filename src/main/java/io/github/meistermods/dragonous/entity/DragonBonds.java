@@ -103,12 +103,17 @@ final class DragonBonds {
         && distress() == null;
   }
 
+  private boolean canInteract(ServerPlayer player) {
+    return player.isAlive()
+        && !player.isSpectator()
+        && dragon.isAlive()
+        && player.level() == dragon.level()
+        && player.canReach(dragon, 0)
+        && player.hasLineOfSight(dragon);
+  }
+
   boolean order(ServerPlayer player, DragonOrder order) {
-    if (!player.isAlive()
-        || player.isSpectator()
-        || !dragon.isAlive()
-        || player.level() != dragon.level()
-        || !player.canReach(dragon, 0)) return false;
+    if (!canInteract(player)) return false;
     var companion = dragon.companion;
     if (companion.assigned() && !companion.follows(player.getUUID())) {
       reply(player, "following_other");
@@ -191,8 +196,7 @@ final class DragonBonds {
         held.is(Items.POTION) && (potion == Potions.HEALING || potion == Potions.STRONG_HEALING);
     if (!empty && !feeding && !healing) return InteractionResult.PASS;
     if (!(user instanceof ServerPlayer player)) return InteractionResult.SUCCESS;
-    if (!player.isAlive() || player.isSpectator() || !player.canReach(dragon, 0))
-      return InteractionResult.PASS;
+    if (!canInteract(player)) return InteractionResult.PASS;
     var companion = dragon.companion;
     boolean request = empty && !player.isShiftKeyDown();
     if (request && companion.assigned()) {

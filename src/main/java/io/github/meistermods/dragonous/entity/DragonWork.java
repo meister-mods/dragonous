@@ -232,10 +232,13 @@ final class DragonWork extends Goal {
         dragon.setHunger(dragon.getHunger() + 7);
       }
       case INFIRMARY -> {
-        if (dragon.getHealth() >= dragon.getMaxHealth()
-            || !SanctuaryLabor.consume(post, s -> s.is(ModItems.SUNBLOOM.get().asItem())))
+        float before = dragon.getHealth();
+        var herb = ModItems.SUNBLOOM.get().asItem();
+        if (before >= dragon.getMaxHealth() || !post.supplies().hasAnyMatching(s -> s.is(herb)))
           return false;
         dragon.heal(8);
+        if (dragon.getHealth() <= before || !SanctuaryLabor.consume(post, s -> s.is(herb)))
+          return false;
       }
       case RESERVOIR -> {
         if (post.energy() >= Sanctuary.CAPACITY) return false;

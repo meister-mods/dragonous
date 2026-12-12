@@ -161,7 +161,8 @@ final class TradeRoutes {
       } else if (edge.state() == State.EMBARGO && now - edge.suspended >= 2L * DAY) {
         change(world, home, edge, 2);
       } else if (edge.state() == State.WAR && now >= edge.nextPatrol) {
-        boolean sent = TownWorks.patrol(world, home, other);
+        // The cooldown belongs to the road. Try both borders before deferring the patrol.
+        boolean sent = TownWorks.patrol(world, home, other) || TownWorks.patrol(world, other, home);
         edge.nextPatrol = now + (sent ? DAY : 1200);
         ledger.setDirty();
       }

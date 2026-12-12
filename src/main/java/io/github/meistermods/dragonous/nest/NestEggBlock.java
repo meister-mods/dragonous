@@ -138,10 +138,19 @@ final class NestEggBlock extends BaseEntityBlock {
   }
 
   @Override
+  public void onPlace(
+      BlockState state, Level level, BlockPos pos, BlockState previous, boolean moving) {
+    super.onPlace(state, level, pos, previous, moving);
+    if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof NestClutch clutch)
+      clutch.placement.onPlace(level);
+  }
+
+  @Override
   public void onRemove(
       BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
     if (!state.is(next.getBlock())
         && level instanceof ServerLevel server
+        && !server.restoringBlockSnapshots
         && level.getBlockEntity(pos) instanceof NestClutch clutch)
       for (var egg : clutch.eggs) NestEggs.drop(server, pos, egg);
     super.onRemove(state, level, pos, next, moving);

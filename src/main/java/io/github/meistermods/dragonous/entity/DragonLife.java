@@ -72,16 +72,26 @@ final class DragonLife {
     }
     var home = d.getNest();
     if (!world.hasChunkAt(home)) return;
-    var local = RegionalEcology.get(world).observe(world, d);
+    var ecology = RegionalEcology.get(world);
+    var local = ecology.observe(world, d);
     var f = Frontier.of(world.getBiome(home));
+    boolean nativeHabitat = f != null && f.species == d.getSpecies();
+    // An empty nursery can otherwise stall indefinitely in a simulated chunk
+    // with no new prey. A small meal allows half-speed growth and keeps hunting active.
+    if (nativeHabitat
+        && d.getGrowthStage() < DragonAnimal.ADULT_STAGE
+        && d.getHunger() <= 1
+        && d.getTarget() == null
+        && home.closerToCenterThan(d.position(), 24)
+        && ecology.feedYoung(world, home)) {
+      d.setHunger(d.getHunger() + 4);
+      return;
+    }
     // Well-matched residents forage more efficiently. Poor conditions cost an extra ration.
-    if (local.forage() >= 60
-        && f != null
-        && f.species == d.getSpecies()
-        && d.getRandom().nextInt(3) == 0) d.setHunger(d.getHunger() + 1);
-    else if (local.forage() < 25
-        && (f == null || f.species != d.getSpecies())
-        && d.getRandom().nextBoolean()) d.setHunger(d.getHunger() - 1);
+    if (local.forage() >= 60 && nativeHabitat && d.getRandom().nextInt(3) == 0)
+      d.setHunger(d.getHunger() + 1);
+    else if (local.forage() < 25 && !nativeHabitat && d.getRandom().nextBoolean())
+      d.setHunger(d.getHunger() - 1);
     if (lived < review
         || d.getTarget() != null
         || d.getGrowthStage() < DragonAnimal.ADULT_STAGE
@@ -122,7 +132,7 @@ final class DragonLife {
         + d.getPersonality().value(DragonPersonality.Trait.AGGRESSION) / 2;
   }
 
-  private static boolean related(DragonAnimal a, DragonAnimal b) {
+  static boolean related(DragonAnimal a, DragonAnimal b) {
     var x = a.family();
     var y = b.family();
     return a.getUUID().equals(y.mother())

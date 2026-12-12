@@ -158,7 +158,13 @@ public final class HamletLedger extends SavedData {
               .map(HamletResident::hamlet)
               .min(
                   java.util.Comparator.comparingDouble(p -> p.distToCenterSqr(resident.position())))
-              .orElse(resident.blockPosition());
+              .orElseGet(
+                  () -> {
+                    // The last local witness may already have fallen. Keep the
+                    // settlement and its active notice when a neighbour joins it.
+                    var existing = nearby(resident.blockPosition(), 40);
+                    return existing == null ? resident.blockPosition() : existing.center;
+                  });
       resident.setHamlet(center);
     }
     var village = villages.get(center);

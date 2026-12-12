@@ -1,12 +1,14 @@
 package io.github.meistermods.dragonous.entity;
 
 import io.github.meistermods.dragonous.Dragonous;
+import io.github.meistermods.dragonous.village.HamletOccupation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -17,6 +19,28 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(Dragonous.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class HamletResidentGameTests {
+  @GameTest(batch = "hamlet_work", template = "territory", timeoutTicks = 400)
+  public static void newlyAssignedWorkerFindsJobBeforeReload(GameTestHelper test) {
+    for (int x = 2; x <= 6; x++)
+      for (int z = 2; z <= 6; z++) {
+        test.setBlock(x, 1, z, Blocks.STONE);
+        boolean edge = x == 2 || x == 6 || z == 2 || z == 6;
+        for (int y = 2; y <= 4; y++) test.setBlock(x, y, z, edge ? Blocks.STONE : Blocks.AIR);
+      }
+    var site = new BlockPos(5, 2, 4);
+    test.setBlock(site, Blocks.STONECUTTER);
+    var worker = test.spawn(ModResidents.RESIDENT.get(), 4, 2, 4);
+    worker.setOccupation(HamletOccupation.MASON);
+    test.succeedWhen(
+        () -> {
+          var station = worker.getBrain().getMemory(MemoryModuleType.JOB_SITE);
+          test.assertTrue(
+              station.isPresent() && station.get().pos().equals(test.absolutePos(site)),
+              "Mason must claim the stonecutter");
+          worker.discard();
+        });
+  }
+
   @GameTest(batch = "hamlet_ai", template = "territory", timeoutTicks = 230)
   public static void civilianTakesShelterThroughDoor(GameTestHelper test) {
     for (int x = 1; x <= 18; x++) {

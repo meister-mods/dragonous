@@ -83,7 +83,7 @@ Each focus holds 24 charge. Hold it in your **main hand** to use either source o
 - **Resonance.** Use the focus on a stage 4+ dragon that trusts you enough for riding or escort. While it is calm and has at least 7 food, hold the focus in either hand within 12 blocks for 1 charge every two seconds. Elders supply 2. A borrowed focus still checks the holder's trust.
 - **Extraction.** Put a mana crystal or dragon heart in your offhand. Sneak and use the focus in the air to consume one for 12 or 24 charge respectively. Excess energy is lost.
 
-With an empty offhand, **sneak and use in the air** to change school. Use while standing to cast for 3 charge. Base range is 16 blocks with a one-second cooldown. Smelting and brewing take priority over attacks.
+With an empty offhand, **sneak and use in the air** to change school. Cast while standing. A successful spell costs 3 charge. A rejected hit or ward, or a frost spell that freezes no water, costs nothing and starts no cooldown. Base range is 16 blocks with a one-second cooldown. Smelting and brewing take priority over attacks.
 
 | School | Combat | Other uses |
 | --- | --- | --- |

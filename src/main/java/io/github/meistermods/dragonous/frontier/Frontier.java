@@ -3,8 +3,11 @@ package io.github.meistermods.dragonous.frontier;
 import io.github.meistermods.dragonous.Dragonous;
 import io.github.meistermods.dragonous.entity.DragonBreath;
 import io.github.meistermods.dragonous.entity.DragonSpecies;
+import java.util.EnumMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -90,20 +93,24 @@ public enum Frontier {
    * destination.
    */
   public Cell nearest(long seed, BlockPos origin) {
+    return Objects.requireNonNull(landmarks(seed, origin, pos -> true).get(this));
+  }
+
+  // A player at a border corner may have to search a full 3 x 3 group inward.
+  // Scan once for the entire atlas, allowing for partial cells at both edges.
+  static Map<Frontier, Cell> landmarks(long seed, BlockPos origin, Predicate<BlockPos> reachable) {
     int gx = Math.floorDiv(origin.getX(), WIDTH), gz = Math.floorDiv(origin.getZ(), WIDTH);
-    Cell best = null;
-    double min = Double.MAX_VALUE;
-    for (int dx = -2; dx <= 2; dx++)
-      for (int dz = -2; dz <= 2; dz++) {
+    var nearest = new EnumMap<Frontier, Cell>(Frontier.class);
+    for (int dx = -4; dx <= 4; dx++)
+      for (int dz = -4; dz <= 4; dz++) {
         var site = cell(seed, gx + dx, gz + dz);
-        if (site.region != this) continue;
-        double d = site.center().distSqr(origin);
-        if (d < min) {
-          best = site;
-          min = d;
-        }
+        var center = site.center();
+        if (!reachable.test(center)) continue;
+        var best = nearest.get(site.region);
+        if (best == null || center.distSqr(origin) < best.center().distSqr(origin))
+          nearest.put(site.region, site);
       }
-    return Objects.requireNonNull(best);
+    return nearest;
   }
 
   public record Cell(Frontier region, int x, int z, long salt) {

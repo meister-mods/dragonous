@@ -40,6 +40,40 @@ import net.minecraftforge.registries.ForgeRegistries;
 @GameTestHolder(Dragonous.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class HamletConflictGameTests {
+  @GameTest(template = "territory", batch = "hamlet_membership")
+  public static void aPatrolKeepsItsVillageAfterLosingTheFirstWitness(GameTestHelper test) {
+    var world = test.getLevel();
+    var records = new HamletLedger();
+    var first = ModResidents.RESIDENT.get().create(world);
+    var next = ModResidents.RESIDENT.get().create(world);
+    var far = ModResidents.RESIDENT.get().create(world);
+    var dragon = ModAnimals.type(DragonSpecies.DRAGON).create(world);
+    first.setHunter(true);
+    next.setHunter(true);
+    var point = new net.minecraft.core.BlockPos(87620, 65, 34126);
+    first.moveTo(point, 0, 0);
+    next.moveTo(point.east(8), 0, 0);
+    far.moveTo(point.north(48), 0, 0);
+    dragon.moveTo(point.west(4), 0, 0);
+    var home = records.community(first);
+    var now = world.getGameTime();
+    records.post(home, dragon, Kind.LOSS, now);
+    records.lostResident(home);
+    first.discard();
+    var copy = HamletLedger.load(records.save(new CompoundTag()));
+    var group = copy.community(next);
+    test.assertTrue(
+        group.center.equals(point) && group.deaths == 1,
+        "A nearby hunter inherits the existing settlement after its first defender falls");
+    test.assertTrue(
+        copy.post(group, dragon, Kind.RAID, now + 1) == copy.live(dragon.getUUID(), now + 1)
+            && group.notices.size() == 1,
+        "The incident stays on the original board");
+    test.assertFalse(
+        copy.community(far) == group, "A distant resident founds a separate community");
+    test.succeed();
+  }
+
   private static final int HUNT = HamletBoard.PLEDGE + Route.HUNT.ordinal();
   private static final int PROTECT = HamletBoard.PLEDGE + Route.DEFEND.ordinal();
 
